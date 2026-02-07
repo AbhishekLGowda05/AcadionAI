@@ -1,0 +1,50 @@
+# ============================================================
+# AcadionAI Backend - Docker Compose (Local Development)
+# ============================================================
+# This file is for LOCAL development only.
+# Production deployment is via Render with connected Supabase + Upstash.
+# ============================================================
+
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - .:/app          # Hot-reload in development
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --log-level debug
+    depends_on:
+      - redis
+
+  # Local Redis for development (Upstash in production)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  # Worker process (background jobs)
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    command: python -m app.workers.scheduler
+    depends_on:
+      - redis
+
+volumes:
+  redis_data:

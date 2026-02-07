@@ -1,0 +1,89 @@
+# ============================================================
+# Render Deployment Blueprint
+# https://render.com/docs/blueprint-spec
+# ============================================================
+
+services:
+  # Main API Service
+  - type: web
+    name: acadionai-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    region: oregon
+    plan: starter          # 0.5 CPU / 512MB RAM
+    branch: main
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: false
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        fromGroup: supabase-credentials
+      - key: REDIS_URL
+        fromGroup: upstash-credentials
+      - key: OPENROUTER_API_KEY
+        fromGroup: ai-credentials
+      - key: ENCRYPTION_KEY
+        fromGroup: security-keys
+      - key: SENTRY_DSN
+        fromGroup: monitoring
+
+  # Background Worker (Cron Jobs)
+  - type: worker
+    name: acadionai-worker
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    region: oregon
+    plan: starter
+    branch: main
+    dockerCommand: python -m app.workers.scheduler
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromGroup: supabase-credentials
+      - key: REDIS_URL
+        fromGroup: upstash-credentials
+      - key: OPENROUTER_API_KEY
+        fromGroup: ai-credentials
+      - key: ENCRYPTION_KEY
+        fromGroup: security-keys
+
+envVarGroups:
+  - name: supabase-credentials
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_MIGRATION
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+  - name: upstash-credentials
+    envVars:
+      - key: REDIS_URL
+        sync: false
+  - name: ai-credentials
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
+  - name: security-keys
+    envVars:
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: HMAC_SIGNING_SECRET
+        sync: false
+  - name: monitoring
+    envVars:
+      - key: SENTRY_DSN
+        sync: false

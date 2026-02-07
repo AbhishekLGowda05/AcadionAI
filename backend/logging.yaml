@@ -1,0 +1,60 @@
+# ============================================================
+# Logging Configuration (YAML format)
+# Loaded by app/core/logging.py at startup
+# ============================================================
+
+version: 1
+disable_existing_loggers: false
+
+formatters:
+  json:
+    class: pythonjsonlogger.jsonlogger.JsonFormatter
+    format: "%(asctime)s %(name)s %(levelname)s %(message)s %(school_id)s %(user_id)s %(request_id)s"
+  console:
+    format: "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
+
+handlers:
+  console:
+    class: logging.StreamHandler
+    level: DEBUG
+    formatter: console
+    stream: ext://sys.stdout
+  json_console:
+    class: logging.StreamHandler
+    level: INFO
+    formatter: json
+    stream: ext://sys.stdout
+
+loggers:
+  app:
+    level: INFO
+    handlers: [json_console]
+    propagate: false
+  app.security:
+    level: INFO
+    handlers: [json_console]
+    propagate: false
+  app.audit:
+    level: INFO
+    handlers: [json_console]
+    propagate: false
+  app.ai:
+    level: INFO
+    handlers: [json_console]
+    propagate: false
+  app.payment:
+    level: INFO
+    handlers: [json_console]
+    propagate: false
+  uvicorn:
+    level: INFO
+    handlers: [json_console]
+    propagate: false
+  sqlalchemy.engine:
+    level: WARNING
+    handlers: [json_console]
+    propagate: false
+
+root:
+  level: WARNING
+  handlers: [json_console]
