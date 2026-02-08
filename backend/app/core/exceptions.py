@@ -479,3 +479,13 @@ class AuditLogError(AcadionAIException):
             error_code="AUDIT_LOG_ERROR",
             details=details,
         )
+
+class SchoolSuspendedError(HTTPException):
+       def __init__(self, school_id: str, reason: str):
+           super().__init__(
+               status_code=403,
+               detail={
+                   "error_code": "SCHOOL_SUSPENDED",
+                   "message": f"School {school_id} is suspended: {reason}",
+               }
+           )

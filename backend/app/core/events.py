@@ -42,6 +42,8 @@ from app.core.config import settings
 from app.core.logging import get_logger, setup_logging
 from app.db.session import check_db_health, close_db, init_db
 from app.infrastructure.redis_client import clear_redis_client, set_redis_client
+from app.workers.scheduler import start_scheduler, shutdown_scheduler
+
 
 logger = get_logger(__name__)
 
@@ -185,15 +187,34 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             logger.warning("Sentry initialisation failed (non-fatal): %s", exc)
     else:
         logger.info("Sentry DSN not configured — error tracking disabled")
+    
+    # ---- 6. Background worker scheduler ----
+    try:
+        await start_scheduler()
+        logger.info("Background worker scheduler started")
+    except Exception as exc:
+        # Decide policy:
+        # Option A (recommended for you): fail fast
+        logger.critical("Failed to start scheduler: %s", exc, exc_info=True)
+        raise
+        # Option B: degrade gracefully (comment Option A if you want this)
+        # logger.warning("Starting application WITHOUT background workers")
 
     elapsed = (time.monotonic() - start) * 1000
-    logger.info("Startup complete in %.0fms", elapsed)
+    logger.info("✅ Startup complete in %.0fms", elapsed)
 
     # ===== Hand control to the application =====
     yield
 
     # ===== SHUTDOWN =====
     logger.info("Shutdown initiated")
+
+    # ---- Stop background worker scheduler ----
+    try:
+        await shutdown_scheduler()
+        logger.info("Background worker scheduler stopped")
+    except Exception as exc:
+        logger.warning("Error shutting down scheduler: %s", exc, exc_info=True)
 
     # Close HTTP client first (may have inflight requests to cancel)
     try:
@@ -224,4 +245,4 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         except Exception:
             pass  # Best effort — don't block shutdown
 
-    logger.info("Shutdown complete")
+    logger.info("Shutdown complete ✅")
