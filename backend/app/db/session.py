@@ -210,3 +210,6 @@ async def check_db_health() -> bool:
     except Exception as exc:
         logger.error("Database health-check failed: %s", exc)
         return False
+
+
+async_session_maker = AsyncSessionLocal

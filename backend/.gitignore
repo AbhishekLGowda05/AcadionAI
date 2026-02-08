@@ -8,6 +8,7 @@
 .env.*.local
 *.env
 .env.example
+.env.test
 
 # Python
 __pycache__/

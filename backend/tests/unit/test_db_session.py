@@ -189,3 +189,36 @@ async def test_get_db_always_closes_session():
         mock_session.close.assert_awaited_once()
     finally:
         session_module.AsyncSessionLocal = original
+
+# ======================================================================
+# Health Check (Added)
+# ======================================================================
+
+@pytest.mark.asyncio
+async def test_check_db_health():
+    """check_db_health should return True if SELECT 1 succeeds."""
+    from app.db import session as session_module
+    
+    # 1. Mock the engine and connection
+    mock_engine = MagicMock()
+    mock_conn = AsyncMock()
+    
+    # Setup the context manager flow: engine.connect() -> conn
+    # __aenter__ is used for 'async with'
+    mock_engine.connect.return_value.__aenter__.return_value = mock_conn
+    mock_engine.connect.return_value.__aexit__.return_value = None
+    
+    # Patch the engine module-level variable
+    with patch.object(session_module, "engine", mock_engine):
+        # Run
+        is_healthy = await session_module.check_db_health()
+        
+        # Verify
+        assert is_healthy is True
+        
+        # Verify it ran SELECT 1
+        # call_args[0] is args, [0][0] is the first positional arg
+        actual_arg = mock_conn.execute.call_args[0][0]
+        
+        # Check the .text attribute of the SQLAlchemy TextClause object
+        assert actual_arg.text == "SELECT 1"

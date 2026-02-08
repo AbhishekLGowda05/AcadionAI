@@ -152,3 +152,13 @@ MAX_RETRY_ATTEMPTS = 3                         # Generic external-service retrie
 RETRY_BACKOFF_SECONDS = 2                      # Base back-off between retries
 HEALTH_CHECK_TIMEOUT_SECONDS = 5               # DB / Redis health-check timeout
 STARTUP_CACHE_WARMUP_BATCH = 50                # Schools to pre-load per batch
+
+# ======================================================================
+# Security & Key Rotation
+# ======================================================================
+
+# How often (in days) the encryption keys should be automatically rotated
+KEY_ROTATION_INTERVAL_DAYS = 30 
+
+# How many days before expiry should we warn admins?
+KEY_EXPIRY_WARNING_DAYS = 7

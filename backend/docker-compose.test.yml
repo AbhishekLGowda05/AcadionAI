@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  test_redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"  # Port 6380 to avoid conflict with local dev Redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

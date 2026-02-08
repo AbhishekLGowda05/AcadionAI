@@ -9,201 +9,140 @@ Fixtures:
 - sample_user: Pre-built user context dict
 - sample_school_config: Pre-built school config for testing module guards
 """
-
-from __future__ import annotations
-
-import time
-from typing import Any
-from unittest.mock import AsyncMock
-
+import os
 import pytest
+import time
+from typing import AsyncGenerator
+from unittest.mock import AsyncMock, MagicMock
+from httpx import AsyncClient, ASGITransport
 from jose import jwt
 
+# ======================================================================
+# 0. CRITICAL: PRE-LOAD FAKE ENV VARS
+# ======================================================================
+# We must set these BEFORE importing app.main, or Pydantic will crash.
+os.environ["SUPABASE_URL"] = "https://test-project.supabase.co"
+os.environ["SUPABASE_ANON_KEY"] = "test-anon-key"
+os.environ["SUPABASE_SERVICE_ROLE_KEY"] = "test-service-role-key"
+# Must be at least 32 chars for HS256
+os.environ["SUPABASE_JWT_SECRET"] = "super-secret-jwt-key-for-testing-purposes-only-12345"
+os.environ["DATABASE_URL"] = "postgresql+asyncpg://postgres:postgres@localhost:5432/test_db"
+os.environ["REDIS_URL"] = "redis://localhost:6379/0"
+os.environ["GEMINI_API_KEY"] = "test-gemini-key"
+os.environ["ENCRYPTION_KEY"] = "MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="
+os.environ["HMAC_SIGNING_SECRET"] = "test-hmac-secret"
+os.environ["ENVIRONMENT"] = "test"
+
+# ======================================================================
+# NOW it is safe to import your app
+# ======================================================================
+from app.main import app
 from app.core.config import settings
 
-
+# Attempt to handle different import paths for get_db
+try:
+    from app.dependencies.database import get_db
+except ImportError:
+    from app.db.session import get_db
 # ======================================================================
-# JWT Token Helpers
+# 1. MOCK INFRASTRUCTURE (The "Fake Backend")
 # ======================================================================
 
-def create_test_jwt(
-    user_id: str = "test-user-uuid",
-    email: str = "teacher@school.com",
-    school_id: str = "test-school-uuid",
-    role: str = "teacher",
-    expires_in: int = 3600,
-) -> str:
+@pytest.fixture
+def mock_db_session():
     """
-    Generate a valid JWT signed with the Supabase JWT secret.
-
-    Args:
-        user_id: UUID for the ``sub`` claim.
-        email: User email.
-        school_id: Embedded in ``app_metadata.school_id``.
-        role: Embedded in ``app_metadata.role``.
-        expires_in: Seconds until expiry. Use negative value for expired token.
-
-    Returns:
-        Encoded JWT string.
-    """
-    payload = {
-        "sub": user_id,
-        "email": email,
-        "role": "authenticated",
-        "app_metadata": {
-            "school_id": school_id,
-            "role": role,
-        },
-        "user_metadata": {},
-        "exp": int(time.time()) + expires_in,
-        "aud": "authenticated",
-        "iss": "https://test.supabase.co/auth/v1",
-    }
-    return jwt.encode(payload, settings.SUPABASE_JWT_SECRET, algorithm="HS256")
-
-
-# ======================================================================
-# User & School Fixtures
-# ======================================================================
-
-@pytest.fixture
-def sample_user() -> dict[str, Any]:
-    """Pre-built user context dict matching output of get_current_user."""
-    return {
-        "user_id": "test-user-uuid",
-        "email": "teacher@school.com",
-        "school_id": "test-school-uuid",
-        "role": "teacher",
-        "is_active": True,
-        "exp": int(time.time()) + 3600,
-    }
-
-
-@pytest.fixture
-def sample_admin_user() -> dict[str, Any]:
-    """Pre-built admin user context."""
-    return {
-        "user_id": "admin-user-uuid",
-        "email": "admin@school.com",
-        "school_id": "test-school-uuid",
-        "role": "admin",
-        "is_active": True,
-        "exp": int(time.time()) + 3600,
-    }
-
-
-@pytest.fixture
-def sample_school_config() -> dict[str, Any]:
-    """
-    Pre-built school configuration matching the structure returned by
-    module_guard._get_school_config().
-    """
-    return {
-        "school_id": "test-school-uuid",
-        "school_name": "Test Academy",
-        "plan_tier": "pro",
-        "is_suspended": False,
-        "is_active": True,
-        "modules": {
-            "finance": {
-                "name": "Finance",
-                "enabled": True,
-                "config": {},
-            },
-            "timetable": {
-                "name": "Timetable",
-                "enabled": True,
-                "config": {},
-            },
-            "academics": {
-                "name": "Academics",
-                "enabled": True,
-                "config": {},
-            },
-            "library": {
-                "name": "Library",
-                "enabled": False,
-                "config": {},
-            },
-        },
-        "feature_flags": {
-            "ai_timetable": True,
-            "ai_report_analysis": True,
-            "ai_chatbot": False,
-        },
-    }
-
-
-# ======================================================================
-# JWT / Auth Header Fixtures
-# ======================================================================
-
-@pytest.fixture
-def valid_jwt_token() -> str:
-    """Generate a valid test JWT."""
-    return create_test_jwt()
-
-
-@pytest.fixture
-def expired_jwt_token() -> str:
-    """Generate an expired test JWT."""
-    return create_test_jwt(expires_in=-3600)
-
-
-@pytest.fixture
-def auth_headers(valid_jwt_token: str) -> dict[str, str]:
-    """Authorization headers with a valid bearer token."""
-    return {"Authorization": f"Bearer {valid_jwt_token}"}
-
-
-# ======================================================================
-# Mock Redis Fixture
-# ======================================================================
-
-@pytest.fixture
-def mock_redis_client() -> AsyncMock:
-    """
-    AsyncMock that mimics the RedisClient interface.
-
-    Pre-configured with sensible defaults:
-    - get_json returns None (cache miss).
-    - set_json returns True (success).
-    - get_int returns None.
-    - get_float returns 0.0.
-    - get returns None.
-    - ping returns True.
-    """
-    redis = AsyncMock()
-    redis.get_json = AsyncMock(return_value=None)
-    redis.set_json = AsyncMock(return_value=True)
-    redis.get = AsyncMock(return_value=None)
-    redis.set = AsyncMock(return_value=True)
-    redis.get_int = AsyncMock(return_value=None)
-    redis.get_float = AsyncMock(return_value=0.0)
-    redis.delete = AsyncMock(return_value=True)
-    redis.exists = AsyncMock(return_value=False)
-    redis.incr = AsyncMock(return_value=1)
-    redis.decr = AsyncMock(return_value=0)
-    redis.expire = AsyncMock(return_value=True)
-    redis.ttl = AsyncMock(return_value=60)
-    redis.ping = AsyncMock(return_value=True)
-    return redis
-
-
-# ======================================================================
-# Mock Database Session Fixture
-# ======================================================================
-
-@pytest.fixture
-def mock_db_session() -> AsyncMock:
-    """
-    AsyncMock that mimics an AsyncSession.
-
-    Pre-configured with commit, rollback, close, and execute mocks.
+    A completely fake DB session.
+    It intercepts any DB call (add, commit, refresh, execute) and does nothing.
     """
     session = AsyncMock()
     session.commit = AsyncMock()
     session.rollback = AsyncMock()
     session.close = AsyncMock()
-    session.execute = AsyncMock()
+    session.refresh = AsyncMock()
+    session.add = AsyncMock()
+    # Mock 'execute' to return an empty iterable (like an empty SELECT result)
+    mock_result = MagicMock()
+    mock_result.scalars.return_value.all.return_value = []
+    mock_result.scalars.return_value.first.return_value = None
+    session.execute = AsyncMock(return_value=mock_result)
     return session
+
+@pytest.fixture
+def mock_redis():
+    """
+    A completely fake Redis client.
+    Intercepts get/set calls so we don't need a real Redis server running.
+    """
+    redis = AsyncMock()
+    redis.get = AsyncMock(return_value=None)
+    redis.set = AsyncMock(return_value=True)
+    redis.delete = AsyncMock(return_value=True)
+    redis.exists = AsyncMock(return_value=False)
+    redis.incr = AsyncMock(return_value=1)
+    redis.expire = AsyncMock(return_value=True)
+    # If you use the 'json' methods in your RedisClient:
+    redis.get_json = AsyncMock(return_value=None)
+    redis.set_json = AsyncMock(return_value=True)
+    return redis
+
+# ======================================================================
+# 2. THE TEST CLIENT (Injects the Mocks)
+# ======================================================================
+
+@pytest.fixture(scope="module")
+async def client(mock_db_session) -> AsyncGenerator[AsyncClient, None]:
+    """
+    The FastAPI TestClient.
+    We force it to use our Fake DB instead of trying to connect to a real one.
+    """
+    # Override the database dependency
+    async def override_get_db():
+        yield mock_db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    
+    # NOTE: If you have a specific override for Redis, add it here.
+    # Example: app.dependency_overrides[get_redis_client] = lambda: mock_redis
+
+    # Create the client
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
+    
+    # Clean up after tests
+    app.dependency_overrides.clear()
+
+# ======================================================================
+# 3. AUTH & DATA HELPERS (For Logic Tests)
+# ======================================================================
+
+@pytest.fixture
+def create_test_token():
+    """
+    Creates a valid JWT string signed with your test secret.
+    Use this to 'fake' being logged in as a specific user.
+    """
+    def _create(user_id="test-user-id", school_id="test-school-id", role="teacher"):
+        payload = {
+            "sub": user_id,
+            "role": "authenticated",
+            "aud": "authenticated",
+            "app_metadata": {
+                "school_id": school_id,
+                "role": role,
+            },
+            "user_metadata": {},
+            "exp": int(time.time()) + 3600,
+        }
+        return jwt.encode(payload, settings.SUPABASE_JWT_SECRET, algorithm="HS256")
+    return _create
+
+@pytest.fixture
+def teacher_headers(create_test_token):
+    """Headers for a generic Teacher user."""
+    return {"Authorization": f"Bearer {create_test_token(role='teacher')}"}
+
+@pytest.fixture
+def admin_headers(create_test_token):
+    """Headers for a generic Admin user."""
+    return {"Authorization": f"Bearer {create_test_token(role='admin')}"}
