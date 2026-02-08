@@ -72,19 +72,26 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
 # 3. Redis Setup
 # ======================================================================
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 async def redis_client():
     """
-    Shared Redis client for integration tests.
-    Connects once per session, closes at the end.
+    Redis client per test.
+    Connection pooling makes this cheap.
+    Safe teardown with pytest-asyncio.
     """
     client = aioredis.from_url(
-        TEST_REDIS_URL, 
-        encoding="utf-8", 
-        decode_responses=True
+        TEST_REDIS_URL,
+        encoding="utf-8",
+        decode_responses=True,
     )
-    yield client
-    await client.close()
+    try:
+        yield client
+    finally:
+        try:
+            await client.aclose()
+        except RuntimeError:
+            # Event loop already closed — safe during pytest shutdown
+            pass
 
 # ======================================================================
 # 4. HTTP Client
