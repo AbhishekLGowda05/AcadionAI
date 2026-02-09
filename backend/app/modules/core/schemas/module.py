@@ -12,6 +12,7 @@ Schema inventory:
 """
 
 import datetime as dt
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -38,7 +39,7 @@ class ModuleResponse(BaseModel):
     name: str
     description: str | None = None
     category: str | None = None
-    base_cost_monthly: float
+    base_cost_monthly: Decimal
     is_ai_powered: bool
     default_enabled: bool
     created_at: dt.datetime
