@@ -1,0 +1,554 @@
+# DATABASE MODELS CONVERSION PLAN
+## AcadionAI School ERP - SQLAlchemy Models Required
+
+---
+
+## EXECUTIVE SUMMARY
+
+**Total Tables in Database:** 220+  
+**Tables to Convert to Models:** 156  
+**Tables to Skip:** 64+ (partitioned tables, system tables)
+
+---
+
+## CONVERSION STRATEGY
+
+### ✅ **MUST CONVERT** (Core Business Logic)
+### ⚠️ **CONVERT IF MODULE ENABLED** (Feature-dependent)
+### ❌ **DO NOT CONVERT** (Partitioned tables, system tables)
+
+---
+
+# PHASE 1: CORE FOUNDATION (MANDATORY - 16 Models)
+*These tables are required for the ERP to function at all*
+
+## 1.1 Multi-Tenancy & Identity (6 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `schools` | `School` | 🔴 CRITICAL | Multi-tenant root. Every query needs this. |
+| `profiles` | `Profile` | 🔴 CRITICAL | User identity across all modules. Links to auth.users. |
+| `user_roles` | `UserRole` | 🔴 CRITICAL | RBAC foundation. Required for permissions. |
+| `roles_definition` | `Role` | 🔴 CRITICAL | Role definitions (teacher, student, parent, admin). |
+| `admin_school_access` | `AdminSchoolAccess` | 🔴 CRITICAL | Super admin cross-school access. |
+| `user_preferences` | `UserPreference` | 🟡 HIGH | User settings, theme, notifications. |
+
+---
+
+## 1.2 Module & Feature Management (5 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `modules` | `Module` | 🔴 CRITICAL | Defines available modules (Academics, Finance, etc.). |
+| `school_modules` | `SchoolModule` | 🔴 CRITICAL | Which schools have which modules enabled. Guards depend on this. |
+| `feature_flags` | `FeatureFlag` | 🔴 CRITICAL | AI features, beta features. |
+| `school_feature_flags` | `SchoolFeatureFlag` | 🔴 CRITICAL | Per-school feature enablement. |
+| `school_settings` | `SchoolSetting` | 🟡 HIGH | School-specific configurations. |
+
+---
+
+## 1.3 AI Quotas & Usage Tracking (3 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `school_ai_quotas` | `SchoolAIQuota` | 🔴 CRITICAL | AI budget limits per school. |
+| `ai_usage_records` | `AIUsageRecord` | 🔴 CRITICAL | AI feature usage tracking (cost control). |
+| `service_api_keys` | `ServiceAPIKey` | 🔴 CRITICAL | Encrypted API keys (OpenRouter, Razorpay, etc.). |
+
+---
+
+## 1.4 Audit & Compliance (2 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `audit_logs` | `AuditLog` | 🔴 CRITICAL | All system changes tracked here. Compliance requirement. |
+| `login_attempts` | `LoginAttempt` | 🟡 HIGH | Security monitoring. |
+
+---
+
+# PHASE 2: ACADEMIC CORE (MANDATORY - 24 Models)
+*Required for basic academic operations*
+
+## 2.1 Academic Structure (9 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `academic_years` | `AcademicYear` | 🔴 CRITICAL | Academic year definition. |
+| `classes` | `Class` | 🔴 CRITICAL | Class sections (6A, 7B, etc.). |
+| `subjects` | `Subject` | 🔴 CRITICAL | Subject master data. |
+| `streams` | `Stream` | 🔴 CRITICAL | Science/Commerce/Arts for 11-12. |
+| `class_subjects` | `ClassSubject` | 🔴 CRITICAL | Which subjects in which class. |
+| `stream_subjects` | `StreamSubject` | 🔴 CRITICAL | Subjects per stream. |
+| `teachers` | `Teacher` | 🔴 CRITICAL | Teacher profiles. |
+| `teacher_subjects` | `TeacherSubject` | 🔴 CRITICAL | Teacher specializations. |
+| `employment_statuses` | `EmploymentStatus` | 🟡 HIGH | Teacher employment types. |
+
+---
+
+## 2.2 Students & Enrollment (4 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `students` | `Student` | 🔴 CRITICAL | Student master records. |
+| `student_contacts` | `StudentContact` | 🔴 CRITICAL | Parent/guardian info. |
+| `class_history` | `ClassHistory` | 🟡 HIGH | Student class transitions. |
+| `student_documents` | `StudentDocument` | 🟡 HIGH | Document management. |
+
+---
+
+## 2.3 Attendance (2 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `student_attendance` | `StudentAttendance` | 🔴 CRITICAL | Student attendance records (partitioned). |
+| `staff_attendance` | `StaffAttendance` | 🟡 HIGH | Teacher/staff attendance. |
+
+**⚠️ IMPORTANT:** Partitioned attendance tables (`student_attendance_2026_01`, etc.) should NOT have separate models. Access via parent `StudentAttendance` model.
+
+---
+
+## 2.4 Examinations & Grading (11 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `exam_types` | `ExamType` | 🔴 CRITICAL | Unit test, Half yearly, Final. |
+| `exams` | `Exam` | 🔴 CRITICAL | Exam schedule. |
+| `exam_class_mapping` | `ExamClassMapping` | 🔴 CRITICAL | Which exams for which classes. |
+| `marks` | `Mark` | 🔴 CRITICAL | Student marks. |
+| `grading_scales` | `GradingScale` | 🟡 HIGH | Grading system definition. |
+| `grade_definitions` | `GradeDefinition` | 🟡 HIGH | A+, A, B+ definitions. |
+| `co_scholastic_areas` | `CoScholasticArea` | 🟡 HIGH | Activities, skills, behavior. |
+| `co_scholastic_grades` | `CoScholasticGrade` | 🟡 HIGH | Co-scholastic assessments. |
+| `student_report_cards` | `StudentReportCard` | 🔴 CRITICAL | Generated report cards. |
+| `report_card_templates` | `ReportCardTemplate` | 🟡 HIGH | Report card layouts. |
+| `student_diary_entries` | `StudentDiaryEntry` | 🟡 HIGH | Daily remarks to parents. |
+
+---
+
+# PHASE 3: TIMETABLE MODULE (8 Models)
+*Required if timetable module is enabled*
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `timetable` | `Timetable` | 🟠 MODULE | Period assignments. |
+| `class_periods` | `ClassPeriod` | 🟠 MODULE | Period definitions (1st period, 2nd period). |
+
+**Timetable Solver Data:**
+- Subject load per teacher
+- Teacher availability constraints
+- Room/resource bookings
+- These are typically computed, not stored in these base tables
+
+---
+
+# PHASE 4: FINANCE MODULE (18 Models)
+*Required if finance module is enabled*
+
+## 4.1 Fee Structure (7 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `fee_components` | `FeeComponent` | 🟠 MODULE | Tuition, lab, transport fees. |
+| `fee_templates` | `FeeTemplate` | 🟠 MODULE | Fee plan master. |
+| `fee_template_components` | `FeeTemplateComponent` | 🟠 MODULE | Components in a template. |
+| `fee_terms` | `FeeTerm` | 🟠 MODULE | Payment schedule (quarterly, monthly). |
+| `class_fee_structure` | `ClassFeeStructure` | 🟠 MODULE | Fee plan per class. |
+| `student_additional_fees` | `StudentAdditionalFee` | 🟠 MODULE | Extra charges per student. |
+| `discounts` | `Discount` | 🟠 MODULE | Discount master. |
+
+---
+
+## 4.2 Invoices & Payments (8 tables)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `invoices` | `Invoice` | 🟠 MODULE | Student fee invoices. |
+| `invoice_items` | `InvoiceItem` | 🟠 MODULE | Line items in invoice. |
+| `invoice_applied_discounts` | `InvoiceAppliedDiscount` | 🟠 MODULE | Discounts on invoice. |
+| `student_fee_discounts` | `StudentFeeDiscount` | 🟠 MODULE | Student-specific discounts. |
+| `payments` | `Payment` | 🟠 MODULE | Payment records. |
+| `payment_allocations` | `PaymentAllocation` | 🟠 MODULE | Payment to invoice mapping. |
+| `refunds` | `Refund` | 🟠 MODULE | Refund requests. |
+| `gateway_webhook_events` | `GatewayWebhookEvent` | 🟠 MODULE | Razorpay webhooks. |
+
+---
+
+## 4.3 Financial Reconciliation (1 table)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `payment_reconciliation` | `PaymentReconciliation` | 🟠 MODULE | Daily payment reconciliation. |
+
+---
+
+# PHASE 5: ADMISSIONS MODULE (6 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `admission_leads` | `AdmissionLead` | 🟠 MODULE | Prospective students. |
+| `enquiry_follow_ups` | `EnquiryFollowUp` | 🟠 MODULE | Follow-up tracking. |
+| `pre_admission_exams` | `PreAdmissionExam` | 🟠 MODULE | Entrance exams. |
+| `pre_admission_registrations` | `PreAdmissionRegistration` | 🟠 MODULE | Exam registrations. |
+| `tc_requests` | `TCRequest` | 🟠 MODULE | Transfer certificate requests. |
+| `certificate_issuance` | `CertificateIssuance` | 🟠 MODULE | Certificate records. |
+
+---
+
+# PHASE 6: COMMUNICATION MODULE (9 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `announcements` | `Announcement` | 🟠 MODULE | School announcements. |
+| `communication_campaigns` | `CommunicationCampaign` | 🟠 MODULE | SMS/Email campaigns. |
+| `campaign_recipients` | `CampaignRecipient` | 🟠 MODULE | Campaign delivery tracking. |
+| `communication_approvals` | `CommunicationApproval` | 🟠 MODULE | Approval workflow. |
+| `voice_announcements` | `VoiceAnnouncement` | 🟠 MODULE | Voice message feature. |
+| `voice_announcement_deliveries` | `VoiceAnnouncementDelivery` | 🟠 MODULE | Delivery tracking. |
+| `voice_sms_campaigns` | `VoiceSMSCampaign` | 🟠 MODULE | Voice SMS campaigns. |
+| `device_tokens` | `DeviceToken` | 🟡 HIGH | FCM push tokens. |
+| `class_diary_entries` | `ClassDiaryEntry` | 🟠 MODULE | Class diary. |
+
+---
+
+# PHASE 7: LIBRARY MODULE (11 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `library_books` | `LibraryBook` | 🟠 MODULE | Book master. |
+| `library_book_copies` | `LibraryBookCopy` | 🟠 MODULE | Physical book copies. |
+| `library_book_categories` | `LibraryBookCategory` | 🟠 MODULE | Book categories. |
+| `library_publishers` | `LibraryPublisher` | 🟠 MODULE | Publisher master. |
+| `library_vendors` | `LibraryVendor` | 🟠 MODULE | Book vendors. |
+| `library_transactions` | `LibraryTransaction` | 🟠 MODULE | Issue/return records. |
+| `library_book_reservations` | `LibraryBookReservation` | 🟠 MODULE | Book reservations. |
+| `library_fine_settings` | `LibraryFineSetting` | 🟠 MODULE | Late fee rules. |
+| `library_digital_resources` | `LibraryDigitalResource` | 🟠 MODULE | E-books, journals. |
+
+---
+
+# PHASE 8: TRANSPORT MODULE (12 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `transport_vehicles` | `TransportVehicle` | 🟠 MODULE | Vehicle master. |
+| `transport_routes` | `TransportRoute` | 🟠 MODULE | Bus routes. |
+| `transport_stops` | `TransportStop` | 🟠 MODULE | Pickup/drop stops. |
+| `student_transport_assignments` | `StudentTransportAssignment` | 🟠 MODULE | Student route assignment. |
+| `transport_route_changes` | `TransportRouteChange` | 🟠 MODULE | Route change history. |
+| `transport_daily_reports` | `TransportDailyReport` | 🟠 MODULE | Daily trip reports. |
+| `transport_vehicle_tracking` | `TransportVehicleTracking` | 🟠 MODULE | GPS tracking (partitioned). |
+| `transport_vehicle_documents` | `TransportVehicleDocument` | 🟠 MODULE | Vehicle docs. |
+| `transport_vehicle_maintenance` | `TransportVehicleMaintenance` | 🟠 MODULE | Maintenance records. |
+
+**⚠️ SKIP:** Partitioned tracking tables (`transport_tracking_2026_01`, etc.)
+
+---
+
+# PHASE 9: INVENTORY MODULE (16 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `inventory_items` | `InventoryItem` | 🟠 MODULE | Item master. |
+| `inventory_categories` | `InventoryCategory` | 🟠 MODULE | Item categories. |
+| `inventory_stock_locations` | `InventoryStockLocation` | 🟠 MODULE | Store rooms. |
+| `inventory_stock` | `InventoryStock` | 🟠 MODULE | Current stock levels. |
+| `inventory_vendors` | `InventoryVendor` | 🟠 MODULE | Vendor master. |
+| `inventory_issues` | `InventoryIssue` | 🟠 MODULE | Item issues. |
+| `inventory_issue_items` | `InventoryIssueItem` | 🟠 MODULE | Issue line items. |
+| `inventory_damaged_items` | `InventoryDamagedItem` | 🟠 MODULE | Damage records. |
+| `inventory_stock_transfers` | `InventoryStockTransfer` | 🟠 MODULE | Stock transfers. |
+| `inventory_stock_transfer_items` | `InventoryStockTransferItem` | 🟠 MODULE | Transfer items. |
+| `purchase_requisitions` | `PurchaseRequisition` | 🟠 MODULE | Purchase requests. |
+| `purchase_requisition_items` | `PurchaseRequisitionItem` | 🟠 MODULE | Requisition items. |
+| `purchase_rfqs` | `PurchaseRFQ` | 🟠 MODULE | RFQs. |
+| `purchase_orders` | `PurchaseOrder` | 🟠 MODULE | Purchase orders. |
+| `purchase_order_items` | `PurchaseOrderItem` | 🟠 MODULE | PO items. |
+| `goods_receipts` | `GoodsReceipt` | 🟠 MODULE | GRNs. |
+| `goods_receipt_items` | `GoodsReceiptItem` | 🟠 MODULE | GRN items. |
+| `vendor_quotations` | `VendorQuotation` | 🟠 MODULE | Vendor quotes. |
+| `vendor_quotation_items` | `VendorQuotationItem` | 🟠 MODULE | Quote items. |
+
+---
+
+# PHASE 10: LMS MODULE (8 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `lms_assignments` | `LMSAssignment` | 🟠 MODULE | Homework/assignments. |
+| `lms_assignment_submissions` | `LMSAssignmentSubmission` | 🟠 MODULE | Student submissions. |
+| `lms_online_assessments` | `LMSOnlineAssessment` | 🟠 MODULE | Online tests. |
+| `lms_assessment_questions` | `LMSAssessmentQuestion` | 🟠 MODULE | Test questions. |
+| `lms_assessment_attempts` | `LMSAssessmentAttempt` | 🟠 MODULE | Student attempts. |
+| `curriculum_structure` | `CurriculumStructure` | 🟠 MODULE | Curriculum data. |
+| `teaching_plans` | `TeachingPlan` | 🟠 MODULE | Teacher lesson plans. |
+| `teaching_plan_templates` | `TeachingPlanTemplate` | 🟠 MODULE | Plan templates. |
+| `syllabus_coverage` | `SyllabusCoverage` | 🟠 MODULE | Topic coverage tracking. |
+| `baseline_assessments` | `BaselineAssessment` | 🟠 MODULE | Baseline tests. |
+| `baseline_assessment_scores` | `BaselineAssessmentScore` | 🟠 MODULE | Baseline scores. |
+
+---
+
+# PHASE 11: HR MODULE (11 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `staff_leaves` | `StaffLeave` | 🟠 MODULE | Leave applications. |
+| `staff_late_arrivals` | `StaffLateArrival` | 🟠 MODULE | Late arrival tracking. |
+| `staff_shifts` | `StaffShift` | 🟠 MODULE | Shift definitions. |
+| `staff_shift_assignments` | `StaffShiftAssignment` | 🟠 MODULE | Staff shift mapping. |
+| `staff_tasks` | `StaffTask` | 🟠 MODULE | Task management. |
+| `staff_professional_development` | `StaffProfessionalDevelopment` | 🟠 MODULE | Training records. |
+| `staff_feedback_cycles` | `StaffFeedbackCycle` | 🟠 MODULE | Appraisal cycles. |
+| `staff_feedback` | `StaffFeedback` | 🟠 MODULE | Performance reviews. |
+| `staff_inventory_assignments` | `StaffInventoryAssignment` | 🟠 MODULE | Asset assignments. |
+| `job_postings` | `JobPosting` | 🟠 MODULE | Recruitment. |
+| `job_applications` | `JobApplication` | 🟠 MODULE | Applications. |
+
+---
+
+# PHASE 12: PAYROLL MODULE (4 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `payroll_components` | `PayrollComponent` | 🟠 MODULE | Salary components. |
+| `employee_salary_structure` | `EmployeeSalaryStructure` | 🟠 MODULE | Salary structure. |
+| `payroll_runs` | `PayrollRun` | 🟠 MODULE | Monthly payroll. |
+| `payroll_entries` | `PayrollEntry` | 🟠 MODULE | Employee payroll. |
+
+---
+
+# PHASE 13: CLUBS & ACTIVITIES MODULE (8 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `clubs` | `Club` | 🟠 MODULE | School clubs. |
+| `club_memberships` | `ClubMembership` | 🟠 MODULE | Student memberships. |
+| `club_positions` | `ClubPosition` | 🟠 MODULE | Leadership positions. |
+| `club_position_holders` | `ClubPositionHolder` | 🟠 MODULE | Position assignments. |
+| `club_activities` | `ClubActivity` | 🟠 MODULE | Club activities. |
+| `club_activity_schedule` | `ClubActivitySchedule` | 🟠 MODULE | Activity schedule. |
+| `club_activity_participation` | `ClubActivityParticipation` | 🟠 MODULE | Participation tracking. |
+| `achievement_categories` | `AchievementCategory` | 🟠 MODULE | Achievement types. |
+| `student_achievements` | `StudentAchievement` | 🟠 MODULE | Student achievements. |
+
+---
+
+# PHASE 14: OBJECTIVE EXAMS MODULE (5 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `objective_exams` | `ObjectiveExam` | 🟠 MODULE | MCQ exams. |
+| `question_bank` | `QuestionBankQuestion` | 🟠 MODULE | Question pool. |
+| `objective_exam_questions` | `ObjectiveExamQuestion` | 🟠 MODULE | Exam questions. |
+| `objective_exam_results` | `ObjectiveExamResult` | 🟠 MODULE | Student results. |
+| `student_objective_answers` | `StudentObjectiveAnswer` | 🟠 MODULE | Student responses (partitioned). |
+
+---
+
+# PHASE 15: SKILLS ASSESSMENT MODULE (3 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `skill_categories` | `SkillCategory` | 🟠 MODULE | Skill categories. |
+| `skills` | `Skill` | 🟠 MODULE | Skill definitions. |
+| `student_skill_assessments` | `StudentSkillAssessment` | 🟠 MODULE | Skill assessments. |
+
+---
+
+# PHASE 16: STORE MODULE (4 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `store_orders` | `StoreOrder` | 🟠 MODULE | Uniform orders. |
+| `store_order_items` | `StoreOrderItem` | 🟠 MODULE | Order items. |
+| `store_size_groups` | `StoreSizeGroup` | 🟠 MODULE | Size charts. |
+| `student_measurements` | `StudentMeasurement` | 🟠 MODULE | Student measurements. |
+
+---
+
+# PHASE 17: ISSUE RESOLUTION MODULE (3 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `issue_categories` | `IssueCategory` | 🟠 MODULE | Issue types. |
+| `issues` | `Issue` | 🟠 MODULE | Issue tickets. |
+| `issue_comments` | `IssueComment` | 🟠 MODULE | Issue discussions. |
+
+---
+
+# PHASE 18: EVENTS & CERTIFICATES (4 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `school_events` | `SchoolEvent` | 🟠 MODULE | School events. |
+| `certificate_templates` | `CertificateTemplate` | 🟠 MODULE | Certificate templates. |
+| `certificate_issuance` | `CertificateIssuance` | 🟠 MODULE | Certificate generation. |
+
+---
+
+# PHASE 19: STAFF WALL (4 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `staff_wall_posts` | `StaffWallPost` | 🟠 MODULE | Staff social posts. |
+| `staff_wall_comments` | `StaffWallComment` | 🟠 MODULE | Post comments. |
+| `staff_wall_likes` | `StaffWallLike` | 🟠 MODULE | Post likes. |
+
+---
+
+# PHASE 20: BIOMETRIC INTEGRATION (2 Models)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `biometric_devices` | `BiometricDevice` | 🟠 MODULE | Device master. |
+| `biometric_logs` | `BiometricLog` | 🟠 MODULE | Attendance logs. |
+
+---
+
+# PHASE 21: CONFIG CACHE (1 Model)
+
+| Table | Model Name | Priority | Reason |
+|-------|------------|----------|---------|
+| `school_config_cache` | `SchoolConfigCache` | 🟡 HIGH | Performance optimization. |
+
+---
+
+# ❌ TABLES TO SKIP (DO NOT CREATE MODELS)
+
+## Partitioned Tables (Access via Parent Model)
+- `student_attendance_2026_01` through `_2026_12` → Use `StudentAttendance`
+- `audit_logs_2026_01` through `_2026_12` → Use `AuditLog`
+- `ai_usage_records_2026_01` through `_2026_12` → Use `AIUsageRecord`
+- `student_objective_answers_2026_02`, `_2026_03` → Use `StudentObjectiveAnswer`
+- `transport_tracking_2026_01` through `_2026_12` → Use `TransportVehicleTracking`
+
+**Reason:** SQLAlchemy can query partitioned tables through the parent table. Creating separate models would cause confusion and maintenance overhead.
+
+---
+
+# SUMMARY BY PRIORITY
+
+| Priority | Count | When to Convert |
+|----------|-------|----------------|
+| 🔴 **CRITICAL** | 30 | Phase 1 - Must have for MVP |
+| 🟡 **HIGH** | 15 | Phase 2 - After MVP, before launch |
+| 🟠 **MODULE** | 111 | Phase 3+ - As modules are enabled |
+| ❌ **SKIP** | 64+ | Never - Partitions & system tables |
+
+---
+
+# TOTAL MODELS TO CREATE: **156**
+
+---
+
+# MODEL CREATION ORDER (RECOMMENDED)
+
+## Week 1-2: Foundation (30 models)
+1. School, Profile, Role, UserRole (Multi-tenancy)
+2. Module, SchoolModule, FeatureFlag (Access control)
+3. SchoolAIQuota, AIUsageRecord (AI tracking)
+4. AuditLog, ServiceAPIKey (Compliance)
+5. AcademicYear, Class, Subject, Stream (Academic structure)
+6. Student, StudentContact, Teacher (Core entities)
+
+## Week 3-4: Academic Operations (24 models)
+7. Exam, Mark, GradingScale, ReportCard
+8. StudentAttendance, StaffAttendance
+9. ClassSubject, TeacherSubject, StreamSubject
+
+## Week 5+: Module-Based (102 models)
+10. Finance module (18 models)
+11. LMS module (11 models)
+12. Transport module (12 models)
+13. Library module (11 models)
+14. HR module (11 models)
+15. ... (remaining modules as needed)
+
+---
+
+# IMPLEMENTATION NOTES
+
+## 1. **Every Model Must Include:**
+```python
+# Multi-tenant isolation
+SchoolIsolatedMixin  # Adds school_id + ensures WHERE school_id = X
+
+# Timestamps
+TimestampMixin  # Adds created_at, updated_at
+
+# Soft delete (if applicable)
+SoftDeleteMixin  # Adds is_active, deleted_at
+```
+
+## 2. **Relationship Guidelines:**
+- Use `back_populates` for bi-directional relationships
+- Lazy load by default (`lazy="select"`)
+- Use `relationship` NOT foreign keys in queries
+
+## 3. **Partitioned Table Handling:**
+```python
+# Parent model handles all partitions
+class StudentAttendance(Base):
+    __tablename__ = "student_attendance"
+    # SQLAlchemy will query all partitions automatically
+```
+
+## 4. **Module Guard Integration:**
+```python
+# In service layer, check module access
+@require_module("finance")
+async def create_invoice(...):
+    # Auto-fails if school doesn't have finance module
+```
+
+## 5. **Naming Conventions:**
+- Model class: `PascalCase` (StudentAttendance)
+- Table name: `snake_case` (student_attendance)
+- Foreign keys: `{table}_id` (student_id, school_id)
+
+---
+
+# CRITICAL ANTI-PATTERNS TO AVOID
+
+❌ **Don't create models for auth.users table** (Supabase manages this)
+❌ **Don't create separate models for each partition**
+❌ **Don't query across schools without school_id filter**
+❌ **Don't use SELECT * - always specify columns**
+❌ **Don't forget to add indexes on frequently queried columns**
+
+---
+
+# VALIDATION CHECKLIST
+
+For each model, ensure:
+- ✅ Has `school_id` (except global tables like `modules`, `roles_definition`)
+- ✅ Has `created_at`, `updated_at`
+- ✅ Has proper indexes on foreign keys
+- ✅ Has proper constraints (CHECK, UNIQUE)
+- ✅ Relationships use `back_populates`
+- ✅ Enums are defined as Python Enums
+- ✅ JSON columns use proper type hints
+
+---
+
+# NEXT STEPS
+
+1. **Start with Phase 1 (30 models)**
+2. **Test multi-tenancy isolation thoroughly**
+3. **Verify all relationships work**
+4. **Write repository layer for each model**
+5. **Write service layer that uses repositories**
+6. **Create Pydantic schemas for API**
+7. **Build endpoints**
+8. **Repeat for each phase**
+
+---
+
+This plan ensures:
+- ✅ Clean architecture
+- ✅ Multi-tenant safety
+- ✅ Proper module isolation
+- ✅ No circular dependencies
+- ✅ Scalable to 10,000+ schools
+- ✅ Cost-controlled AI usage
+- ✅ Complete audit trail

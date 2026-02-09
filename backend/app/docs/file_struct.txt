@@ -1,0 +1,52 @@
+backend/app/
+├── api/                      # top-level routers + versioning
+│   ├── v1/
+│   │   ├── __init__.py
+│   │   ├── core_router.py    # mounts module routers
+│   │   └── academic.py
+│   └── ...
+├── core/                     # config, logging, security, mixins
+│   ├── config.py
+│   ├── security.py
+│   ├── logging.py
+│   ├── mixins.py             # SchoolIsolatedMixin, TimestampMixin, SoftDeleteMixin
+│   └── exceptions.py
+├── db/
+│   ├── base.py               # Base = declarative base + registry
+│   ├── session.py            # async engine + sessionmaker
+│   └── alembic_helpers.py
+├── infrastructure/           # Redis, Cloudflare R2 clients etc.
+│   └── ...
+├── modules/                  # domain modules (each is a package)
+│   ├── core/                 # “core” models used across modules
+│   │   ├── __init__.py
+│   │   ├── models.py         # School, Profile, Role, Module, FeatureFlag
+│   │   ├── repositories.py
+│   │   ├── services.py
+│   │   ├── schemas.py
+│   │   └── api.py
+│   ├── academic/
+│   │   ├── __init__.py
+│   │   ├── models.py         # classes, students, teachers, subjects
+│   │   ├── repositories.py
+│   │   ├── services.py
+│   │   ├── schemas.py
+│   │   ├── api.py
+│   │   └── tests/
+│   ├── finance/
+│   │   ├── models.py
+│   │   └── ...
+│   ├── timetable/
+│   │   ├── models.py
+│   │   ├── solver.py         # solver integration
+│   │   └── ...
+│   ├── communication/
+│   ├── transport/
+│   ├── library/
+│   ├── inventory/
+│   └── lms/
+├── repositories/             # small set of cross-module repository helpers (optional)
+├── services/                 # cross-cutting services (billing, scheduler)
+├── workers/                  # background jobs
+├── scripts/
+└── main.py
