@@ -112,7 +112,7 @@ class SchoolIsolatedMixin:
 
     school_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("schools.id"),
+        ForeignKey("schools.school_id"),
         nullable=False,
         index=True,
         comment="Tenant isolation key — always sourced from JWT, never user input",
