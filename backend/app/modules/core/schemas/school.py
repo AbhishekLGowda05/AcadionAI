@@ -187,16 +187,16 @@ class SchoolResponse(BaseModel):
     website: str | None = None
 
     # Status
-    is_active: bool
-    is_suspended: bool
+    is_active: bool | None = True
+    is_suspended: bool | None = False
     suspension_reason: str | None = None
 
     # Governance
-    data_retention_policy: dict[str, Any]
+    data_retention_policy: dict[str, Any] | None = None
 
     # Timestamps
-    created_at: dt.datetime
-    updated_at: dt.datetime
+    created_at: dt.datetime | None = None
+    updated_at: dt.datetime | None = None
 
 
 # ======================================================================
