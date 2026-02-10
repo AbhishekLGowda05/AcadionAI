@@ -351,7 +351,7 @@ class TestClassService:
                 "academic_year_id": academic_year_a.id,
                 "grade_level": 10,
                 "section": "A",
-                "max_strength": 40,
+                "max_students": 40,
             },
         )
         assert cls.class_id is not None
@@ -483,10 +483,10 @@ class TestClassSubjectService:
         import datetime as dt
         ay_b = AcademicYear(
             school_id=school_b.school_id,
-            name="2025-26",
+            name="2025-26-B",
             start_date=dt.date(2025, 4, 1),
             end_date=dt.date(2026, 3, 31),
-            is_current=True,
+            is_active=True,
         )
         db_session.add(ay_b)
         await db_session.flush()

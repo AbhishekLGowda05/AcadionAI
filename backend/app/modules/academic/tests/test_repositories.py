@@ -583,7 +583,7 @@ class TestClassRepository:
                 "academic_year_id": academic_year_a.id,
                 "grade_level": 10,
                 "section": "A",
-                "max_strength": 40,
+                "max_students": 40,
             },
         )
         assert cls.class_id is not None
@@ -646,10 +646,10 @@ class TestClassRepository:
         )
         repo = ClassRepository(db_session)
         updated = await repo.update_class(
-            cls.class_id, school_a.school_id, {"max_strength": 50},
+            cls.class_id, school_a.school_id, {"max_students": 50},
         )
         assert updated is not None
-        assert updated.max_strength == 50
+        assert updated.max_students == 50
 
     @pytest.mark.asyncio
     async def test_delete_class(
@@ -700,7 +700,7 @@ class TestClassRepository:
         )
         repo = ClassRepository(db_session)
         result = await repo.update_class(
-            cls_a.class_id, school_b.school_id, {"max_strength": 99},
+            cls_a.class_id, school_b.school_id, {"max_students": 99},
         )
         assert result is None
 
@@ -734,11 +734,13 @@ class TestClassRepository:
             school_id=school_a.school_id,
             academic_year_id=academic_year_a.id,
         )
+        original_strength = cls.current_strength or 0
         repo = ClassRepository(db_session)
-        await repo.increment_strength(cls.class_id, school_a.school_id, delta=5)
-        updated = await repo.get_class(cls.class_id, school_a.school_id)
+        updated = await repo.increment_strength(
+            cls.class_id, school_a.school_id, 5,
+        )
         assert updated is not None
-        assert updated.current_strength == (cls.current_strength or 0) + 5
+        assert updated.current_strength == original_strength + 5
 
 
 # ======================================================================

@@ -126,6 +126,11 @@ class Subject(Base):
         nullable=True,
         comment="Credit hours (higher education use)",
     )
+    language_level: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="1 = first language, 2 = second, 3 = third; NULL for non-language subjects",
+    )
 
     # ------------------------------------------------------------------
     # Timestamps

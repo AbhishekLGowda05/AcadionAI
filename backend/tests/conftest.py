@@ -39,11 +39,17 @@ os.environ["ENVIRONMENT"] = "test"
 from app.main import app
 from app.core.config import settings
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 # Attempt to handle different import paths for get_db
 try:
     from app.dependencies.database import get_db
 except ImportError:
     from app.db.session import get_db
+
 # ======================================================================
 # 1. MOCK INFRASTRUCTURE (The "Fake Backend")
 # ======================================================================

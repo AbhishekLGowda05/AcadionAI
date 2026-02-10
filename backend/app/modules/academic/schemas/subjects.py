@@ -68,6 +68,12 @@ class SubjectCreate(BaseModel):
         ge=0,
         description="Credit hours for the subject",
     )
+    language_level: int | None = Field(
+        default=None,
+        ge=1,
+        le=3,
+        description="1 = first language, 2 = second, 3 = third; NULL for non-language subjects",
+    )
 
 
 # ======================================================================
@@ -87,6 +93,7 @@ class SubjectUpdate(BaseModel):
     is_compulsory: bool | None = None
     total_periods_per_week: int | None = Field(default=None, ge=0, le=50)
     credit_hours: Decimal | None = Field(default=None, ge=0)
+    language_level: int | None = Field(default=None, ge=1, le=3)
 
 
 # ======================================================================
@@ -108,5 +115,6 @@ class SubjectResponse(BaseModel):
     is_compulsory: bool | None
     total_periods_per_week: int | None
     credit_hours: Decimal | None
+    language_level: int | None
     created_at: dt.datetime | None
     updated_at: dt.datetime | None
