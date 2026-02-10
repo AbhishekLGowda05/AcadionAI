@@ -14,7 +14,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -50,6 +50,10 @@ class AcademicYear(Base):
 
     __tablename__ = "academic_years"
 
+    __table_args__ = (
+        UniqueConstraint("school_id", "name", name="uq_school_academic_year"),
+    )
+
     # ------------------------------------------------------------------
     # Primary key
     # ------------------------------------------------------------------
@@ -74,7 +78,7 @@ class AcademicYear(Base):
     # Core fields
     # ------------------------------------------------------------------
     name: Mapped[str] = mapped_column(
-        String,
+        String(100),
         nullable=False,
         comment="Human-readable year label, e.g. '2025–2026'",
     )
@@ -88,15 +92,15 @@ class AcademicYear(Base):
         nullable=False,
         comment="Last day of the academic year",
     )
-    is_active: Mapped[bool] = mapped_column(
+    is_active: Mapped[bool | None] = mapped_column(
         Boolean,
-        nullable=False,
+        nullable=True,
         server_default="true",
         comment="Only one year per school should be active at a time",
     )
-    meta_data: Mapped[dict[str, Any]] = mapped_column(
+    meta_data: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB,
-        nullable=False,
+        nullable=True,
         server_default="{}",
         comment="Arbitrary metadata (term structure, holidays, etc.)",
     )
@@ -104,9 +108,9 @@ class AcademicYear(Base):
     # ------------------------------------------------------------------
     # Timestamps
     # ------------------------------------------------------------------
-    created_at: Mapped[dt.datetime] = mapped_column(
+    created_at: Mapped[dt.datetime | None] = mapped_column(
         DateTime(timezone=True),
-        nullable=False,
+        nullable=True,
         server_default=func.now(),
     )
 

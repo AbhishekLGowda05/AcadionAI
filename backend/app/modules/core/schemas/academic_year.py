@@ -32,7 +32,7 @@ class AcademicYearCreate(BaseModel):
     name: str = Field(
         ...,
         min_length=2,
-        max_length=50,
+        max_length=100,
         description="Human-readable year label, e.g. '2025–2026'",
         examples=["2025–2026"],
     )
@@ -70,7 +70,7 @@ class AcademicYearUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str | None = Field(default=None, min_length=2, max_length=50)
+    name: str | None = Field(default=None, min_length=2, max_length=100)
     start_date: dt.date | None = None
     end_date: dt.date | None = None
     is_active: bool | None = None
@@ -102,6 +102,6 @@ class AcademicYearResponse(BaseModel):
     name: str
     start_date: dt.date
     end_date: dt.date
-    is_active: bool
-    meta_data: dict[str, Any]
-    created_at: dt.datetime
+    is_active: bool | None
+    meta_data: dict[str, Any] | None
+    created_at: dt.datetime | None

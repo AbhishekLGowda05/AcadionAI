@@ -98,12 +98,12 @@ class School(Base):
     # Identity & branding
     # ------------------------------------------------------------------
     name: Mapped[str] = mapped_column(
-        String,
+        String(255),
         nullable=False,
         comment="Official school name",
     )
     logo_url: Mapped[str | None] = mapped_column(
-        String,
+        String(500),
         nullable=True,
         comment="URL to the school logo in object storage",
     )
@@ -112,36 +112,37 @@ class School(Base):
     # Address
     # ------------------------------------------------------------------
     address: Mapped[str | None] = mapped_column(Text, nullable=True)
-    city: Mapped[str | None] = mapped_column(String, nullable=True)
-    state: Mapped[str | None] = mapped_column(String, nullable=True)
-    postal_code: Mapped[str | None] = mapped_column(String, nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    postal_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
     country: Mapped[str | None] = mapped_column(
-        String,
+        String(100),
         nullable=True,
         server_default="India",
     )
+
 
     # ------------------------------------------------------------------
     # Contact
     # ------------------------------------------------------------------
     phone_number: Mapped[str | None] = mapped_column(
-        String,
+        String(20),
         nullable=True,
         comment="Contact phone — validated by DB CHECK constraint",
     )
     email: Mapped[str | None] = mapped_column(
-        String,
+        String(255),
         nullable=True,
         comment="Admin email — validated by DB CHECK constraint",
     )
-    website: Mapped[str | None] = mapped_column(String, nullable=True)
+    website: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     # ------------------------------------------------------------------
     # Configuration
     # ------------------------------------------------------------------
-    configuration: Mapped[dict[str, Any]] = mapped_column(
+    configuration: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB,
-        nullable=False,
+        nullable=True,
         server_default="{}",
         comment="Arbitrary school-level configuration JSON",
     )
@@ -162,15 +163,15 @@ class School(Base):
     # ------------------------------------------------------------------
     # Status flags
     # ------------------------------------------------------------------
-    is_active: Mapped[bool] = mapped_column(
+    is_active: Mapped[bool | None] = mapped_column(
         Boolean,
-        nullable=False,
+        nullable=True,
         server_default="true",
         comment="Whether the school is currently operational",
     )
-    is_suspended: Mapped[bool] = mapped_column(
+    is_suspended: Mapped[bool | None] = mapped_column(
         Boolean,
-        nullable=False,
+        nullable=True,
         server_default="false",
         comment="Administratively suspended — overrides is_active",
     )
@@ -181,9 +182,9 @@ class School(Base):
     # ------------------------------------------------------------------
     # Data governance
     # ------------------------------------------------------------------
-    data_retention_policy: Mapped[dict[str, Any]] = mapped_column(
+    data_retention_policy: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB,
-        nullable=False,
+        nullable=True,
         server_default='{"audit_logs": "2 years", "student_records": "permanent"}',
         comment="JSON describing data retention periods per category",
     )
@@ -191,14 +192,14 @@ class School(Base):
     # ------------------------------------------------------------------
     # Timestamps
     # ------------------------------------------------------------------
-    created_at: Mapped[dt.datetime] = mapped_column(
+    created_at: Mapped[dt.datetime | None] = mapped_column(
         DateTime(timezone=True),
-        nullable=False,
+        nullable=True,
         server_default=func.now(),
     )
-    updated_at: Mapped[dt.datetime] = mapped_column(
+    updated_at: Mapped[dt.datetime | None] = mapped_column(
         DateTime(timezone=True),
-        nullable=False,
+        nullable=True,
         server_default=func.now(),
         onupdate=func.now(),
     )
