@@ -29,8 +29,9 @@ Design principles:
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
+from datetime import datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, update, and_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
@@ -43,11 +44,32 @@ from app.modules.academic.models import (
     Stream,
     StreamSubject,
     Subject,
+    CurriculumStructure,
+    TeachingPlanTemplate,
+    TeachingPlan,
+    SyllabusCoverage,
+    ExamType,
+    Exam,
+    ExamClassMapping,
+    Mark,
+    GradingScale,
+    GradeDefinition,
+    ObjectiveExam,
+    ObjectiveExamQuestion,
+    QuestionBank,
+    StudentObjectiveAnswer,
+    ObjectiveExamResult,
+    BaselineAssessment,
+    BaselineAssessmentScore,
+    CoScholasticArea,
+    CoScholasticGrade,
+    ReportCardTemplate,
+    StudentReportCard,
+    
 )
 
 if TYPE_CHECKING:
     pass
-
 
 # ======================================================================
 # 1. StreamRepository
@@ -1181,3 +1203,2357 @@ class ClassPeriodRepository(BaseRepository[ClassPeriod]):
         """
         items = [{**data, "school_id": school_id} for data in periods_data]
         return await self.bulk_create(items, resource_type="ClassPeriod")
+
+
+# ======================================================================
+# 7. CurriculumStructureRepository
+# ======================================================================
+
+
+class CurriculumStructureRepository(BaseRepository[CurriculumStructure]):
+    """Data-access layer for :class:`CurriculumStructure`."""
+
+    model = CurriculumStructure
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "grade_level"
+    default_order_desc = False
+
+    async def get_curriculum(
+        self, curriculum_id: int, school_id: int,
+    ) -> CurriculumStructure | None:
+        return await self.get(curriculum_id, school_id=school_id)
+
+    async def list_curricula(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+        grade_level: int | None = None,
+        subject_id: int | None = None,
+        is_active: bool | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[CurriculumStructure]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(CurriculumStructure.academic_year_id == academic_year_id)
+        if grade_level is not None:
+            stmt = stmt.where(CurriculumStructure.grade_level == grade_level)
+        if subject_id is not None:
+            stmt = stmt.where(CurriculumStructure.subject_id == subject_id)
+        if is_active is not None:
+            stmt = stmt.where(CurriculumStructure.is_active == is_active)
+        stmt = stmt.order_by(CurriculumStructure.grade_level, CurriculumStructure.id)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_curriculum(
+        self, school_id: int, data: dict[str, Any],
+    ) -> CurriculumStructure:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="CurriculumStructure",
+            conflicting_field="id",
+        )
+
+    async def update_curriculum(
+        self, curriculum_id: int, school_id: int, updates: dict[str, Any],
+    ) -> CurriculumStructure | None:
+        return await self.update(curriculum_id, updates, school_id=school_id)
+
+    async def delete_curriculum(
+        self, curriculum_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(curriculum_id, school_id=school_id, hard=True)
+
+    async def count_curricula(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+        grade_level: int | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if academic_year_id is not None:
+            filters["academic_year_id"] = academic_year_id
+        if grade_level is not None:
+            filters["grade_level"] = grade_level
+        return await self.count(school_id=school_id, filters=filters)
+
+    async def exists_curriculum(
+        self, curriculum_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(curriculum_id, school_id=school_id)
+
+
+# ======================================================================
+# 8. TeachingPlanTemplateRepository
+# ======================================================================
+
+
+class TeachingPlanTemplateRepository(BaseRepository[TeachingPlanTemplate]):
+    """Data-access layer for :class:`TeachingPlanTemplate`."""
+
+    model = TeachingPlanTemplate
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "id"
+    default_order_desc = False
+
+    async def get_template(
+        self, template_id: int, school_id: int,
+    ) -> TeachingPlanTemplate | None:
+        return await self.get(template_id, school_id=school_id)
+
+    async def list_templates(
+        self,
+        school_id: int,
+        *,
+        subject_id: int | None = None,
+        is_active: bool | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[TeachingPlanTemplate]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if subject_id is not None:
+            stmt = stmt.where(TeachingPlanTemplate.subject_id == subject_id)
+        if is_active is not None:
+            stmt = stmt.where(TeachingPlanTemplate.is_active == is_active)
+        stmt = stmt.order_by(TeachingPlanTemplate.id)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_template(
+        self, school_id: int, data: dict[str, Any],
+    ) -> TeachingPlanTemplate:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="TeachingPlanTemplate",
+            conflicting_field="template_name",
+        )
+
+    async def update_template(
+        self, template_id: int, school_id: int, updates: dict[str, Any],
+    ) -> TeachingPlanTemplate | None:
+        return await self.update(template_id, updates, school_id=school_id)
+
+    async def delete_template(
+        self, template_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(template_id, school_id=school_id, hard=True)
+
+    async def exists_template(
+        self, template_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(template_id, school_id=school_id)
+
+
+# ======================================================================
+# 9. TeachingPlanRepository
+# ======================================================================
+
+
+class TeachingPlanRepository(BaseRepository[TeachingPlan]):
+    """Data-access layer for :class:`TeachingPlan`."""
+
+    model = TeachingPlan
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "id"
+    default_order_desc = False
+
+    async def get_plan(
+        self, plan_id: int, school_id: int,
+    ) -> TeachingPlan | None:
+        return await self.get(plan_id, school_id=school_id)
+
+    async def list_plans(
+        self,
+        school_id: int,
+        *,
+        teacher_id: int | None = None,
+        academic_year_id: int | None = None,
+        subject_id: int | None = None,
+        class_id: int | None = None,
+        status: str | None = None,
+        supervisor_review_status: str | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[TeachingPlan]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if teacher_id is not None:
+            stmt = stmt.where(TeachingPlan.teacher_id == teacher_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(TeachingPlan.academic_year_id == academic_year_id)
+        if subject_id is not None:
+            stmt = stmt.where(TeachingPlan.subject_id == subject_id)
+        if class_id is not None:
+            stmt = stmt.where(TeachingPlan.class_id == class_id)
+        if status is not None:
+            stmt = stmt.where(TeachingPlan.status == status)
+        if supervisor_review_status is not None:
+            stmt = stmt.where(
+                TeachingPlan.supervisor_review_status == supervisor_review_status,
+            )
+        stmt = stmt.order_by(
+            TeachingPlan.planned_date.asc().nulls_last(), TeachingPlan.id,
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_plan(
+        self, school_id: int, data: dict[str, Any],
+    ) -> TeachingPlan:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="TeachingPlan",
+            conflicting_field="plan_title",
+        )
+
+    async def update_plan(
+        self, plan_id: int, school_id: int, updates: dict[str, Any],
+    ) -> TeachingPlan | None:
+        return await self.update(plan_id, updates, school_id=school_id)
+
+    async def delete_plan(
+        self, plan_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(plan_id, school_id=school_id, hard=True)
+
+    async def count_plans(
+        self,
+        school_id: int,
+        *,
+        teacher_id: int | None = None,
+        status: str | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if teacher_id is not None:
+            filters["teacher_id"] = teacher_id
+        if status is not None:
+            filters["status"] = status
+        return await self.count(school_id=school_id, filters=filters)
+
+    async def exists_plan(
+        self, plan_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(plan_id, school_id=school_id)
+
+
+# ======================================================================
+# 10. SyllabusCoverageRepository
+# ======================================================================
+
+
+class SyllabusCoverageRepository(BaseRepository[SyllabusCoverage]):
+    """Data-access layer for :class:`SyllabusCoverage`."""
+
+    model = SyllabusCoverage
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "id"
+    default_order_desc = False
+
+    async def get_coverage(
+        self, coverage_id: int, school_id: int,
+    ) -> SyllabusCoverage | None:
+        return await self.get(coverage_id, school_id=school_id)
+
+    async def list_by_curriculum(
+        self,
+        curriculum_id: int,
+        school_id: int,
+        *,
+        class_id: int | None = None,
+        teacher_id: int | None = None,
+        status: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[SyllabusCoverage]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        stmt = stmt.where(SyllabusCoverage.curriculum_id == curriculum_id)
+        if class_id is not None:
+            stmt = stmt.where(SyllabusCoverage.class_id == class_id)
+        if teacher_id is not None:
+            stmt = stmt.where(SyllabusCoverage.teacher_id == teacher_id)
+        if status is not None:
+            stmt = stmt.where(SyllabusCoverage.status == status)
+        stmt = stmt.order_by(
+            SyllabusCoverage.unit_number.asc().nulls_last(),
+            SyllabusCoverage.chapter_number.asc().nulls_last(),
+            SyllabusCoverage.id,
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_class(
+        self,
+        class_id: int,
+        school_id: int,
+        *,
+        status: str | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[SyllabusCoverage]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        stmt = stmt.where(SyllabusCoverage.class_id == class_id)
+        if status is not None:
+            stmt = stmt.where(SyllabusCoverage.status == status)
+        stmt = stmt.order_by(SyllabusCoverage.id)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_coverage(
+        self, school_id: int, data: dict[str, Any],
+    ) -> SyllabusCoverage:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="SyllabusCoverage",
+            conflicting_field="id",
+        )
+
+    async def update_coverage(
+        self, coverage_id: int, school_id: int, updates: dict[str, Any],
+    ) -> SyllabusCoverage | None:
+        return await self.update(coverage_id, updates, school_id=school_id)
+
+    async def delete_coverage(
+        self, coverage_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(coverage_id, school_id=school_id, hard=True)
+
+    async def count_by_curriculum(
+        self,
+        curriculum_id: int,
+        school_id: int,
+        *,
+        status: str | None = None,
+    ) -> int:
+        stmt = (
+            select(func.count())
+            .select_from(SyllabusCoverage)
+            .where(
+                SyllabusCoverage.school_id == school_id,
+                SyllabusCoverage.curriculum_id == curriculum_id,
+            )
+        )
+        if status is not None:
+            stmt = stmt.where(SyllabusCoverage.status == status)
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
+
+    async def get_coverage_summary(
+        self,
+        curriculum_id: int,
+        school_id: int,
+        class_id: int,
+    ) -> dict[str, int]:
+        """Return {status: count} breakdown for a class's curriculum coverage."""
+        stmt = (
+            select(SyllabusCoverage.status, func.count())
+            .where(
+                SyllabusCoverage.school_id == school_id,
+                SyllabusCoverage.curriculum_id == curriculum_id,
+                SyllabusCoverage.class_id == class_id,
+            )
+            .group_by(SyllabusCoverage.status)
+        )
+        result = await self.session.execute(stmt)
+        return dict(result.all())
+    
+
+# ======================================================================
+# 11. ExamTypeRepository
+# ======================================================================
+
+
+class ExamTypeRepository(BaseRepository[ExamType]):
+    """
+    Data-access layer for :class:`ExamType` (exam type definitions per school).
+
+    Exam types are school-scoped master data — not year-scoped.
+    """
+
+    model = ExamType
+    pk_field = "exam_type_id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "type_name"
+    default_order_desc = False
+
+    async def get_exam_type(
+        self, exam_type_id: int, school_id: int,
+    ) -> ExamType | None:
+        return await self.get(exam_type_id, school_id=school_id)
+
+    async def get_by_name(
+        self, school_id: int, type_name: str,
+    ) -> ExamType | None:
+        stmt = (
+            select(ExamType)
+            .where(
+                ExamType.school_id == school_id,
+                ExamType.type_name == type_name,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_exam_types(
+        self,
+        school_id: int,
+        *,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[ExamType]:
+        filters: dict[str, Any] = {}
+        return await self.list(
+            school_id=school_id, limit=limit, offset=offset, filters=filters,
+        )
+
+    async def create_exam_type(
+        self, school_id: int, data: dict[str, Any],
+    ) -> ExamType:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="ExamType",
+            conflicting_field="type_name",
+        )
+
+    async def update_exam_type(
+        self, exam_type_id: int, school_id: int, updates: dict[str, Any],
+    ) -> ExamType | None:
+        return await self.update(exam_type_id, updates, school_id=school_id)
+
+    async def delete_exam_type(
+        self, exam_type_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(exam_type_id, school_id=school_id, hard=True)
+
+    async def exists_exam_type(
+        self, exam_type_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(exam_type_id, school_id=school_id)
+
+    async def count_exam_types(self, school_id: int) -> int:
+        return await self.count(school_id=school_id)
+
+
+# ======================================================================
+# 12. ExamRepository
+# ======================================================================
+
+
+class ExamRepository(BaseRepository[Exam]):
+    """
+    Data-access layer for :class:`Exam` (scheduled examination events).
+
+    Exams are school-scoped and year-scoped.
+    """
+
+    model = Exam
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "start_date"
+    default_order_desc = True
+
+    async def get_exam(
+        self, exam_id: int, school_id: int,
+    ) -> Exam | None:
+        return await self.get(exam_id, school_id=school_id)
+
+    async def list_exams(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+        exam_type_id: int | None = None,
+        is_active: bool | None = None,
+        is_published: bool | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[Exam]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(Exam.academic_year_id == academic_year_id)
+        if exam_type_id is not None:
+            stmt = stmt.where(Exam.exam_type_id == exam_type_id)
+        if is_active is not None:
+            stmt = stmt.where(Exam.is_active == is_active)
+        if is_published is not None:
+            stmt = stmt.where(Exam.is_published == is_published)
+        stmt = stmt.order_by(Exam.start_date.desc(), Exam.id)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_exams_by_class(
+        self,
+        school_id: int,
+        class_id: int,
+        *,
+        academic_year_id: int | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[Exam]:
+        """Return exams mapped to a specific class via exam_class_mapping."""
+        stmt = (
+            self._base_query()
+            .join(ExamClassMapping, Exam.id == ExamClassMapping.exam_id)
+            .where(
+                Exam.school_id == school_id,
+                ExamClassMapping.class_id == class_id,
+                ExamClassMapping.is_active == True,  # noqa: E712
+            )
+        )
+        if academic_year_id is not None:
+            stmt = stmt.where(Exam.academic_year_id == academic_year_id)
+        stmt = stmt.order_by(Exam.start_date.desc(), Exam.id)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_exam(
+        self, school_id: int, data: dict[str, Any],
+    ) -> Exam:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="Exam",
+            conflicting_field="exam_name",
+        )
+
+    async def update_exam(
+        self, exam_id: int, school_id: int, updates: dict[str, Any],
+    ) -> Exam | None:
+        return await self.update(exam_id, updates, school_id=school_id)
+
+    async def delete_exam(
+        self, exam_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(exam_id, school_id=school_id, hard=True)
+
+    async def exists_exam(
+        self, exam_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(exam_id, school_id=school_id)
+
+    async def count_exams(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+        is_active: bool | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if academic_year_id is not None:
+            filters["academic_year_id"] = academic_year_id
+        if is_active is not None:
+            filters["is_active"] = is_active
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 13. ExamClassMappingRepository
+# ======================================================================
+
+
+class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
+    """
+    Data-access layer for :class:`ExamClassMapping` (exam ↔ class link).
+
+    Composite unique on ``(exam_id, class_id)``.
+    Tenant isolation is inherited through the exam FK.
+    """
+
+    model = ExamClassMapping
+    pk_field = "id"
+    school_id_field = None          # No direct school_id column
+    supports_soft_delete = False
+    default_order_field = "created_at"
+    default_order_desc = True
+
+    async def get_mapping(
+        self, mapping_id: int,
+    ) -> ExamClassMapping | None:
+        return await self.get(mapping_id)
+
+    async def get_by_exam_class(
+        self, exam_id: int, class_id: int,
+    ) -> ExamClassMapping | None:
+        stmt = (
+            select(ExamClassMapping)
+            .where(
+                ExamClassMapping.exam_id == exam_id,
+                ExamClassMapping.class_id == class_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_by_exam(
+        self, exam_id: int,
+    ) -> list[ExamClassMapping]:
+        stmt = (
+            select(ExamClassMapping)
+            .where(ExamClassMapping.exam_id == exam_id)
+            .order_by(ExamClassMapping.class_id)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_class(
+        self,
+        class_id: int,
+        *,
+        is_active: bool | None = None,
+    ) -> list[ExamClassMapping]:
+        stmt = (
+            select(ExamClassMapping)
+            .where(ExamClassMapping.class_id == class_id)
+        )
+        if is_active is not None:
+            stmt = stmt.where(ExamClassMapping.is_active == is_active)
+        stmt = stmt.order_by(ExamClassMapping.exam_id)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_mapping(
+        self, data: dict[str, Any],
+    ) -> ExamClassMapping:
+        return await self.create(
+            data,
+            resource_type="ExamClassMapping",
+            conflicting_field="exam_id, class_id",
+        )
+
+    async def delete_mapping(
+        self, exam_id: int, class_id: int,
+    ) -> bool:
+        from sqlalchemy import delete as sa_delete
+
+        stmt = (
+            sa_delete(ExamClassMapping)
+            .where(
+                ExamClassMapping.exam_id == exam_id,
+                ExamClassMapping.class_id == class_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        await self.session.flush()
+        return result.rowcount > 0
+
+    async def exists_mapping(
+        self, exam_id: int, class_id: int,
+    ) -> bool:
+        stmt = (
+            select(func.count())
+            .select_from(ExamClassMapping)
+            .where(
+                ExamClassMapping.exam_id == exam_id,
+                ExamClassMapping.class_id == class_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one() > 0
+
+    async def bulk_create_mappings(
+        self, mappings: list[dict[str, Any]],
+    ) -> list[ExamClassMapping]:
+        return await self.bulk_create(mappings, resource_type="ExamClassMapping")
+
+
+# ======================================================================
+# 14. MarkRepository
+# ======================================================================
+
+
+class MarkRepository(BaseRepository[Mark]):
+    """
+    Data-access layer for :class:`Mark` (student scores per exam + subject).
+
+    Composite unique on ``(student_id, exam_id, subject_id)``.
+    """
+
+    model = Mark
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "student_id"
+    default_order_desc = False
+
+    async def get_mark(
+        self, mark_id: int, school_id: int,
+    ) -> Mark | None:
+        return await self.get(mark_id, school_id=school_id)
+
+    async def get_by_student_exam_subject(
+        self, student_id: int, exam_id: int, subject_id: int,
+    ) -> Mark | None:
+        stmt = (
+            select(Mark)
+            .where(
+                Mark.student_id == student_id,
+                Mark.exam_id == exam_id,
+                Mark.subject_id == subject_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_by_student_exam(
+        self,
+        student_id: int,
+        exam_id: int,
+    ) -> list[Mark]:
+        """All marks for a student in a specific exam (report card)."""
+        stmt = (
+            select(Mark)
+            .where(
+                Mark.student_id == student_id,
+                Mark.exam_id == exam_id,
+            )
+            .order_by(Mark.subject_id)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_exam_subject(
+        self,
+        school_id: int,
+        exam_id: int,
+        subject_id: int,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[Mark]:
+        """All marks for a subject in a specific exam (mark entry sheet)."""
+        stmt = (
+            select(Mark)
+            .where(
+                Mark.school_id == school_id,
+                Mark.exam_id == exam_id,
+                Mark.subject_id == subject_id,
+            )
+            .order_by(Mark.student_id)
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_mark(
+        self, school_id: int, data: dict[str, Any],
+    ) -> Mark:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="Mark",
+            conflicting_field="student_id, exam_id, subject_id",
+        )
+
+    async def update_mark(
+        self, mark_id: int, school_id: int, updates: dict[str, Any],
+    ) -> Mark | None:
+        return await self.update(mark_id, updates, school_id=school_id)
+
+    async def delete_mark(
+        self, mark_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(mark_id, school_id=school_id, hard=True)
+
+    async def get_subject_statistics(
+        self,
+        school_id: int,
+        exam_id: int,
+        subject_id: int,
+    ) -> dict[str, Any]:
+        """Aggregate stats: avg, min, max, absent count."""
+        from sqlalchemy import case as sa_case
+
+        stmt = select(
+            func.count(Mark.id).label("total_students"),
+            func.avg(Mark.marks_obtained).label("average"),
+            func.min(Mark.marks_obtained).label("min_marks"),
+            func.max(Mark.marks_obtained).label("max_marks"),
+            func.sum(
+                sa_case((Mark.is_absent == True, 1), else_=0),  # noqa: E712
+            ).label("absent_count"),
+        ).where(
+            Mark.school_id == school_id,
+            Mark.exam_id == exam_id,
+            Mark.subject_id == subject_id,
+        )
+        result = await self.session.execute(stmt)
+        row = result.one()
+        return {
+            "total_students": row.total_students,
+            "average": float(row.average) if row.average else 0.0,
+            "min_marks": float(row.min_marks) if row.min_marks else 0.0,
+            "max_marks": float(row.max_marks) if row.max_marks else 0.0,
+            "absent_count": row.absent_count or 0,
+        }
+
+    async def bulk_upsert_marks(
+        self,
+        school_id: int,
+        marks_data: list[dict[str, Any]],
+    ) -> int:
+        """Insert or update marks in bulk. Returns count of rows affected."""
+        count = 0
+        for entry in marks_data:
+            existing = await self.get_by_student_exam_subject(
+                entry["student_id"], entry["exam_id"], entry["subject_id"],
+            )
+            if existing:
+                update_fields = {
+                    k: v
+                    for k, v in entry.items()
+                    if k not in ("student_id", "exam_id", "subject_id", "school_id")
+                }
+                await self.update(existing.id, update_fields, school_id=school_id)
+            else:
+                entry["school_id"] = school_id
+                obj = self.model(**entry)
+                self.session.add(obj)
+            count += 1
+        await self.session.flush()
+        return count
+
+    async def count_marks(
+        self,
+        school_id: int,
+        *,
+        exam_id: int | None = None,
+        subject_id: int | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if exam_id is not None:
+            filters["exam_id"] = exam_id
+        if subject_id is not None:
+            filters["subject_id"] = subject_id
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 15. GradingScaleRepository
+# ======================================================================
+
+
+class GradingScaleRepository(BaseRepository[GradingScale]):
+    """
+    Data-access layer for :class:`GradingScale`.
+
+    Grading scales are school-scoped, optionally year-scoped.
+    """
+
+    model = GradingScale
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "name"
+    default_order_desc = False
+
+    async def get_scale(
+        self, scale_id: int, school_id: int,
+    ) -> GradingScale | None:
+        return await self.get(scale_id, school_id=school_id)
+
+    async def list_scales(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+        is_active: bool | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[GradingScale]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(GradingScale.academic_year_id == academic_year_id)
+        if is_active is not None:
+            stmt = stmt.where(GradingScale.is_active == is_active)
+        stmt = stmt.order_by(GradingScale.name)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_scale(
+        self, school_id: int, data: dict[str, Any],
+    ) -> GradingScale:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="GradingScale",
+            conflicting_field="name",
+        )
+
+    async def update_scale(
+        self, scale_id: int, school_id: int, updates: dict[str, Any],
+    ) -> GradingScale | None:
+        return await self.update(scale_id, updates, school_id=school_id)
+
+    async def delete_scale(
+        self, scale_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(scale_id, school_id=school_id, hard=True)
+
+    async def exists_scale(
+        self, scale_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(scale_id, school_id=school_id)
+
+    async def count_scales(
+        self,
+        school_id: int,
+        *,
+        is_active: bool | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if is_active is not None:
+            filters["is_active"] = is_active
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 16. GradeDefinitionRepository
+# ======================================================================
+
+
+class GradeDefinitionRepository(BaseRepository[GradeDefinition]):
+    """
+    Data-access layer for :class:`GradeDefinition` (grade letter/point definitions).
+
+    Grade definitions are school-scoped, optionally year-scoped.
+    """
+
+    model = GradeDefinition
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "min_percentage"
+    default_order_desc = True
+
+    async def get_definition(
+        self, definition_id: int, school_id: int,
+    ) -> GradeDefinition | None:
+        return await self.get(definition_id, school_id=school_id)
+
+    async def list_definitions(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[GradeDefinition]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(
+                GradeDefinition.academic_year_id == academic_year_id,
+            )
+        stmt = stmt.order_by(
+            GradeDefinition.min_percentage.desc(), GradeDefinition.id,
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_definition(
+        self, school_id: int, data: dict[str, Any],
+    ) -> GradeDefinition:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="GradeDefinition",
+            conflicting_field="grade_name",
+        )
+
+    async def update_definition(
+        self, definition_id: int, school_id: int, updates: dict[str, Any],
+    ) -> GradeDefinition | None:
+        return await self.update(definition_id, updates, school_id=school_id)
+
+    async def delete_definition(
+        self, definition_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(definition_id, school_id=school_id, hard=True)
+
+    async def resolve_grade(
+        self,
+        school_id: int,
+        percentage: float,
+        *,
+        academic_year_id: int | None = None,
+    ) -> GradeDefinition | None:
+        """Return the grade definition matching a given percentage."""
+        stmt = (
+            select(GradeDefinition)
+            .where(
+                GradeDefinition.school_id == school_id,
+                GradeDefinition.min_percentage <= percentage,
+                GradeDefinition.max_percentage >= percentage,
+            )
+        )
+        if academic_year_id is not None:
+            stmt = stmt.where(
+                GradeDefinition.academic_year_id == academic_year_id,
+            )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def exists_definition(
+        self, definition_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(definition_id, school_id=school_id)
+
+    async def count_definitions(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if academic_year_id is not None:
+            filters["academic_year_id"] = academic_year_id
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 17. QuestionBankRepository
+# ======================================================================
+
+
+class QuestionBankRepository(BaseRepository[QuestionBank]):
+    """
+    Data-access layer for :class:`QuestionBank`.
+
+    School-scoped question store; optionally filtered by subject,
+    complexity, topic.
+    """
+
+    model = QuestionBank
+    pk_field = "question_id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "created_at"
+    default_order_desc = True
+
+    VALID_COMPLEXITY = {"easy", "medium", "hard"}
+
+    async def get_question(
+        self, question_id: int, school_id: int,
+    ) -> QuestionBank | None:
+        return await self.get(question_id, school_id=school_id)
+
+    async def list_questions(
+        self,
+        school_id: int,
+        *,
+        subject_id: int | None = None,
+        complexity_level: str | None = None,
+        question_type: str | None = None,
+        topic_tag: str | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[QuestionBank]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if subject_id is not None:
+            stmt = stmt.where(QuestionBank.subject_id == subject_id)
+        if complexity_level is not None:
+            stmt = stmt.where(QuestionBank.complexity_level == complexity_level)
+        if question_type is not None:
+            stmt = stmt.where(QuestionBank.question_type == question_type)
+        if topic_tag is not None:
+            stmt = stmt.where(QuestionBank.topic_tag == topic_tag)
+        stmt = stmt.order_by(QuestionBank.created_at.desc(), QuestionBank.question_id)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_question(
+        self, school_id: int, data: dict[str, Any],
+    ) -> QuestionBank:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="QuestionBank",
+            conflicting_field="question_text",
+        )
+
+    async def update_question(
+        self, question_id: int, school_id: int, updates: dict[str, Any],
+    ) -> QuestionBank | None:
+        return await self.update(question_id, updates, school_id=school_id)
+
+    async def delete_question(
+        self, question_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(question_id, school_id=school_id, hard=True)
+
+    async def exists_question(
+        self, question_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(question_id, school_id=school_id)
+
+    async def count_questions(
+        self,
+        school_id: int,
+        *,
+        subject_id: int | None = None,
+        complexity_level: str | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if subject_id is not None:
+            filters["subject_id"] = subject_id
+        if complexity_level is not None:
+            filters["complexity_level"] = complexity_level
+        return await self.count(school_id=school_id, filters=filters)
+
+    async def bulk_create_questions(
+        self,
+        school_id: int,
+        questions: list[dict[str, Any]],
+    ) -> list[QuestionBank]:
+        for q in questions:
+            q["school_id"] = school_id
+        return await self.bulk_create(questions, resource_type="QuestionBank")
+
+
+# ======================================================================
+# 18. ObjectiveExamRepository
+# ======================================================================
+
+
+class ObjectiveExamRepository(BaseRepository[ObjectiveExam]):
+    """
+    Data-access layer for :class:`ObjectiveExam`.
+
+    School-scoped, optionally year-scoped. Has unique ``exam_key``.
+    """
+
+    model = ObjectiveExam
+    pk_field = "exam_id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "created_at"
+    default_order_desc = True
+
+    async def get_exam(
+        self, exam_id: int, school_id: int,
+    ) -> ObjectiveExam | None:
+        return await self.get(exam_id, school_id=school_id)
+
+    async def get_by_exam_key(
+        self, exam_key: str,
+    ) -> ObjectiveExam | None:
+        stmt = select(ObjectiveExam).where(ObjectiveExam.exam_key == exam_key)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_exams(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+        is_published: bool | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[ObjectiveExam]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(ObjectiveExam.academic_year_id == academic_year_id)
+        if is_published is not None:
+            stmt = stmt.where(ObjectiveExam.is_published == is_published)
+        stmt = stmt.order_by(ObjectiveExam.created_at.desc(), ObjectiveExam.exam_id)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_exam(
+        self, school_id: int, data: dict[str, Any],
+    ) -> ObjectiveExam:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="ObjectiveExam",
+            conflicting_field="title",
+        )
+
+    async def update_exam(
+        self, exam_id: int, school_id: int, updates: dict[str, Any],
+    ) -> ObjectiveExam | None:
+        return await self.update(exam_id, updates, school_id=school_id)
+
+    async def delete_exam(
+        self, exam_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(exam_id, school_id=school_id, hard=True)
+
+    async def exists_exam(
+        self, exam_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(exam_id, school_id=school_id)
+
+    async def count_exams(
+        self,
+        school_id: int,
+        *,
+        is_published: bool | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if is_published is not None:
+            filters["is_published"] = is_published
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 19. ObjectiveExamQuestionRepository
+# ======================================================================
+
+
+class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
+    """
+    Data-access layer for :class:`ObjectiveExamQuestion` (exam ↔ question link).
+
+    Composite unique on ``(exam_id, question_id)``.
+    No direct school_id — tenant isolation through exam FK.
+    """
+
+    model = ObjectiveExamQuestion
+    pk_field = "id"
+    school_id_field = None
+    supports_soft_delete = False
+    default_order_field = "question_order"
+    default_order_desc = False
+
+    async def get_link(
+        self, link_id: int,
+    ) -> ObjectiveExamQuestion | None:
+        return await self.get(link_id)
+
+    async def get_by_exam_question(
+        self, exam_id: int, question_id: int,
+    ) -> ObjectiveExamQuestion | None:
+        stmt = (
+            select(ObjectiveExamQuestion)
+            .where(
+                ObjectiveExamQuestion.exam_id == exam_id,
+                ObjectiveExamQuestion.question_id == question_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_by_exam(
+        self,
+        exam_id: int,
+        *,
+        offset: int = 0,
+        limit: int = 200,
+    ) -> list[ObjectiveExamQuestion]:
+        stmt = (
+            select(ObjectiveExamQuestion)
+            .where(ObjectiveExamQuestion.exam_id == exam_id)
+            .order_by(
+                ObjectiveExamQuestion.question_order.asc().nulls_last(),
+                ObjectiveExamQuestion.id,
+            )
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_link(
+        self, data: dict[str, Any],
+    ) -> ObjectiveExamQuestion:
+        return await self.create(
+            data,
+            resource_type="ObjectiveExamQuestion",
+            conflicting_field="exam_id, question_id",
+        )
+
+    async def delete_link(
+        self, exam_id: int, question_id: int,
+    ) -> bool:
+        from sqlalchemy import delete as sa_delete
+
+        stmt = (
+            sa_delete(ObjectiveExamQuestion)
+            .where(
+                ObjectiveExamQuestion.exam_id == exam_id,
+                ObjectiveExamQuestion.question_id == question_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        await self.session.flush()
+        return result.rowcount > 0
+
+    async def bulk_create_links(
+        self, links: list[dict[str, Any]],
+    ) -> list[ObjectiveExamQuestion]:
+        return await self.bulk_create(links, resource_type="ObjectiveExamQuestion")
+
+    async def count_by_exam(self, exam_id: int) -> int:
+        stmt = (
+            select(func.count())
+            .select_from(ObjectiveExamQuestion)
+            .where(ObjectiveExamQuestion.exam_id == exam_id)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
+
+    async def delete_all_by_exam(self, exam_id: int) -> int:
+        """Remove all question links for an exam. Returns count deleted."""
+        from sqlalchemy import delete as sa_delete
+
+        stmt = (
+            sa_delete(ObjectiveExamQuestion)
+            .where(ObjectiveExamQuestion.exam_id == exam_id)
+        )
+        result = await self.session.execute(stmt)
+        await self.session.flush()
+        return result.rowcount
+
+
+# ======================================================================
+# 20. StudentObjectiveAnswerRepository
+# ======================================================================
+
+
+class StudentObjectiveAnswerRepository(BaseRepository[StudentObjectiveAnswer]):
+    """
+    Data-access layer for :class:`StudentObjectiveAnswer`.
+
+    Partitioned table (RANGE on answered_at).
+    No FK constraints — referential integrity enforced at application layer.
+    PK: (id, answered_at) composite.
+    """
+
+    model = StudentObjectiveAnswer
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "answered_at"
+    default_order_desc = True
+
+    async def get_answer(
+        self, answer_id: int, answered_at: datetime, school_id: int,
+    ) -> StudentObjectiveAnswer | None:
+        """Lookup requires both PK parts due to partitioning."""
+        stmt = (
+            select(StudentObjectiveAnswer)
+            .where(
+                StudentObjectiveAnswer.id == answer_id,
+                StudentObjectiveAnswer.answered_at == answered_at,
+                StudentObjectiveAnswer.school_id == school_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_by_student_exam(
+        self,
+        school_id: int,
+        student_id: int,
+        exam_id: int,
+    ) -> list[StudentObjectiveAnswer]:
+        """All answers a student gave for an exam."""
+        stmt = (
+            select(StudentObjectiveAnswer)
+            .where(
+                StudentObjectiveAnswer.school_id == school_id,
+                StudentObjectiveAnswer.student_id == student_id,
+                StudentObjectiveAnswer.exam_id == exam_id,
+            )
+            .order_by(StudentObjectiveAnswer.question_id)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_exam(
+        self,
+        school_id: int,
+        exam_id: int,
+        *,
+        offset: int = 0,
+        limit: int = 500,
+    ) -> list[StudentObjectiveAnswer]:
+        stmt = (
+            select(StudentObjectiveAnswer)
+            .where(
+                StudentObjectiveAnswer.school_id == school_id,
+                StudentObjectiveAnswer.exam_id == exam_id,
+            )
+            .order_by(
+                StudentObjectiveAnswer.student_id,
+                StudentObjectiveAnswer.question_id,
+            )
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_answer(
+        self, school_id: int, data: dict[str, Any],
+    ) -> StudentObjectiveAnswer:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="StudentObjectiveAnswer",
+            conflicting_field="student_id, exam_id, question_id",
+        )
+
+    async def bulk_create_answers(
+        self,
+        school_id: int,
+        answers: list[dict[str, Any]],
+    ) -> list[StudentObjectiveAnswer]:
+        for a in answers:
+            a["school_id"] = school_id
+        return await self.bulk_create(
+            answers, resource_type="StudentObjectiveAnswer",
+        )
+
+    async def count_by_student_exam(
+        self,
+        school_id: int,
+        student_id: int,
+        exam_id: int,
+    ) -> int:
+        stmt = (
+            select(func.count())
+            .select_from(StudentObjectiveAnswer)
+            .where(
+                StudentObjectiveAnswer.school_id == school_id,
+                StudentObjectiveAnswer.student_id == student_id,
+                StudentObjectiveAnswer.exam_id == exam_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
+
+    async def get_correctness_summary(
+        self,
+        school_id: int,
+        student_id: int,
+        exam_id: int,
+    ) -> dict[str, int]:
+        """Quick stats: total, attempted (non-null option), correct, wrong."""
+        from sqlalchemy import case as sa_case
+
+        stmt = select(
+            func.count(StudentObjectiveAnswer.id).label("total"),
+            func.sum(
+                sa_case(
+                    (StudentObjectiveAnswer.selected_option_id.isnot(None), 1),
+                    else_=0,
+                ),
+            ).label("attempted"),
+            func.sum(
+                sa_case(
+                    (StudentObjectiveAnswer.is_correct == True, 1),  # noqa: E712
+                    else_=0,
+                ),
+            ).label("correct"),
+            func.sum(
+                sa_case(
+                    (
+                        and_(
+                            StudentObjectiveAnswer.is_correct == False,  # noqa: E712
+                            StudentObjectiveAnswer.selected_option_id.isnot(None),
+                        ),
+                        1,
+                    ),
+                    else_=0,
+                ),
+            ).label("wrong"),
+        ).where(
+            StudentObjectiveAnswer.school_id == school_id,
+            StudentObjectiveAnswer.student_id == student_id,
+            StudentObjectiveAnswer.exam_id == exam_id,
+        )
+        result = await self.session.execute(stmt)
+        row = result.one()
+        return {
+            "total": row.total or 0,
+            "attempted": row.attempted or 0,
+            "correct": row.correct or 0,
+            "wrong": row.wrong or 0,
+        }
+
+
+# ======================================================================
+# 21. ObjectiveExamResultRepository
+# ======================================================================
+
+
+class ObjectiveExamResultRepository(BaseRepository[ObjectiveExamResult]):
+    """
+    Data-access layer for :class:`ObjectiveExamResult`.
+
+    Unique: (exam_id, student_id)
+    School-scoped.
+    """
+
+    model = ObjectiveExamResult
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "evaluated_at"
+    default_order_desc = True
+
+    async def get_result(
+        self, result_id: int, school_id: int,
+    ) -> ObjectiveExamResult | None:
+        return await self.get(result_id, school_id=school_id)
+
+    async def get_by_student_exam(
+        self, exam_id: int, student_id: int, school_id: int,
+    ) -> ObjectiveExamResult | None:
+        stmt = (
+            select(ObjectiveExamResult)
+            .where(
+                ObjectiveExamResult.school_id == school_id,
+                ObjectiveExamResult.exam_id == exam_id,
+                ObjectiveExamResult.student_id == student_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_by_exam(
+        self,
+        school_id: int,
+        exam_id: int,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[ObjectiveExamResult]:
+        stmt = (
+            select(ObjectiveExamResult)
+            .where(
+                ObjectiveExamResult.school_id == school_id,
+                ObjectiveExamResult.exam_id == exam_id,
+            )
+            .order_by(
+                ObjectiveExamResult.marks_obtained.desc().nulls_last(),
+                ObjectiveExamResult.student_id,
+            )
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_student(
+        self,
+        school_id: int,
+        student_id: int,
+        *,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[ObjectiveExamResult]:
+        stmt = (
+            select(ObjectiveExamResult)
+            .where(
+                ObjectiveExamResult.school_id == school_id,
+                ObjectiveExamResult.student_id == student_id,
+            )
+            .order_by(ObjectiveExamResult.evaluated_at.desc())
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_result(
+        self, school_id: int, data: dict[str, Any],
+    ) -> ObjectiveExamResult:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="ObjectiveExamResult",
+            conflicting_field="exam_id, student_id",
+        )
+
+    async def update_result(
+        self, result_id: int, school_id: int, updates: dict[str, Any],
+    ) -> ObjectiveExamResult | None:
+        return await self.update(result_id, updates, school_id=school_id)
+
+    async def delete_result(
+        self, result_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(result_id, school_id=school_id, hard=True)
+
+    async def exists_result(
+        self, result_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(result_id, school_id=school_id)
+
+    async def count_results(
+        self,
+        school_id: int,
+        *,
+        exam_id: int | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if exam_id is not None:
+            filters["exam_id"] = exam_id
+        return await self.count(school_id=school_id, filters=filters)
+
+    async def compute_ranks(
+        self, school_id: int, exam_id: int,
+    ) -> int:
+        """
+        Assign rank_in_class based on marks_obtained DESC.
+        Returns number of rows updated.
+        """
+        from sqlalchemy import text
+
+        sql = text("""
+            UPDATE objective_exam_results r
+            SET rank_in_class = sub.rnk
+            FROM (
+                SELECT id,
+                       RANK() OVER (
+                           PARTITION BY exam_id
+                           ORDER BY marks_obtained DESC NULLS LAST
+                       ) AS rnk
+                FROM objective_exam_results
+                WHERE school_id = :school_id
+                  AND exam_id = :exam_id
+            ) sub
+            WHERE r.id = sub.id
+              AND r.school_id = :school_id
+              AND r.exam_id = :exam_id
+        """)
+        result = await self.session.execute(
+            sql, {"school_id": school_id, "exam_id": exam_id},
+        )
+        await self.session.flush()
+        return result.rowcount
+
+# ...existing code...
+
+# ======================================================================
+# 22. BaselineAssessmentRepository
+# ======================================================================
+
+
+class BaselineAssessmentRepository(BaseRepository[BaselineAssessment]):
+    """
+    Data-access layer for :class:`BaselineAssessment`.
+
+    School-scoped, optionally year-scoped.
+    """
+
+    model = BaselineAssessment
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "created_at"
+    default_order_desc = True
+
+    async def get_assessment(
+        self, assessment_id: int, school_id: int,
+    ) -> BaselineAssessment | None:
+        return await self.get(assessment_id, school_id=school_id)
+
+    async def list_assessments(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+        grade_level: int | None = None,
+        subject_id: int | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[BaselineAssessment]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(BaselineAssessment.academic_year_id == academic_year_id)
+        if grade_level is not None:
+            stmt = stmt.where(BaselineAssessment.grade_level == grade_level)
+        if subject_id is not None:
+            stmt = stmt.where(BaselineAssessment.subject_id == subject_id)
+        stmt = stmt.order_by(BaselineAssessment.created_at.desc(), BaselineAssessment.id)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_assessment(
+        self, school_id: int, data: dict[str, Any],
+    ) -> BaselineAssessment:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="BaselineAssessment",
+            conflicting_field="name",
+        )
+
+    async def update_assessment(
+        self, assessment_id: int, school_id: int, updates: dict[str, Any],
+    ) -> BaselineAssessment | None:
+        return await self.update(assessment_id, updates, school_id=school_id)
+
+    async def delete_assessment(
+        self, assessment_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(assessment_id, school_id=school_id, hard=True)
+
+    async def exists_assessment(
+        self, assessment_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(assessment_id, school_id=school_id)
+
+    async def count_assessments(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if academic_year_id is not None:
+            filters["academic_year_id"] = academic_year_id
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 23. BaselineAssessmentScoreRepository
+# ======================================================================
+
+
+class BaselineAssessmentScoreRepository(BaseRepository[BaselineAssessmentScore]):
+    """
+    Data-access layer for :class:`BaselineAssessmentScore`.
+
+    School-scoped, linked to baseline assessments.
+    """
+
+    model = BaselineAssessmentScore
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "created_at"
+    default_order_desc = True
+
+    VALID_PROFICIENCY = {"below", "basic", "proficient", "advanced"}
+
+    async def get_score(
+        self, score_id: int, school_id: int,
+    ) -> BaselineAssessmentScore | None:
+        return await self.get(score_id, school_id=school_id)
+
+    async def list_by_baseline(
+        self,
+        school_id: int,
+        baseline_id: int,
+        *,
+        student_id: int | None = None,
+        offset: int = 0,
+        limit: int = 200,
+    ) -> list[BaselineAssessmentScore]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        stmt = stmt.where(BaselineAssessmentScore.baseline_id == baseline_id)
+        if student_id is not None:
+            stmt = stmt.where(BaselineAssessmentScore.student_id == student_id)
+        stmt = stmt.order_by(
+            BaselineAssessmentScore.student_id,
+            BaselineAssessmentScore.skill_area,
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_student(
+        self,
+        school_id: int,
+        student_id: int,
+        *,
+        baseline_id: int | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[BaselineAssessmentScore]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        stmt = stmt.where(BaselineAssessmentScore.student_id == student_id)
+        if baseline_id is not None:
+            stmt = stmt.where(BaselineAssessmentScore.baseline_id == baseline_id)
+        stmt = stmt.order_by(BaselineAssessmentScore.created_at.desc())
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_score(
+        self, school_id: int, data: dict[str, Any],
+    ) -> BaselineAssessmentScore:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="BaselineAssessmentScore",
+            conflicting_field="baseline_id, student_id, skill_area",
+        )
+
+    async def update_score(
+        self, score_id: int, school_id: int, updates: dict[str, Any],
+    ) -> BaselineAssessmentScore | None:
+        return await self.update(score_id, updates, school_id=school_id)
+
+    async def delete_score(
+        self, score_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(score_id, school_id=school_id, hard=True)
+
+    async def bulk_create_scores(
+        self,
+        school_id: int,
+        scores: list[dict[str, Any]],
+    ) -> list[BaselineAssessmentScore]:
+        for s in scores:
+            s["school_id"] = school_id
+        return await self.bulk_create(scores, resource_type="BaselineAssessmentScore")
+
+    async def get_proficiency_distribution(
+        self,
+        school_id: int,
+        baseline_id: int,
+    ) -> dict[str, int]:
+        """Count students at each proficiency level for a baseline."""
+        from sqlalchemy import case as sa_case
+
+        stmt = select(
+            func.sum(
+                sa_case(
+                    (BaselineAssessmentScore.proficiency_level == "below", 1),
+                    else_=0,
+                ),
+            ).label("below"),
+            func.sum(
+                sa_case(
+                    (BaselineAssessmentScore.proficiency_level == "basic", 1),
+                    else_=0,
+                ),
+            ).label("basic"),
+            func.sum(
+                sa_case(
+                    (BaselineAssessmentScore.proficiency_level == "proficient", 1),
+                    else_=0,
+                ),
+            ).label("proficient"),
+            func.sum(
+                sa_case(
+                    (BaselineAssessmentScore.proficiency_level == "advanced", 1),
+                    else_=0,
+                ),
+            ).label("advanced"),
+        ).where(
+            BaselineAssessmentScore.school_id == school_id,
+            BaselineAssessmentScore.baseline_id == baseline_id,
+        )
+        result = await self.session.execute(stmt)
+        row = result.one()
+        return {
+            "below": row.below or 0,
+            "basic": row.basic or 0,
+            "proficient": row.proficient or 0,
+            "advanced": row.advanced or 0,
+        }
+
+
+# ======================================================================
+# 24. CoScholasticAreaRepository
+# ======================================================================
+
+
+class CoScholasticAreaRepository(BaseRepository[CoScholasticArea]):
+    """
+    Data-access layer for :class:`CoScholasticArea`.
+
+    School-scoped, optionally year-scoped.
+    Unique: (school_id, academic_year_id, area_name)
+    """
+
+    model = CoScholasticArea
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "display_order"
+    default_order_desc = False
+
+    VALID_AREA_TYPES = {"activity", "skill", "behavior"}
+
+    async def get_area(
+        self, area_id: int, school_id: int,
+    ) -> CoScholasticArea | None:
+        return await self.get(area_id, school_id=school_id)
+
+    async def list_areas(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+        area_type: str | None = None,
+        is_active: bool | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[CoScholasticArea]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(CoScholasticArea.academic_year_id == academic_year_id)
+        if area_type is not None:
+            stmt = stmt.where(CoScholasticArea.area_type == area_type)
+        if is_active is not None:
+            stmt = stmt.where(CoScholasticArea.is_active == is_active)
+        stmt = stmt.order_by(
+            CoScholasticArea.display_order.asc().nulls_last(),
+            CoScholasticArea.id,
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_area(
+        self, school_id: int, data: dict[str, Any],
+    ) -> CoScholasticArea:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="CoScholasticArea",
+            conflicting_field="area_name",
+        )
+
+    async def update_area(
+        self, area_id: int, school_id: int, updates: dict[str, Any],
+    ) -> CoScholasticArea | None:
+        return await self.update(area_id, updates, school_id=school_id)
+
+    async def delete_area(
+        self, area_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(area_id, school_id=school_id, hard=True)
+
+    async def exists_area(
+        self, area_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(area_id, school_id=school_id)
+
+    async def count_areas(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if academic_year_id is not None:
+            filters["academic_year_id"] = academic_year_id
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 25. CoScholasticGradeRepository
+# ======================================================================
+
+
+class CoScholasticGradeRepository(BaseRepository[CoScholasticGrade]):
+    """
+    Data-access layer for :class:`CoScholasticGrade`.
+
+    School-scoped. Unique: (student_id, exam_id, co_scholastic_area_id).
+    """
+
+    model = CoScholasticGrade
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "assessed_at"
+    default_order_desc = True
+
+    async def get_grade(
+        self, grade_id: int, school_id: int,
+    ) -> CoScholasticGrade | None:
+        return await self.get(grade_id, school_id=school_id)
+
+    async def get_by_student_area_exam(
+        self,
+        student_id: int,
+        exam_id: int,
+        area_id: int,
+    ) -> CoScholasticGrade | None:
+        stmt = (
+            select(CoScholasticGrade)
+            .where(
+                CoScholasticGrade.student_id == student_id,
+                CoScholasticGrade.exam_id == exam_id,
+                CoScholasticGrade.co_scholastic_area_id == area_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_by_student(
+        self,
+        school_id: int,
+        student_id: int,
+        *,
+        academic_year_id: int | None = None,
+        exam_id: int | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[CoScholasticGrade]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        stmt = stmt.where(CoScholasticGrade.student_id == student_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(CoScholasticGrade.academic_year_id == academic_year_id)
+        if exam_id is not None:
+            stmt = stmt.where(CoScholasticGrade.exam_id == exam_id)
+        stmt = stmt.order_by(CoScholasticGrade.co_scholastic_area_id)
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_exam(
+        self,
+        school_id: int,
+        exam_id: int,
+        *,
+        area_id: int | None = None,
+        offset: int = 0,
+        limit: int = 200,
+    ) -> list[CoScholasticGrade]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        stmt = stmt.where(CoScholasticGrade.exam_id == exam_id)
+        if area_id is not None:
+            stmt = stmt.where(CoScholasticGrade.co_scholastic_area_id == area_id)
+        stmt = stmt.order_by(
+            CoScholasticGrade.student_id,
+            CoScholasticGrade.co_scholastic_area_id,
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_grade(
+        self, school_id: int, data: dict[str, Any],
+    ) -> CoScholasticGrade:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="CoScholasticGrade",
+            conflicting_field="student_id, exam_id, co_scholastic_area_id",
+        )
+
+    async def update_grade(
+        self, grade_id: int, school_id: int, updates: dict[str, Any],
+    ) -> CoScholasticGrade | None:
+        return await self.update(grade_id, updates, school_id=school_id)
+
+    async def delete_grade(
+        self, grade_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(grade_id, school_id=school_id, hard=True)
+
+    async def bulk_create_grades(
+        self,
+        school_id: int,
+        grades: list[dict[str, Any]],
+    ) -> list[CoScholasticGrade]:
+        for g in grades:
+            g["school_id"] = school_id
+        return await self.bulk_create(grades, resource_type="CoScholasticGrade")
+
+
+# ======================================================================
+# 26. ReportCardTemplateRepository
+# ======================================================================
+
+
+class ReportCardTemplateRepository(BaseRepository[ReportCardTemplate]):
+    """
+    Data-access layer for :class:`ReportCardTemplate`.
+
+    School-scoped. Unique: (school_id, name).
+    """
+
+    model = ReportCardTemplate
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "created_at"
+    default_order_desc = True
+
+    async def get_template(
+        self, template_id: int, school_id: int,
+    ) -> ReportCardTemplate | None:
+        return await self.get(template_id, school_id=school_id)
+
+    async def get_default_template(
+        self, school_id: int,
+    ) -> ReportCardTemplate | None:
+        stmt = (
+            select(ReportCardTemplate)
+            .where(
+                ReportCardTemplate.school_id == school_id,
+                ReportCardTemplate.is_default == True,  # noqa: E712
+                ReportCardTemplate.is_active == True,  # noqa: E712
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_templates(
+        self,
+        school_id: int,
+        *,
+        is_active: bool | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[ReportCardTemplate]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if is_active is not None:
+            stmt = stmt.where(ReportCardTemplate.is_active == is_active)
+        stmt = stmt.order_by(
+            ReportCardTemplate.is_default.desc(),
+            ReportCardTemplate.created_at.desc(),
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_template(
+        self, school_id: int, data: dict[str, Any],
+    ) -> ReportCardTemplate:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="ReportCardTemplate",
+            conflicting_field="name",
+        )
+
+    async def update_template(
+        self, template_id: int, school_id: int, updates: dict[str, Any],
+    ) -> ReportCardTemplate | None:
+        return await self.update(template_id, updates, school_id=school_id)
+
+    async def delete_template(
+        self, template_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(template_id, school_id=school_id, hard=True)
+
+    async def exists_template(
+        self, template_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(template_id, school_id=school_id)
+
+    async def set_default(
+        self, template_id: int, school_id: int,
+    ) -> ReportCardTemplate | None:
+        """Unset any existing default, then set this one."""
+        # Unset all
+        stmt = (
+            update(ReportCardTemplate)
+            .where(
+                ReportCardTemplate.school_id == school_id,
+                ReportCardTemplate.is_default == True,  # noqa: E712
+            )
+            .values(is_default=False)
+        )
+        await self.session.execute(stmt)
+        # Set new default
+        return await self.update(
+            template_id, {"is_default": True}, school_id=school_id,
+        )
+
+
+# ======================================================================
+# 27. StudentReportCardRepository
+# ======================================================================
+
+
+class StudentReportCardRepository(BaseRepository[StudentReportCard]):
+    """
+    Data-access layer for :class:`StudentReportCard`.
+
+    School-scoped. Unique: (student_id, exam_id).
+    """
+
+    model = StudentReportCard
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "generated_at"
+    default_order_desc = True
+
+    async def get_report(
+        self, report_id: int, school_id: int,
+    ) -> StudentReportCard | None:
+        return await self.get(report_id, school_id=school_id)
+
+    async def get_by_student_exam(
+        self,
+        student_id: int,
+        exam_id: int,
+        school_id: int,
+    ) -> StudentReportCard | None:
+        stmt = (
+            select(StudentReportCard)
+            .where(
+                StudentReportCard.school_id == school_id,
+                StudentReportCard.student_id == student_id,
+                StudentReportCard.exam_id == exam_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_by_student(
+        self,
+        school_id: int,
+        student_id: int,
+        *,
+        academic_year_id: int | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> list[StudentReportCard]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        stmt = stmt.where(StudentReportCard.student_id == student_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(StudentReportCard.academic_year_id == academic_year_id)
+        stmt = stmt.order_by(StudentReportCard.generated_at.desc())
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_class_exam(
+        self,
+        school_id: int,
+        class_id: int,
+        exam_id: int,
+        *,
+        is_published: bool | None = None,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[StudentReportCard]:
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        stmt = stmt.where(
+            StudentReportCard.class_id == class_id,
+            StudentReportCard.exam_id == exam_id,
+        )
+        if is_published is not None:
+            stmt = stmt.where(StudentReportCard.is_published == is_published)
+        stmt = stmt.order_by(
+            StudentReportCard.rank_in_class.asc().nulls_last(),
+            StudentReportCard.student_id,
+        )
+        stmt = self._apply_pagination(stmt, limit, offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_report(
+        self, school_id: int, data: dict[str, Any],
+    ) -> StudentReportCard:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="StudentReportCard",
+            conflicting_field="student_id, exam_id",
+        )
+
+    async def update_report(
+        self, report_id: int, school_id: int, updates: dict[str, Any],
+    ) -> StudentReportCard | None:
+        return await self.update(report_id, updates, school_id=school_id)
+
+    async def delete_report(
+        self, report_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(report_id, school_id=school_id, hard=True)
+
+    async def exists_report(
+        self, report_id: int, school_id: int,
+    ) -> bool:
+        return await self.exists(report_id, school_id=school_id)
+
+    async def count_reports(
+        self,
+        school_id: int,
+        *,
+        class_id: int | None = None,
+        exam_id: int | None = None,
+    ) -> int:
+        filters: dict[str, Any] = {}
+        if class_id is not None:
+            filters["class_id"] = class_id
+        if exam_id is not None:
+            filters["exam_id"] = exam_id
+        return await self.count(school_id=school_id, filters=filters)
+
+    async def publish_batch(
+        self,
+        school_id: int,
+        class_id: int,
+        exam_id: int,
+        published_by: UUID,
+    ) -> int:
+        """Publish all unpublished reports for a class + exam."""
+        stmt = (
+            update(StudentReportCard)
+            .where(
+                StudentReportCard.school_id == school_id,
+                StudentReportCard.class_id == class_id,
+                StudentReportCard.exam_id == exam_id,
+                StudentReportCard.is_published == False,  # noqa: E712
+            )
+            .values(
+                is_published=True,
+                published_at=func.now(),
+                published_by=published_by,
+            )
+        )
+        result = await self.session.execute(stmt)
+        await self.session.flush()
+        return result.rowcount
+
+    async def compute_class_ranks(
+        self, school_id: int, class_id: int, exam_id: int,
+    ) -> int:
+        """Assign rank_in_class based on percentage DESC."""
+        from sqlalchemy import text
+
+        sql = text("""
+            UPDATE student_report_cards r
+            SET rank_in_class = sub.rnk
+            FROM (
+                SELECT id,
+                       RANK() OVER (
+                           ORDER BY percentage DESC NULLS LAST
+                       ) AS rnk
+                FROM student_report_cards
+                WHERE school_id = :school_id
+                  AND class_id = :class_id
+                  AND exam_id = :exam_id
+            ) sub
+            WHERE r.id = sub.id
+              AND r.school_id = :school_id
+              AND r.class_id = :class_id
+              AND r.exam_id = :exam_id
+        """)
+        result = await self.session.execute(
+            sql,
+            {"school_id": school_id, "class_id": class_id, "exam_id": exam_id},
+        )
+        await self.session.flush()
+        return result.rowcount

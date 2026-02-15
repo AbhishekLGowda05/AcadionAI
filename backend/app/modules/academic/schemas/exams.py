@@ -1,0 +1,55 @@
+"""
+Exam Schemas — API Contracts
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class ExamCreate(BaseModel):
+    academic_year_id: int = Field(..., description="FK to academic_years.id")
+    exam_type_id: int | None = Field(default=None)
+    exam_name: str = Field(..., max_length=255)
+    start_date: dt.date
+    end_date: dt.date
+    is_active: bool = Field(default=True)
+    is_published: bool = Field(default=False)
+    class_ids: list[int] | None = Field(
+        default=None,
+        description="Optional list of class IDs to map on creation",
+    )
+
+    @model_validator(mode="after")
+    def _check_dates(self) -> "ExamCreate":
+        if self.end_date < self.start_date:
+            msg = "end_date must be >= start_date"
+            raise ValueError(msg)
+        return self
+
+
+class ExamUpdate(BaseModel):
+    exam_type_id: int | None = Field(default=None)
+    exam_name: str | None = Field(default=None, max_length=255)
+    start_date: dt.date | None = Field(default=None)
+    end_date: dt.date | None = Field(default=None)
+    is_active: bool | None = Field(default=None)
+    is_published: bool | None = Field(default=None)
+
+
+class ExamResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    school_id: int
+    academic_year_id: int
+    exam_type_id: int | None
+    exam_name: str
+    start_date: dt.date
+    end_date: dt.date
+    is_active: bool | None
+    is_published: bool | None
+    created_at: dt.datetime | None
+    updated_at: dt.datetime | None

@@ -250,3 +250,107 @@ def make_class(db_session: AsyncSession):
         await db_session.refresh(cls)
         return cls
     return _make
+
+
+
+@pytest_asyncio.fixture()
+def make_curriculum(db_session: AsyncSession):
+    async def _make(
+        school_id: int,
+        academic_year_id: int,
+        subject_id: int,
+        grade_level: int = 10,
+        curriculum_name: str = "Default Curriculum",
+        structure_data: dict | None = None,
+        is_active: bool = True,
+        **kwargs: Any,
+    ):
+        from app.modules.academic.models.curriculum_structure import CurriculumStructure
+
+        obj = CurriculumStructure(
+            school_id=school_id,
+            academic_year_id=academic_year_id,
+            grade_level=grade_level,
+            subject_id=subject_id,
+            curriculum_name=curriculum_name,
+            structure_data=structure_data or {"units": []},
+            is_active=is_active,
+            **kwargs,
+        )
+        db_session.add(obj)
+        await db_session.flush()
+        await db_session.refresh(obj)
+        return obj
+    return _make
+
+
+@pytest_asyncio.fixture()
+def make_template(db_session: AsyncSession):
+    async def _make(
+        school_id: int,
+        template_name: str = "Default Template",
+        template_structure: dict | None = None,
+        subject_id: int | None = None,
+        is_active: bool = True,
+        **kwargs: Any,
+    ):
+        from app.modules.academic.models.teaching_plan_templates import TeachingPlanTemplate
+
+        obj = TeachingPlanTemplate(
+            school_id=school_id,
+            template_name=template_name,
+            subject_id=subject_id,
+            template_structure=template_structure or {"sections": []},
+            is_active=is_active,
+            **kwargs,
+        )
+        db_session.add(obj)
+        await db_session.flush()
+        await db_session.refresh(obj)
+        return obj
+    return _make
+
+
+@pytest_asyncio.fixture()
+def make_teaching_plan(db_session: AsyncSession):
+    async def _make(
+        school_id: int,
+        teacher_id: int,
+        academic_year_id: int,
+        subject_id: int,
+        plan_title: str = "Default Plan",
+        class_id: int | None = None,
+        **kwargs: Any,
+    ):
+        from app.modules.academic.models.teaching_plans import TeachingPlan
+
+        obj = TeachingPlan(
+            school_id=school_id,
+            teacher_id=teacher_id,
+            academic_year_id=academic_year_id,
+            subject_id=subject_id,
+            plan_title=plan_title,
+            class_id=class_id,
+            **kwargs,
+        )
+        db_session.add(obj)
+        await db_session.flush()
+        await db_session.refresh(obj)
+        return obj
+    return _make
+
+
+@pytest_asyncio.fixture()
+def make_teacher(db_session: AsyncSession):
+    """Create a stub teacher row for FK satisfaction."""
+    async def _make(name: str = "Test Teacher"):
+        from sqlalchemy import text
+
+        result = await db_session.execute(
+            text("INSERT INTO teachers (name) VALUES (:name) RETURNING teacher_id"),
+            {"name": name},
+        )
+        await db_session.flush()
+        row = result.fetchone()
+        return row[0]  # returns teacher_id
+    return _make
