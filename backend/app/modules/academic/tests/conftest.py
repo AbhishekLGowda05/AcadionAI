@@ -219,12 +219,16 @@ async def academic_year_b(db_session: AsyncSession, school_b: School) -> Academi
 # ...existing code...
 
 @pytest_asyncio.fixture()
-def make_teacher(db_session: AsyncSession):
+def make_teacher(db_session: AsyncSession, school_a: School):
     _counter = 0
 
-    async def _make(school_id: int = 1, **kwargs) -> int:
+    async def _make(school_id: int | None = None, **kwargs) -> int:
         nonlocal _counter
         _counter += 1
+        # Use school_a by default if not provided
+        if school_id is None:
+            school_id = school_a.school_id
+        
         from uuid import uuid4
         user_id = str(uuid4())
         # 1. Create auth.users entry
@@ -235,7 +239,7 @@ def make_teacher(db_session: AsyncSession):
             ),
             {"id": user_id, "email": f"teacher_{_counter}_{school_id}@test.com"},
         )
-        # 2. Create profiles entry (teachers.user_id → profiles.user_id)
+        # 2. Create profiles entry
         await db_session.execute(
             text(
                 "INSERT INTO profiles (user_id, school_id, first_name) "

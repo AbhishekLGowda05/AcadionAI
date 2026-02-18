@@ -810,6 +810,7 @@ class ClassPeriodService:
 # 7. CurriculumStructureService
 # ======================================================================
 
+# ...existing code...
 
 class CurriculumStructureService:
     """Business logic for curriculum definitions."""
@@ -823,14 +824,14 @@ class CurriculumStructureService:
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
         # Validate subject belongs to this school
-        subject = await self._subject_repo.get(data["subject_id"], school_id)
+        subject = await self._subject_repo.get_subject(data["subject_id"], school_id)
         if subject is None:
             raise ResourceNotFoundError("Subject", data["subject_id"])
 
-        return await self._repo.create({**data, "school_id": school_id})
+        return await self._repo.create_curriculum(school_id, data)
 
     async def get_curriculum(self, curriculum_id: int, school_id: int) -> Any:
-        obj = await self._repo.get(curriculum_id, school_id)
+        obj = await self._repo.get_curriculum(curriculum_id, school_id)
         if obj is None:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
         return obj
@@ -846,7 +847,7 @@ class CurriculumStructureService:
         offset: int = 0,
         limit: int = 50,
     ) -> list[Any]:
-        return await self._repo.list(
+        return await self._repo.list_curricula(
             school_id,
             academic_year_id=academic_year_id,
             grade_level=grade_level,
@@ -859,27 +860,32 @@ class CurriculumStructureService:
     async def update_curriculum(
         self, curriculum_id: int, school_id: int, data: dict[str, Any],
     ) -> Any:
-        updates = {k: v for k, v in data.items() if v is not None}
-        if not updates:
+        # Filter out None values to prevent NULL constraint violations
+        filtered_data = {k: v for k, v in data.items() if v is not None}
+        if not filtered_data:
+            # No actual updates, return existing
             return await self.get_curriculum(curriculum_id, school_id)
-        obj = await self._repo.update(curriculum_id, school_id, updates)
+        
+        obj = await self._repo.update_curriculum(curriculum_id, school_id, filtered_data)
         if obj is None:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
         return obj
 
-    async def delete_curriculum(self, curriculum_id: int, school_id: int) -> None:
-        deleted = await self._repo.delete(curriculum_id, school_id)
+    async def delete_curriculum(self, curriculum_id: int, school_id: int) -> bool:
+        deleted = await self._repo.delete_curriculum(curriculum_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
+        return deleted
 
+# ...existing code...
 
 # ======================================================================
 # 8. TeachingPlanTemplateService
 # ======================================================================
-
+# ...existing code...
 
 class TeachingPlanTemplateService:
-    """Business logic for reusable teaching plan templates."""
+    """Business logic for teaching plan templates."""
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -889,72 +895,56 @@ class TeachingPlanTemplateService:
     async def create_template(
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
-        # Validate optional subject belongs to this school
-        subject_id = data.get("subject_id")
-        if subject_id is not None:
-            subject = await self._subject_repo.get(subject_id, school_id)
+        # If subject_id provided, validate ownership
+        if "subject_id" in data and data["subject_id"] is not None:
+            subject = await self._subject_repo.get_subject(data["subject_id"], school_id)
             if subject is None:
-                raise ResourceNotFoundError("Subject", subject_id)
+                raise ResourceNotFoundError("Subject", data["subject_id"])
 
-        return await self._repo.create({**data, "school_id": school_id})
+        return await self._repo.create_template(school_id, data)
 
     async def get_template(self, template_id: int, school_id: int) -> Any:
-        obj = await self._repo.get(template_id, school_id)
+        obj = await self._repo.get_template(template_id, school_id)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlanTemplate", template_id)
         return obj
 
     async def list_templates(
-        self,
-        school_id: int,
-        *,
-        subject_id: int | None = None,
-        is_active: bool | None = None,
-        offset: int = 0,
-        limit: int = 50,
+        self, school_id: int, *, subject_id: int | None = None,
+        offset: int = 0, limit: int = 50,
     ) -> list[Any]:
-        return await self._repo.list(
-            school_id,
-            subject_id=subject_id,
-            is_active=is_active,
-            offset=offset,
-            limit=limit,
+        return await self._repo.list_templates(
+            school_id, subject_id=subject_id, offset=offset, limit=limit,
         )
 
     async def update_template(
         self, template_id: int, school_id: int, data: dict[str, Any],
     ) -> Any:
-        # Validate subject if being changed
-        subject_id = data.get("subject_id")
-        if subject_id is not None:
-            subject = await self._subject_repo.get(subject_id, school_id)
-            if subject is None:
-                raise ResourceNotFoundError("Subject", subject_id)
-
-        updates = {k: v for k, v in data.items() if v is not None}
-        if not updates:
-            return await self.get_template(template_id, school_id)
-        obj = await self._repo.update(template_id, school_id, updates)
+        obj = await self._repo.update_template(template_id, school_id, data)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlanTemplate", template_id)
         return obj
 
-    async def delete_template(self, template_id: int, school_id: int) -> None:
-        deleted = await self._repo.delete(template_id, school_id)
+    async def delete_template(self, template_id: int, school_id: int) -> bool:
+        deleted = await self._repo.delete_template(template_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("TeachingPlanTemplate", template_id)
+        return deleted
 
+# ...existing code...
 
 # ======================================================================
 # 9. TeachingPlanService
 # ======================================================================
 
 
-class TeachingPlanService:
-    """Business logic for concrete teaching plans."""
+# ...existing code...
 
-    VALID_STATUSES = {"planned", "in_progress", "completed", "postponed"}
-    VALID_REVIEW_STATUSES = {"pending", "approved", "changes_requested"}
+class TeachingPlanService:
+    """Business logic for teaching plans."""
+
+    VALID_STATUSES = {"draft", "active", "completed", "archived"}
+    VALID_REVIEW_STATUSES = {"pending", "approved", "rejected", "revision_required"}
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -965,29 +955,27 @@ class TeachingPlanService:
     async def create_plan(
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
-        # Validate subject
-        subject = await self._subject_repo.get(data["subject_id"], school_id)
+        # Validate subject belongs to this school
+        subject = await self._subject_repo.get_subject(data["subject_id"], school_id)
         if subject is None:
             raise ResourceNotFoundError("Subject", data["subject_id"])
 
-        # Validate class if provided
-        class_id = data.get("class_id")
-        if class_id is not None:
-            cls = await self._class_repo.get(class_id, school_id)
+        # If class_id provided, validate ownership
+        if "class_id" in data and data["class_id"] is not None:
+            cls = await self._class_repo.get_class(data["class_id"], school_id)
             if cls is None:
-                raise ResourceNotFoundError("Class", class_id)
+                raise ResourceNotFoundError("Class", data["class_id"])
 
         # Validate status
-        status = data.get("status", "planned")
-        if status not in self.VALID_STATUSES:
+        if "status" in data and data["status"] not in self.VALID_STATUSES:
             raise InvalidDataError(
-                f"Invalid status '{status}'. Must be one of: {self.VALID_STATUSES}",
+                f"Invalid status. Must be one of: {', '.join(self.VALID_STATUSES)}"
             )
 
-        return await self._repo.create({**data, "school_id": school_id})
+        return await self._repo.create_plan(school_id, data)
 
     async def get_plan(self, plan_id: int, school_id: int) -> Any:
-        obj = await self._repo.get(plan_id, school_id)
+        obj = await self._repo.get_plan(plan_id, school_id)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlan", plan_id)
         return obj
@@ -1001,18 +989,16 @@ class TeachingPlanService:
         subject_id: int | None = None,
         class_id: int | None = None,
         status: str | None = None,
-        supervisor_review_status: str | None = None,
         offset: int = 0,
         limit: int = 50,
     ) -> list[Any]:
-        return await self._repo.list(
+        return await self._repo.list_plans(
             school_id,
             teacher_id=teacher_id,
             academic_year_id=academic_year_id,
             subject_id=subject_id,
             class_id=class_id,
             status=status,
-            supervisor_review_status=supervisor_review_status,
             offset=offset,
             limit=limit,
         )
@@ -1020,38 +1006,34 @@ class TeachingPlanService:
     async def update_plan(
         self, plan_id: int, school_id: int, data: dict[str, Any],
     ) -> Any:
-        # Validate status transition if provided
-        status = data.get("status")
-        if status is not None and status not in self.VALID_STATUSES:
+        # Validate status if provided
+        if "status" in data and data["status"] not in self.VALID_STATUSES:
             raise InvalidDataError(
-                f"Invalid status '{status}'. Must be one of: {self.VALID_STATUSES}",
+                f"Invalid status. Must be one of: {', '.join(self.VALID_STATUSES)}"
             )
 
-        review_status = data.get("supervisor_review_status")
-        if review_status is not None and review_status not in self.VALID_REVIEW_STATUSES:
+        # Validate review status if provided
+        if "supervisor_review_status" in data and data["supervisor_review_status"] not in self.VALID_REVIEW_STATUSES:
             raise InvalidDataError(
-                f"Invalid review status '{review_status}'. "
-                f"Must be one of: {self.VALID_REVIEW_STATUSES}",
+                f"Invalid review status. Must be one of: {', '.join(self.VALID_REVIEW_STATUSES)}"
             )
 
-        updates = {k: v for k, v in data.items() if v is not None}
-        if not updates:
-            return await self.get_plan(plan_id, school_id)
-        obj = await self._repo.update(plan_id, school_id, updates)
+        obj = await self._repo.update_plan(plan_id, school_id, data)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlan", plan_id)
         return obj
 
-    async def delete_plan(self, plan_id: int, school_id: int) -> None:
-        deleted = await self._repo.delete(plan_id, school_id)
+    async def delete_plan(self, plan_id: int, school_id: int) -> bool:
+        deleted = await self._repo.delete_plan(plan_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("TeachingPlan", plan_id)
-
+        return deleted
 
 # ======================================================================
 # 10. SyllabusCoverageService
 # ======================================================================
 
+# ...existing code...
 
 class SyllabusCoverageService:
     """Business logic for syllabus coverage tracking."""
@@ -1068,12 +1050,12 @@ class SyllabusCoverageService:
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
         # Validate curriculum belongs to this school
-        curriculum = await self._curriculum_repo.get(data["curriculum_id"], school_id)
+        curriculum = await self._curriculum_repo.get_curriculum(data["curriculum_id"], school_id)
         if curriculum is None:
             raise ResourceNotFoundError("CurriculumStructure", data["curriculum_id"])
 
         # Validate class belongs to this school
-        cls = await self._class_repo.get(data["class_id"], school_id)
+        cls = await self._class_repo.get_class(data["class_id"], school_id)
         if cls is None:
             raise ResourceNotFoundError("Class", data["class_id"])
 
@@ -1084,10 +1066,10 @@ class SyllabusCoverageService:
                 f"Invalid status '{status}'. Must be one of: {self.VALID_STATUSES}",
             )
 
-        return await self._repo.create({**data, "school_id": school_id})
+        return await self._repo.create_coverage(school_id, data)
 
     async def get_coverage(self, coverage_id: int, school_id: int) -> Any:
-        obj = await self._repo.get(coverage_id, school_id)
+        obj = await self._repo.get_coverage(coverage_id, school_id)
         if obj is None:
             raise ResourceNotFoundError("SyllabusCoverage", coverage_id)
         return obj
@@ -1104,7 +1086,7 @@ class SyllabusCoverageService:
         limit: int = 100,
     ) -> list[Any]:
         # Validate curriculum ownership
-        curriculum = await self._curriculum_repo.get(curriculum_id, school_id)
+        curriculum = await self._curriculum_repo.get_curriculum(curriculum_id, school_id)
         if curriculum is None:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
 
@@ -1128,7 +1110,7 @@ class SyllabusCoverageService:
         limit: int = 100,
     ) -> list[Any]:
         # Validate class ownership
-        cls = await self._class_repo.get(class_id, school_id)
+        cls = await self._class_repo.get_class(class_id, school_id)
         if cls is None:
             raise ResourceNotFoundError("Class", class_id)
 
@@ -1152,24 +1134,26 @@ class SyllabusCoverageService:
         updates = {k: v for k, v in data.items() if v is not None}
         if not updates:
             return await self.get_coverage(coverage_id, school_id)
-        obj = await self._repo.update(coverage_id, school_id, updates)
+        
+        obj = await self._repo.update_coverage(coverage_id, school_id, updates)
         if obj is None:
             raise ResourceNotFoundError("SyllabusCoverage", coverage_id)
         return obj
 
-    async def delete_coverage(self, coverage_id: int, school_id: int) -> None:
-        deleted = await self._repo.delete(coverage_id, school_id)
+    async def delete_coverage(self, coverage_id: int, school_id: int) -> bool:
+        deleted = await self._repo.delete_coverage(coverage_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("SyllabusCoverage", coverage_id)
+        return deleted
 
     async def get_coverage_summary(
         self, curriculum_id: int, school_id: int, class_id: int,
     ) -> dict[str, Any]:
         # Validate ownership
-        curriculum = await self._curriculum_repo.get(curriculum_id, school_id)
+        curriculum = await self._curriculum_repo.get_curriculum(curriculum_id, school_id)
         if curriculum is None:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
-        cls = await self._class_repo.get(class_id, school_id)
+        cls = await self._class_repo.get_class(class_id, school_id)
         if cls is None:
             raise ResourceNotFoundError("Class", class_id)
 
@@ -1184,8 +1168,6 @@ class SyllabusCoverageService:
             "total": total,
             "completion_rate": round(completed / total * 100, 1) if total > 0 else 0.0,
         }
-
-# ...existing code...
 
 # ======================================================================
 # 11. ExamTypeService

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 from datetime import datetime
+import uuid as UUID
 
 from sqlalchemy import func, select, update, and_
 from sqlalchemy.exc import IntegrityError
