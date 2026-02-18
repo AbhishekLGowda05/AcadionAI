@@ -9,6 +9,7 @@ academic year.
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
+import datetime as dt
 
 from sqlalchemy import (
     Boolean,
@@ -23,7 +24,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    import datetime as dt
 
     from app.modules.academic.models.subjects import Subject
     from app.modules.core.models.school import School

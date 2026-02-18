@@ -757,11 +757,13 @@ class TestClassRepository:
             school_id=school_a.school_id,
             academic_year_id=academic_year_a.id,
         )
-        original_strength = cls.current_strength or 0
+        original_strength = cls.current_strength or 0 
         repo = ClassRepository(db_session)
-        updated = await repo.increment_strength(
+        await repo.increment_strength(
             cls.class_id, school_a.school_id, 5,
         )
+        # Re-fetch to verify
+        updated = await repo.get_class(cls.class_id, school_a.school_id)
         assert updated is not None
         assert updated.current_strength == original_strength + 5
 
@@ -1110,7 +1112,7 @@ class TestCurriculumStructureRepository:
         cur = await repo.create_curriculum(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "grade_level": 10,
                 "subject_id": subject.subject_id,
                 "curriculum_name": "CBSE Maths 10",
@@ -1133,7 +1135,7 @@ class TestCurriculumStructureRepository:
         subject = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=subject.subject_id,
         )
         repo = CurriculumStructureRepository(db_session)
@@ -1160,13 +1162,13 @@ class TestCurriculumStructureRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="M1")
         await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
             curriculum_name="Cur 1",
         )
         await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
             curriculum_name="Cur 2",
             grade_level=11,
@@ -1187,13 +1189,13 @@ class TestCurriculumStructureRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
             grade_level=10,
         )
         await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
             grade_level=12,
             curriculum_name="G12",
@@ -1214,7 +1216,7 @@ class TestCurriculumStructureRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         repo = CurriculumStructureRepository(db_session)
@@ -1236,7 +1238,7 @@ class TestCurriculumStructureRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         repo = CurriculumStructureRepository(db_session)
@@ -1256,7 +1258,7 @@ class TestCurriculumStructureRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         repo = CurriculumStructureRepository(db_session)
@@ -1354,13 +1356,13 @@ class TestTeachingPlanRepository:
         make_teacher,
     ) -> None:
         subject = await make_subject(school_id=school_a.school_id, short_code="MATH")
-        teacher_id = await make_teacher()
+        teacher_id = await make_teacher(school_id=school_a.school_id)
         repo = TeachingPlanRepository(db_session)
         plan = await repo.create_plan(
             school_a.school_id,
             {
                 "teacher_id": teacher_id,
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "subject_id": subject.subject_id,
                 "plan_title": "Term 1 Plan",
             },
@@ -1379,11 +1381,11 @@ class TestTeachingPlanRepository:
         make_teaching_plan,
     ) -> None:
         subject = await make_subject(school_id=school_a.school_id, short_code="MATH")
-        teacher_id = await make_teacher()
+        teacher_id = await make_teacher(school_id=school_a.school_id)
         plan = await make_teaching_plan(
             school_id=school_a.school_id,
             teacher_id=teacher_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=subject.subject_id,
         )
         repo = TeachingPlanRepository(db_session)
@@ -1401,16 +1403,16 @@ class TestTeachingPlanRepository:
         make_teaching_plan,
     ) -> None:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
-        t1 = await make_teacher(name="Teacher 1")
-        t2 = await make_teacher(name="Teacher 2")
+        t1 = await make_teacher(school_id=school_a.school_id)
+        t2 = await make_teacher(school_id=school_a.school_id)
         await make_teaching_plan(
             school_id=school_a.school_id, teacher_id=t1,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id, plan_title="P1",
         )
         await make_teaching_plan(
             school_id=school_a.school_id, teacher_id=t2,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id, plan_title="P2",
         )
         repo = TeachingPlanRepository(db_session)
@@ -1428,10 +1430,10 @@ class TestTeachingPlanRepository:
         make_teaching_plan,
     ) -> None:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
-        tid = await make_teacher()
+        tid = await make_teacher(school_id=school_a.school_id)
         plan = await make_teaching_plan(
             school_id=school_a.school_id, teacher_id=tid,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         repo = TeachingPlanRepository(db_session)
@@ -1452,10 +1454,10 @@ class TestTeachingPlanRepository:
         make_teaching_plan,
     ) -> None:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
-        tid = await make_teacher()
+        tid = await make_teacher(school_id=school_a.school_id)
         plan = await make_teaching_plan(
             school_id=school_a.school_id, teacher_id=tid,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         repo = TeachingPlanRepository(db_session)
@@ -1474,10 +1476,10 @@ class TestTeachingPlanRepository:
         make_teaching_plan,
     ) -> None:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
-        tid = await make_teacher()
+        tid = await make_teacher(school_id=school_a.school_id)
         plan = await make_teaching_plan(
             school_id=school_a.school_id, teacher_id=tid,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         repo = TeachingPlanRepository(db_session)
@@ -1505,14 +1507,14 @@ class TestSyllabusCoverageRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
-        tid = await make_teacher()
+        tid = await make_teacher(school_id=school_a.school_id)
         repo = SyllabusCoverageRepository(db_session)
         cov = await repo.create_coverage(
             school_a.school_id,
@@ -1544,14 +1546,14 @@ class TestSyllabusCoverageRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
-        tid = await make_teacher()
+        tid = await make_teacher(school_id=school_a.school_id)
         await make_syllabus_coverage(
             school_id=school_a.school_id, curriculum_id=cur.id,
             class_id=cls.class_id, teacher_id=tid,
@@ -1581,14 +1583,14 @@ class TestSyllabusCoverageRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
-        tid = await make_teacher()
+        tid = await make_teacher(school_id=school_a.school_id)
         cov = await make_syllabus_coverage(
             school_id=school_a.school_id, curriculum_id=cur.id,
             class_id=cls.class_id, teacher_id=tid,
@@ -1616,14 +1618,14 @@ class TestSyllabusCoverageRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
-        tid = await make_teacher()
+        tid = await make_teacher(school_id=school_a.school_id)
         cov = await make_syllabus_coverage(
             school_id=school_a.school_id, curriculum_id=cur.id,
             class_id=cls.class_id, teacher_id=tid,
@@ -1733,7 +1735,7 @@ class TestExamRepository:
         exam = await repo.create_exam(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "exam_type_id": et.exam_type_id,
                 "exam_name": "Mid-term 2025",
                 "start_date": dt.date(2025, 9, 1),
@@ -1754,7 +1756,7 @@ class TestExamRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         repo = ExamRepository(db_session)
@@ -1774,12 +1776,12 @@ class TestExamRepository:
         et2 = await make_exam_type(school_id=school_a.school_id, type_name="FE")
         await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et1.exam_type_id, exam_name="E1",
         )
         await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et2.exam_type_id, exam_name="E2",
         )
         repo = ExamRepository(db_session)
@@ -1800,7 +1802,7 @@ class TestExamRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         repo = ExamRepository(db_session)
@@ -1822,7 +1824,7 @@ class TestExamRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         repo = ExamRepository(db_session)
@@ -1842,7 +1844,7 @@ class TestExamRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         repo = ExamRepository(db_session)
@@ -1869,12 +1871,12 @@ class TestExamClassMappingRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         repo = ExamClassMappingRepository(db_session)
         mapping = await repo.create_mapping(
@@ -1895,17 +1897,17 @@ class TestExamClassMappingRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         c1 = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             section="A",
         )
         c2 = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             section="B",
         )
         repo = ExamClassMappingRepository(db_session)
@@ -1927,12 +1929,12 @@ class TestExamClassMappingRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         repo = ExamClassMappingRepository(db_session)
         await repo.create_mapping({"exam_id": exam.id, "class_id": cls.class_id})
@@ -1952,12 +1954,12 @@ class TestExamClassMappingRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         repo = ExamClassMappingRepository(db_session)
         await repo.create_mapping({"exam_id": exam.id, "class_id": cls.class_id})
@@ -1987,7 +1989,7 @@ class TestMarkRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         student_id = await make_student(school_id=school_a.school_id)
@@ -2020,7 +2022,7 @@ class TestMarkRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -2049,7 +2051,7 @@ class TestMarkRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -2082,7 +2084,7 @@ class TestMarkRepository:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -2585,8 +2587,8 @@ class TestObjectiveExamResultRepository:
         make_student,
     ) -> None:
         exam = await make_objective_exam(school_id=school_a.school_id)
-        s1 = await make_student(school_id=school_a.school_id, name="S1")
-        s2 = await make_student(school_id=school_a.school_id, name="S2")
+        s1 = await make_student(school_id=school_a.school_id)
+        s2 = await make_student(school_id=school_a.school_id)
         repo = ObjectiveExamResultRepository(db_session)
         await repo.create_result(
             school_a.school_id,
@@ -2641,7 +2643,7 @@ class TestBaselineAssessmentRepository:
         ba = await repo.create_assessment(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "name": "Baseline 2025",
                 "grade_level": 10,
             },
@@ -2658,7 +2660,7 @@ class TestBaselineAssessmentRepository:
     ) -> None:
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         repo = BaselineAssessmentRepository(db_session)
         fetched = await repo.get_assessment(ba.id, school_a.school_id)
@@ -2674,12 +2676,12 @@ class TestBaselineAssessmentRepository:
     ) -> None:
         await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             name="BA1",
         )
         await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             name="BA2",
         )
         repo = BaselineAssessmentRepository(db_session)
@@ -2696,7 +2698,7 @@ class TestBaselineAssessmentRepository:
     ) -> None:
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         repo = BaselineAssessmentRepository(db_session)
         assert await repo.delete_assessment(ba.id, school_a.school_id) is True
@@ -2712,7 +2714,7 @@ class TestBaselineAssessmentRepository:
     ) -> None:
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         repo = BaselineAssessmentRepository(db_session)
         assert await repo.get_assessment(ba.id, school_b.school_id) is None
@@ -2736,7 +2738,7 @@ class TestCoScholasticAreaRepository:
         area = await repo.create_area(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "area_name": "Art & Craft",
                 "area_type": "activity",
                 "display_order": 1,
@@ -2754,12 +2756,12 @@ class TestCoScholasticAreaRepository:
     ) -> None:
         await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             area_name="Art", area_type="activity",
         )
         await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             area_name="Discipline", area_type="behavior", display_order=2,
         )
         repo = CoScholasticAreaRepository(db_session)
@@ -2778,7 +2780,7 @@ class TestCoScholasticAreaRepository:
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         repo = CoScholasticAreaRepository(db_session)
         updated = await repo.update_area(
@@ -2797,7 +2799,7 @@ class TestCoScholasticAreaRepository:
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         repo = CoScholasticAreaRepository(db_session)
         assert await repo.delete_area(area.id, school_a.school_id) is True
@@ -2813,7 +2815,7 @@ class TestCoScholasticAreaRepository:
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         repo = CoScholasticAreaRepository(db_session)
         assert await repo.get_area(area.id, school_b.school_id) is None
@@ -2841,7 +2843,7 @@ class TestBaselineAssessmentScoreRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -2872,7 +2874,7 @@ class TestBaselineAssessmentScoreRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -2903,11 +2905,11 @@ class TestBaselineAssessmentScoreRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
-        s1 = await make_student(school_id=school_a.school_id, name="S1")
-        s2 = await make_student(school_id=school_a.school_id, name="S2")
+        s1 = await make_student(school_id=school_a.school_id)
+        s2 = await make_student(school_id=school_a.school_id)
         repo = BaselineAssessmentScoreRepository(db_session)
         await repo.create_score(
             school_a.school_id,
@@ -2938,12 +2940,12 @@ class TestBaselineAssessmentScoreRepository:
         )
         ba1 = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             name="BA Math", subject_id=sub1.subject_id,
         )
         ba2 = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             name="BA Sci", subject_id=sub2.subject_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -2974,7 +2976,7 @@ class TestBaselineAssessmentScoreRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -3003,7 +3005,7 @@ class TestBaselineAssessmentScoreRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -3030,7 +3032,7 @@ class TestBaselineAssessmentScoreRepository:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -3064,7 +3066,7 @@ class TestCoScholasticGradeRepository:
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         sid = await make_student(school_id=school_a.school_id)
         repo = CoScholasticGradeRepository(db_session)
@@ -3073,7 +3075,7 @@ class TestCoScholasticGradeRepository:
             {
                 "area_id": area.id,
                 "student_id": sid,
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "grade": "A",
                 "term": "Term 1",
             },
@@ -3092,7 +3094,7 @@ class TestCoScholasticGradeRepository:
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         sid = await make_student(school_id=school_a.school_id)
         repo = CoScholasticGradeRepository(db_session)
@@ -3101,7 +3103,7 @@ class TestCoScholasticGradeRepository:
             {
                 "area_id": area.id,
                 "student_id": sid,
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "grade": "A",
                 "term": "Term 1",
             },
@@ -3121,12 +3123,12 @@ class TestCoScholasticGradeRepository:
     ) -> None:
         area1 = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             area_name="Art",
         )
         area2 = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             area_name="Music", display_order=2,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -3134,13 +3136,13 @@ class TestCoScholasticGradeRepository:
         await repo.create_grade(
             school_a.school_id,
             {"area_id": area1.id, "student_id": sid,
-             "academic_year_id": academic_year_a.academic_year_id,
+             "academic_year_id": academic_year_a.id,
              "grade": "A", "term": "Term 1"},
         )
         await repo.create_grade(
             school_a.school_id,
             {"area_id": area2.id, "student_id": sid,
-             "academic_year_id": academic_year_a.academic_year_id,
+             "academic_year_id": academic_year_a.id,
              "grade": "B", "term": "Term 1"},
         )
         results = await repo.list_by_student(sid, school_a.school_id)
@@ -3157,21 +3159,21 @@ class TestCoScholasticGradeRepository:
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
-        s1 = await make_student(school_id=school_a.school_id, name="S1")
-        s2 = await make_student(school_id=school_a.school_id, name="S2")
+        s1 = await make_student(school_id=school_a.school_id)
+        s2 = await make_student(school_id=school_a.school_id)
         repo = CoScholasticGradeRepository(db_session)
         await repo.create_grade(
             school_a.school_id,
             {"area_id": area.id, "student_id": s1,
-             "academic_year_id": academic_year_a.academic_year_id,
+             "academic_year_id": academic_year_a.id,
              "grade": "A", "term": "Term 1"},
         )
         await repo.create_grade(
             school_a.school_id,
             {"area_id": area.id, "student_id": s2,
-             "academic_year_id": academic_year_a.academic_year_id,
+             "academic_year_id": academic_year_a.id,
              "grade": "B", "term": "Term 1"},
         )
         results = await repo.list_by_area(area.id, school_a.school_id)
@@ -3188,14 +3190,14 @@ class TestCoScholasticGradeRepository:
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         sid = await make_student(school_id=school_a.school_id)
         repo = CoScholasticGradeRepository(db_session)
         grade = await repo.create_grade(
             school_a.school_id,
             {"area_id": area.id, "student_id": sid,
-             "academic_year_id": academic_year_a.academic_year_id,
+             "academic_year_id": academic_year_a.id,
              "grade": "B", "term": "Term 1"},
         )
         updated = await repo.update_grade(
@@ -3215,14 +3217,14 @@ class TestCoScholasticGradeRepository:
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         sid = await make_student(school_id=school_a.school_id)
         repo = CoScholasticGradeRepository(db_session)
         grade = await repo.create_grade(
             school_a.school_id,
             {"area_id": area.id, "student_id": sid,
-             "academic_year_id": academic_year_a.academic_year_id,
+             "academic_year_id": academic_year_a.id,
              "grade": "A", "term": "Term 1"},
         )
         assert await repo.delete_grade(grade.id, school_a.school_id) is True
@@ -3240,14 +3242,14 @@ class TestCoScholasticGradeRepository:
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         sid = await make_student(school_id=school_a.school_id)
         repo = CoScholasticGradeRepository(db_session)
         grade = await repo.create_grade(
             school_a.school_id,
             {"area_id": area.id, "student_id": sid,
-             "academic_year_id": academic_year_a.academic_year_id,
+             "academic_year_id": academic_year_a.id,
              "grade": "A", "term": "Term 1"},
         )
         assert await repo.get_grade(grade.id, school_b.school_id) is None
@@ -3267,7 +3269,7 @@ class TestReportCardTemplateRepository:
         repo = ReportCardTemplateRepository(db_session)
         tpl = await repo.create_template(
             school_a.school_id,
-            {"name": "CBSE RC", "template_data": {"sections": []}, "is_default": True},
+            {"name": "CBSE RC", "layout_config": {"sections": []}, "is_default": True},
         )
         assert tpl.id is not None
 
@@ -3355,12 +3357,12 @@ class TestStudentReportCardRepository:
     ) -> None:
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -3371,9 +3373,9 @@ class TestStudentReportCardRepository:
                 "student_id": sid,
                 "exam_id": exam.id,
                 "class_id": cls.class_id,
-                "academic_year_id": academic_year_a.academic_year_id,
-                "total_marks": 500.0,
-                "marks_obtained": 420.0,
+                "academic_year_id": academic_year_a.id,
+                "total_max_marks": 500.0,
+                "total_marks_obtained": 420.0,
                 "percentage": 84.0,
             },
         )
@@ -3392,12 +3394,12 @@ class TestStudentReportCardRepository:
     ) -> None:
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -3408,9 +3410,9 @@ class TestStudentReportCardRepository:
                 "student_id": sid,
                 "exam_id": exam.id,
                 "class_id": cls.class_id,
-                "academic_year_id": academic_year_a.academic_year_id,
-                "total_marks": 500.0,
-                "marks_obtained": 420.0,
+                "academic_year_id": academic_year_a.id,
+                "total_max_marks": 500.0,
+                "total_marks_obtained": 420.0,
                 "percentage": 84.0,
             },
         )
@@ -3430,24 +3432,24 @@ class TestStudentReportCardRepository:
     ) -> None:
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
-        s1 = await make_student(school_id=school_a.school_id, name="S1")
-        s2 = await make_student(school_id=school_a.school_id, name="S2")
+        s1 = await make_student(school_id=school_a.school_id)
+        s2 = await make_student(school_id=school_a.school_id)
         repo = StudentReportCardRepository(db_session)
         await repo.create_report(
             school_a.school_id,
             {
                 "student_id": s1, "exam_id": exam.id,
                 "class_id": cls.class_id,
-                "academic_year_id": academic_year_a.academic_year_id,
-                "total_marks": 500.0, "marks_obtained": 420.0, "percentage": 84.0,
+                "academic_year_id": academic_year_a.id,
+                "total_max_marks": 500.0, "total_marks_obtained": 420.0, "percentage": 84.0,
             },
         )
         await repo.create_report(
@@ -3455,8 +3457,8 @@ class TestStudentReportCardRepository:
             {
                 "student_id": s2, "exam_id": exam.id,
                 "class_id": cls.class_id,
-                "academic_year_id": academic_year_a.academic_year_id,
-                "total_marks": 500.0, "marks_obtained": 380.0, "percentage": 76.0,
+                "academic_year_id": academic_year_a.id,
+                "total_max_marks": 500.0, "total_marks_obtained": 380.0, "percentage": 76.0,
             },
         )
         results = await repo.list_by_class_exam(
@@ -3478,12 +3480,12 @@ class TestStudentReportCardRepository:
     ) -> None:
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -3493,8 +3495,8 @@ class TestStudentReportCardRepository:
             {
                 "student_id": sid, "exam_id": exam.id,
                 "class_id": cls.class_id,
-                "academic_year_id": academic_year_a.academic_year_id,
-                "total_marks": 500.0, "marks_obtained": 420.0, "percentage": 84.0,
+                "academic_year_id": academic_year_a.id,
+                "total_max_marks": 500.0, "total_marks_obtained": 420.0, "percentage": 84.0,
             },
         )
         assert await repo.get_report(report.id, school_b.school_id) is None
@@ -3543,13 +3545,13 @@ class TestCrossCuttingTenantIsolation:
         # --- Phase 2 ---
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
 
         # --- Phase 3 ---
         curriculum = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=subject.subject_id,
         )
         template = await make_template(school_id=school_a.school_id)
@@ -3558,7 +3560,7 @@ class TestCrossCuttingTenantIsolation:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         scale = await make_grading_scale(school_id=school_a.school_id)
@@ -3570,11 +3572,11 @@ class TestCrossCuttingTenantIsolation:
         # --- Phase 6 ---
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         co_area = await make_co_scholastic_area(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         rc_tpl = await make_report_card_template(school_id=school_a.school_id)
 
@@ -3650,13 +3652,13 @@ class TestCrossCuttingTenantIsolation:
         subject = await make_subject(school_id=school_a.school_id, short_code="M1")
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         scale = await make_grading_scale(school_id=school_a.school_id)
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=subject.subject_id,
         )
 
@@ -3698,13 +3700,13 @@ class TestCrossCuttingTenantIsolation:
         subject = await make_subject(school_id=school_a.school_id, short_code="M1")
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         scale = await make_grading_scale(school_id=school_a.school_id)
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=subject.subject_id,
         )
 
@@ -3755,7 +3757,7 @@ class TestCrossCuttingTenantIsolation:
         await make_subject(school_id=school_a.school_id, short_code="M1")
         await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         await make_exam_type(school_id=school_a.school_id, type_name="UT")
 

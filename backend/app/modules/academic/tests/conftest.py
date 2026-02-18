@@ -57,21 +57,25 @@ from app.modules.academic.models.teaching_plans import TeachingPlan  # noqa: F40
 from app.modules.academic.models.syllabus_coverage import SyllabusCoverage  # noqa: F401
 from app.modules.academic.models.exam_types import ExamType  # noqa: F401
 from app.modules.academic.models.exams import Exam  # noqa: F401
-from app.modules.academic.models.exam_class_mappings import ExamClassMapping  # noqa: F401
+from app.modules.academic.models.exam_class_mapping import ExamClassMapping  # noqa: F401
 from app.modules.academic.models.marks import Mark  # noqa: F401
 from app.modules.academic.models.grading_scales import GradingScale  # noqa: F401
 from app.modules.academic.models.grade_definitions import GradeDefinition  # noqa: F401
-from app.modules.academic.models.question_banks import QuestionBank  # noqa: F401
-from app.modules.academic.models.objective_exams import ObjectiveExam  # noqa: F401
-from app.modules.academic.models.objective_exam_questions import ObjectiveExamQuestion  # noqa: F401
-from app.modules.academic.models.student_objective_answers import StudentObjectiveAnswer  # noqa: F401
-from app.modules.academic.models.objective_exam_results import ObjectiveExamResult  # noqa: F401
-from app.modules.academic.models.baseline_assessments import BaselineAssessment  # noqa: F401
-from app.modules.academic.models.baseline_assessment_scores import BaselineAssessmentScore  # noqa: F401
-from app.modules.academic.models.co_scholastic_areas import CoScholasticArea  # noqa: F401
-from app.modules.academic.models.co_scholastic_grades import CoScholasticGrade  # noqa: F401
-from app.modules.academic.models.report_card_templates import ReportCardTemplate  # noqa: F401
-from app.modules.academic.models.student_report_cards import StudentReportCard  # noqa: F401
+from app.modules.academic.models.objective_exams import (
+    QuestionBank,
+    ObjectiveExam,
+    ObjectiveExamQuestion,
+    StudentObjectiveAnswer,
+    ObjectiveExamResult,
+)  # noqa: F401
+from app.modules.academic.models.assessments_reports import (
+    BaselineAssessment,
+    BaselineAssessmentScore,
+    CoScholasticArea,
+    CoScholasticGrade,
+    ReportCardTemplate,
+    StudentReportCard,
+)
 
 # ---------------------------------------------------------------------------
 # Stub tables for FK targets whose models don't exist yet
@@ -82,7 +86,7 @@ if "teachers" not in Base.metadata.tables:
         "teachers",
         Base.metadata,
         Column("teacher_id", Integer, primary_key=True, autoincrement=True),
-        Column("name", String(255), nullable=False, server_default="stub"),
+        Column("school_id", Integer, nullable=False),
     )
 
 if "students" not in Base.metadata.tables:
@@ -90,7 +94,6 @@ if "students" not in Base.metadata.tables:
         "students",
         Base.metadata,
         Column("student_id", Integer, primary_key=True, autoincrement=True),
-        Column("name", String(255), nullable=False, server_default="stub"),
         Column("school_id", Integer, nullable=False),
     )
 
@@ -182,6 +185,7 @@ async def school_b(db_session: AsyncSession) -> School:
 @pytest_asyncio.fixture()
 async def academic_year_a(db_session: AsyncSession, school_a: School) -> AcademicYear:
     ay = AcademicYear(
+
         school_id=school_a.school_id,
         name="2025-26",
         start_date=dt.date(2025, 4, 1),
@@ -212,13 +216,40 @@ async def academic_year_b(db_session: AsyncSession, school_b: School) -> Academi
 # ======================================================================
 # Stub record factories
 # ======================================================================
+# ...existing code...
 
 @pytest_asyncio.fixture()
 def make_teacher(db_session: AsyncSession):
-    async def _make(name: str = "Test Teacher") -> int:
+    _counter = 0
+
+    async def _make(school_id: int = 1, **kwargs) -> int:
+        nonlocal _counter
+        _counter += 1
+        from uuid import uuid4
+        user_id = str(uuid4())
+        # 1. Create auth.users entry
+        await db_session.execute(
+            text(
+                "INSERT INTO auth.users (id, email, role, aud, is_sso_user, is_anonymous) "
+                "VALUES (:id, :email, 'authenticated', 'authenticated', false, false)"
+            ),
+            {"id": user_id, "email": f"teacher_{_counter}_{school_id}@test.com"},
+        )
+        # 2. Create profiles entry (teachers.user_id → profiles.user_id)
+        await db_session.execute(
+            text(
+                "INSERT INTO profiles (user_id, school_id, first_name) "
+                "VALUES (:user_id, :school_id, :first_name)"
+            ),
+            {"user_id": user_id, "school_id": school_id, "first_name": f"Teacher{_counter}"},
+        )
+        # 3. Create teacher
         result = await db_session.execute(
-            text("INSERT INTO teachers (name) VALUES (:name) RETURNING teacher_id"),
-            {"name": name},
+            text(
+                "INSERT INTO teachers (user_id, school_id) "
+                "VALUES (:user_id, :school_id) RETURNING teacher_id"
+            ),
+            {"user_id": user_id, "school_id": school_id},
         )
         await db_session.flush()
         row = result.fetchone()
@@ -229,13 +260,36 @@ def make_teacher(db_session: AsyncSession):
 
 @pytest_asyncio.fixture()
 def make_student(db_session: AsyncSession):
-    async def _make(school_id: int, name: str = "Test Student") -> int:
+    _counter = 0
+
+    async def _make(school_id: int, **kwargs) -> int:
+        nonlocal _counter
+        _counter += 1
+        from uuid import uuid4
+        user_id = str(uuid4())
+        # 1. Create auth.users entry
+        await db_session.execute(
+            text(
+                "INSERT INTO auth.users (id, email, role, aud, is_sso_user, is_anonymous) "
+                "VALUES (:id, :email, 'authenticated', 'authenticated', false, false)"
+            ),
+            {"id": user_id, "email": f"student_{_counter}_{school_id}@test.com"},
+        )
+        # 2. Create profiles entry (students.user_id → profiles.user_id)
+        await db_session.execute(
+            text(
+                "INSERT INTO profiles (user_id, school_id, first_name) "
+                "VALUES (:user_id, :school_id, :first_name)"
+            ),
+            {"user_id": user_id, "school_id": school_id, "first_name": f"Student{_counter}"},
+        )
+        # 3. Create student
         result = await db_session.execute(
             text(
-                "INSERT INTO students (name, school_id) VALUES (:name, :school_id) "
-                "RETURNING student_id"
+                "INSERT INTO students (user_id, school_id) "
+                "VALUES (:user_id, :school_id) RETURNING student_id"
             ),
-            {"name": name, "school_id": school_id},
+            {"user_id": user_id, "school_id": school_id},
         )
         await db_session.flush()
         row = result.fetchone()
@@ -243,6 +297,7 @@ def make_student(db_session: AsyncSession):
 
     return _make
 
+# ...existing code...
 
 # ======================================================================
 # Phase 1 factories
@@ -813,7 +868,7 @@ def make_report_card_template(db_session: AsyncSession):
         obj = ReportCardTemplate(
             school_id=school_id,
             name=name,
-            template_data=template_data or {"sections": []},
+            layout_config=template_data or {"sections": []},
             is_default=is_default,
             is_active=is_active,
             **kwargs,
@@ -821,6 +876,39 @@ def make_report_card_template(db_session: AsyncSession):
         db_session.add(obj)
         await db_session.flush()
         await db_session.refresh(obj)
+        return obj
+
+    return _make
+
+@pytest_asyncio.fixture()
+def make_student_report_card(db_session: AsyncSession):
+
+    async def _make(
+        school_id: int,
+        student_id: int,
+        class_id: int,
+        academic_year_id: int,
+        exam_id: int,
+        total_marks_obtained: float = 450,
+        total_max_marks: float = 500,
+        **kwargs
+    ):
+
+        obj = StudentReportCard(
+            school_id=school_id,
+            student_id=student_id,
+            class_id=class_id,
+            academic_year_id=academic_year_id,
+            exam_id=exam_id,
+            total_marks_obtained=total_marks_obtained,   # ✅ FIX
+            total_max_marks=total_max_marks,             # ✅ FIX
+            **kwargs
+        )
+
+        db_session.add(obj)
+        await db_session.flush()
+        await db_session.refresh(obj)
+
         return obj
 
     return _make

@@ -9,6 +9,7 @@ supervisor review status.
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
+import datetime as dt
 
 from sqlalchemy import (
     CheckConstraint,
@@ -26,7 +27,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    import datetime as dt
 
     from app.modules.academic.models.classes import Class
     from app.modules.academic.models.subjects import Subject
