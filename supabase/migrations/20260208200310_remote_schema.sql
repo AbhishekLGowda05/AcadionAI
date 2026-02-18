@@ -1,6 +1,3 @@
-
-
-
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
@@ -11,85 +8,19 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
-
-
 COMMENT ON SCHEMA "public" IS 'standard public schema';
-
-
-
 CREATE SCHEMA IF NOT EXISTS "secure";
-
-
 ALTER SCHEMA "secure" OWNER TO "postgres";
-
-
 COMMENT ON SCHEMA "secure" IS 'Schema for security-sensitive functions';
-
-
-
 CREATE EXTENSION IF NOT EXISTS "btree_gin" WITH SCHEMA "extensions";
-
-
-
-
-
-
 CREATE EXTENSION IF NOT EXISTS "hypopg" WITH SCHEMA "extensions";
-
-
-
-
-
-
 CREATE EXTENSION IF NOT EXISTS "index_advisor" WITH SCHEMA "extensions";
-
-
-
-
-
-
 CREATE EXTENSION IF NOT EXISTS "pg_graphql" WITH SCHEMA "graphql";
-
-
-
-
-
-
 CREATE EXTENSION IF NOT EXISTS "pg_stat_statements" WITH SCHEMA "extensions";
-
-
-
-
-
-
 CREATE EXTENSION IF NOT EXISTS "pg_trgm" WITH SCHEMA "extensions";
-
-
-
-
-
-
 CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA "extensions";
-
-
-
-
-
-
 CREATE EXTENSION IF NOT EXISTS "supabase_vault" WITH SCHEMA "vault";
-
-
-
-
-
-
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA "extensions";
-
-
-
-
-
-
 CREATE TYPE "public"."academic_status" AS ENUM (
     'active',
     'inactive',
@@ -99,15 +30,8 @@ CREATE TYPE "public"."academic_status" AS ENUM (
     'suspended',
     'on_leave'
 );
-
-
 ALTER TYPE "public"."academic_status" OWNER TO "postgres";
-
-
 COMMENT ON TYPE "public"."academic_status" IS 'Student academic status';
-
-
-
 CREATE TYPE "public"."achievement_type" AS ENUM (
     'academic',
     'sports',
@@ -118,21 +42,13 @@ CREATE TYPE "public"."achievement_type" AS ENUM (
     'behavior',
     'other'
 );
-
-
 ALTER TYPE "public"."achievement_type" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."achievement_visibility" AS ENUM (
     'public',
     'school_only',
     'private'
 );
-
-
 ALTER TYPE "public"."achievement_visibility" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."attendance_status" AS ENUM (
     'present',
     'absent',
@@ -141,11 +57,7 @@ CREATE TYPE "public"."attendance_status" AS ENUM (
     'half_day',
     'on_leave'
 );
-
-
 ALTER TYPE "public"."attendance_status" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."club_activity_status" AS ENUM (
     'planned',
     'in_progress',
@@ -153,11 +65,7 @@ CREATE TYPE "public"."club_activity_status" AS ENUM (
     'cancelled',
     'postponed'
 );
-
-
 ALTER TYPE "public"."club_activity_status" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."club_activity_type" AS ENUM (
     'meeting',
     'workshop',
@@ -167,33 +75,21 @@ CREATE TYPE "public"."club_activity_type" AS ENUM (
     'social_service',
     'other'
 );
-
-
 ALTER TYPE "public"."club_activity_type" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."club_membership_role" AS ENUM (
     'member',
     'secretary',
     'vice_president',
     'president'
 );
-
-
 ALTER TYPE "public"."club_membership_role" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."club_membership_status" AS ENUM (
     'active',
     'inactive',
     'suspended',
     'graduated'
 );
-
-
 ALTER TYPE "public"."club_membership_status" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."club_type" AS ENUM (
     'sports',
     'cultural',
@@ -203,11 +99,7 @@ CREATE TYPE "public"."club_type" AS ENUM (
     'arts',
     'other'
 );
-
-
 ALTER TYPE "public"."club_type" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."discount_type" AS ENUM (
     'percentage',
     'fixed_amount',
@@ -217,11 +109,7 @@ CREATE TYPE "public"."discount_type" AS ENUM (
     'early_bird',
     'custom'
 );
-
-
 ALTER TYPE "public"."discount_type" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."meeting_frequency" AS ENUM (
     'daily',
     'weekly',
@@ -230,11 +118,7 @@ CREATE TYPE "public"."meeting_frequency" AS ENUM (
     'quarterly',
     'as_needed'
 );
-
-
 ALTER TYPE "public"."meeting_frequency" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."order_status" AS ENUM (
     'pending_payment',
     'payment_failed',
@@ -245,11 +129,7 @@ CREATE TYPE "public"."order_status" AS ENUM (
     'cancelled',
     'refunded'
 );
-
-
 ALTER TYPE "public"."order_status" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."payment_status" AS ENUM (
     'pending',
     'processing',
@@ -259,26 +139,15 @@ CREATE TYPE "public"."payment_status" AS ENUM (
     'partially_refunded',
     'cancelled'
 );
-
-
 ALTER TYPE "public"."payment_status" OWNER TO "postgres";
-
-
 COMMENT ON TYPE "public"."payment_status" IS 'Payment transaction status';
-
-
-
 CREATE TYPE "public"."proficiency_level" AS ENUM (
     'beginner',
     'intermediate',
     'advanced',
     'expert'
 );
-
-
 ALTER TYPE "public"."proficiency_level" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."reconciliation_status" AS ENUM (
     'pending',
     'matched',
@@ -286,11 +155,7 @@ CREATE TYPE "public"."reconciliation_status" AS ENUM (
     'under_review',
     'resolved'
 );
-
-
 ALTER TYPE "public"."reconciliation_status" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."refund_status" AS ENUM (
     'pending',
     'processing',
@@ -298,11 +163,7 @@ CREATE TYPE "public"."refund_status" AS ENUM (
     'failed',
     'rejected'
 );
-
-
 ALTER TYPE "public"."refund_status" OWNER TO "postgres";
-
-
 CREATE TYPE "public"."user_role" AS ENUM (
     'super_admin',
     'admin',
@@ -314,15 +175,8 @@ CREATE TYPE "public"."user_role" AS ENUM (
     'librarian',
     'transport_admin'
 );
-
-
 ALTER TYPE "public"."user_role" OWNER TO "postgres";
-
-
 COMMENT ON TYPE "public"."user_role" IS 'Defines all user roles in the system';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."assign_franchise_access"("target_admin_uuid" "uuid", "target_school_id" integer) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -344,11 +198,7 @@ BEGIN
     ON CONFLICT (user_id, school_id) DO NOTHING;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."assign_franchise_access"("target_admin_uuid" "uuid", "target_school_id" integer) OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."audit_profile_changes"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'auth'
@@ -415,11 +265,7 @@ BEGIN
     RETURN NULL;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."audit_profile_changes"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."audit_trigger"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -539,15 +385,8 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."audit_trigger"() OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."audit_trigger"() IS 'Active generic trigger for audit logging';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."bulk_init_class_attendance"("p_class_id" integer, "p_date" "date", "p_recorded_by" "uuid") RETURNS integer
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -589,15 +428,8 @@ BEGIN
     RETURN v_count;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."bulk_init_class_attendance"("p_class_id" integer, "p_date" "date", "p_recorded_by" "uuid") OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."bulk_init_class_attendance"("p_class_id" integer, "p_date" "date", "p_recorded_by" "uuid") IS 'Initialize daily attendance for a whole class as Present';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."check_active_academic_year"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -618,11 +450,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."check_active_academic_year"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."check_ai_quota"("estimated_credits" integer, "estimated_cost_usd" numeric) RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -661,11 +489,7 @@ BEGIN
     RETURN TRUE;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."check_ai_quota"("estimated_credits" integer, "estimated_cost_usd" numeric) OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."check_rate_limit"("check_email" "text", "check_ip" "text", "window_minutes" integer, "max_attempts" integer) RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -685,11 +509,7 @@ BEGIN
     RETURN attempt_count < max_attempts;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."check_rate_limit"("check_email" "text", "check_ip" "text", "window_minutes" integer, "max_attempts" integer) OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."check_vehicle_document_expiry"() RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -701,11 +521,7 @@ BEGIN
     AND alert_sent = FALSE;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."check_vehicle_document_expiry"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."cleanup_old_login_attempts"() RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -718,11 +534,7 @@ BEGIN
     RAISE LOG 'Cleaned up old login attempts'; 
 END;
 $$;
-
-
 ALTER FUNCTION "public"."cleanup_old_login_attempts"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."compute_jsonb_diff"("old_data" "jsonb", "new_data" "jsonb") RETURNS "jsonb"
     LANGUAGE "sql" IMMUTABLE PARALLEL SAFE
     SET "search_path" TO 'public'
@@ -734,11 +546,7 @@ CREATE OR REPLACE FUNCTION "public"."compute_jsonb_diff"("old_data" "jsonb", "ne
     FROM jsonb_each(new_data)
     WHERE new_data->key IS DISTINCT FROM old_data->key;
 $$;
-
-
 ALTER FUNCTION "public"."compute_jsonb_diff"("old_data" "jsonb", "new_data" "jsonb") OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."consume_ai_quota"("credits_to_consume" integer, "cost_usd" numeric) RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -764,11 +572,7 @@ BEGIN
     RETURN updated_rows > 0;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."consume_ai_quota"("credits_to_consume" integer, "cost_usd" numeric) OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."create_default_user_preferences"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -781,11 +585,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."create_default_user_preferences"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."evaluate_objective_exam"("p_exam_id" bigint, "p_student_id" integer) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -845,11 +645,7 @@ BEGIN
 
 END;
 $$;
-
-
 ALTER FUNCTION "public"."evaluate_objective_exam"("p_exam_id" bigint, "p_student_id" integer) OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."evaluate_online_assessment"("p_attempt_id" bigint) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -897,11 +693,7 @@ BEGIN
     WHERE id = p_attempt_id;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."evaluate_online_assessment"("p_attempt_id" bigint) OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."generate_book_barcode"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -913,11 +705,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."generate_book_barcode"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."get_current_school_id"() RETURNS integer
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -929,15 +717,8 @@ EXCEPTION
         RETURN NULL;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."get_current_school_id"() OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."get_current_school_id"() IS 'Returns the current school_id from session context';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."get_current_user_role"() RETURNS "public"."user_role"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -957,15 +738,8 @@ EXCEPTION
         RETURN NULL;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."get_current_user_role"() OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."get_current_user_role"() IS 'Returns the current user role';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."get_student_school_id"("p_student_id" integer) RETURNS integer
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -981,15 +755,8 @@ BEGIN
     RETURN v_school_id;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."get_student_school_id"("p_student_id" integer) OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."get_student_school_id"("p_student_id" integer) IS 'Get school_id for a student';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."has_school_access"("target_school_id" integer) RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1010,11 +777,7 @@ BEGIN
     RETURN FALSE;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."has_school_access"("target_school_id" integer) OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."is_admin"() RETURNS boolean
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1029,15 +792,8 @@ BEGIN
     );
 END;
 $$;
-
-
 ALTER FUNCTION "public"."is_admin"() OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."is_admin"() IS 'Checks if current user is admin or super_admin';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) RETURNS boolean
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1063,15 +819,8 @@ BEGIN
     RETURN COALESCE(is_enabled, FALSE);
 END;
 $$;
-
-
 ALTER FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) IS 'Check if a feature flag is enabled for current user school';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) RETURNS boolean
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1099,15 +848,8 @@ BEGIN
     RETURN COALESCE(is_enabled, FALSE);
 END;
 $$;
-
-
 ALTER FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) IS 'Check if a module is enabled for current user school';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."is_valid_aadhaar_last4"("aadhaar_last4" "text") RETURNS boolean
     LANGUAGE "plpgsql" IMMUTABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1116,11 +858,7 @@ BEGIN
     RETURN aadhaar_last4 ~* '^\d{4}$';
 END;
 $_$;
-
-
 ALTER FUNCTION "public"."is_valid_aadhaar_last4"("aadhaar_last4" "text") OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."is_valid_email"("email" "text") RETURNS boolean
     LANGUAGE "plpgsql" IMMUTABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1129,11 +867,7 @@ BEGIN
     RETURN email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$';
 END;
 $_$;
-
-
 ALTER FUNCTION "public"."is_valid_email"("email" "text") OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."is_valid_phone"("phone" "text") RETURNS boolean
     LANGUAGE "plpgsql" IMMUTABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1142,11 +876,7 @@ BEGIN
     RETURN phone ~* '^(\+?91[-\s]?)?[6-9]\d{9}$';
 END;
 $_$;
-
-
 ALTER FUNCTION "public"."is_valid_phone"("phone" "text") OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."log_login_attempt"("attempt_email" "text", "attempt_ip" "inet", "attempt_success" boolean, "attempt_user_agent" "text" DEFAULT NULL::"text") RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1160,15 +890,8 @@ BEGIN
     WHERE attempt_time < NOW() - INTERVAL '24 hours';
 END;
 $$;
-
-
 ALTER FUNCTION "public"."log_login_attempt"("attempt_email" "text", "attempt_ip" "inet", "attempt_success" boolean, "attempt_user_agent" "text") OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."log_login_attempt"("attempt_email" "text", "attempt_ip" "inet", "attempt_success" boolean, "attempt_user_agent" "text") IS 'Logs a login attempt for rate limiting';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."process_biometric_log"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -1218,11 +941,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."process_biometric_log"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."process_stock_transfer"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -1247,11 +966,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."process_stock_transfer"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."record_class_history"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'auth'
@@ -1300,11 +1015,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."record_class_history"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."reset_monthly_ai_quotas"("reset_day" integer) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1320,11 +1031,7 @@ BEGIN
     RAISE NOTICE 'Reset AI quotas for % schools', (SELECT COUNT(*) FROM public.school_ai_quotas WHERE EXTRACT(DAY FROM NOW()) = reset_day);
 END;
 $$;
-
-
 ALTER FUNCTION "public"."reset_monthly_ai_quotas"("reset_day" integer) OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."update_class_strength"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1347,11 +1054,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."update_class_strength"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."update_invoice_status_logic"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -1387,11 +1090,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."update_invoice_status_logic"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."update_last_login"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'auth'
@@ -1404,11 +1103,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."update_last_login"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."update_stock_on_damage"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -1420,11 +1115,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."update_stock_on_damage"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."update_stock_on_issue"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -1436,11 +1127,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."update_stock_on_issue"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."update_stock_on_receipt"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -1471,11 +1158,7 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."update_stock_on_receipt"() OWNER TO "postgres";
-
-
 CREATE OR REPLACE FUNCTION "public"."update_updated_at_column"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
@@ -1485,15 +1168,8 @@ BEGIN
     RETURN NEW;
 END;
 $$;
-
-
 ALTER FUNCTION "public"."update_updated_at_column"() OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."update_updated_at_column"() IS 'Automatically updates updated_at timestamp';
-
-
-
 CREATE OR REPLACE FUNCTION "public"."user_belongs_to_school"("check_school_id" integer) RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'auth'
@@ -1508,15 +1184,8 @@ BEGIN
     );
 END;
 $$;
-
-
 ALTER FUNCTION "public"."user_belongs_to_school"("check_school_id" integer) OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "public"."user_belongs_to_school"("check_school_id" integer) IS 'Checks if user belongs to specified school';
-
-
-
 CREATE OR REPLACE FUNCTION "secure"."decrypt_data"("encrypted_data" "bytea") RETURNS "text"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -1542,15 +1211,8 @@ EXCEPTION
         RAISE EXCEPTION 'Decryption failed: %', SQLERRM;
 END;
 $$;
-
-
 ALTER FUNCTION "secure"."decrypt_data"("encrypted_data" "bytea") OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "secure"."decrypt_data"("encrypted_data" "bytea") IS 'Decrypts sensitive data encrypted with encrypt_data function';
-
-
-
 CREATE OR REPLACE FUNCTION "secure"."encrypt_data"("data" "text") RETURNS "bytea"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -1572,19 +1234,10 @@ EXCEPTION
         RAISE EXCEPTION 'Encryption failed: %', SQLERRM;
 END;
 $$;
-
-
 ALTER FUNCTION "secure"."encrypt_data"("data" "text") OWNER TO "postgres";
-
-
 COMMENT ON FUNCTION "secure"."encrypt_data"("data" "text") IS 'Encrypts sensitive data using AES encryption';
-
-
 SET default_tablespace = '';
-
 SET default_table_access_method = "heap";
-
-
 CREATE TABLE IF NOT EXISTS "public"."academic_years" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -1596,15 +1249,8 @@ CREATE TABLE IF NOT EXISTS "public"."academic_years" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "chk_academic_year_dates" CHECK (("end_date" > "start_date"))
 );
-
-
 ALTER TABLE "public"."academic_years" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."academic_years" IS 'Academic year definitions for each school';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."academic_years_id_seq"
     AS integer
     START WITH 1
@@ -1612,15 +1258,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."academic_years_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."academic_years_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."academic_years_id_seq" OWNED BY "public"."academic_years"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."achievement_categories" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -1629,11 +1268,7 @@ CREATE TABLE IF NOT EXISTS "public"."achievement_categories" (
     "icon_url" character varying(255),
     "is_active" boolean DEFAULT true
 );
-
-
 ALTER TABLE "public"."achievement_categories" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."achievement_categories_id_seq"
     AS integer
     START WITH 1
@@ -1641,15 +1276,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."achievement_categories_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."achievement_categories_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."achievement_categories_id_seq" OWNED BY "public"."achievement_categories"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."admin_school_access" (
     "access_id" integer NOT NULL,
     "user_id" "uuid" NOT NULL,
@@ -1657,15 +1285,8 @@ CREATE TABLE IF NOT EXISTS "public"."admin_school_access" (
     "granted_at" timestamp with time zone DEFAULT "now"(),
     "granted_by" "uuid"
 );
-
-
 ALTER TABLE "public"."admin_school_access" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."admin_school_access" IS 'Links Super Admins to multiple schools (Franchise Model)';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."admin_school_access_access_id_seq"
     AS integer
     START WITH 1
@@ -1673,15 +1294,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."admin_school_access_access_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."admin_school_access_access_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."admin_school_access_access_id_seq" OWNED BY "public"."admin_school_access"."access_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."admission_leads" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -1699,26 +1313,15 @@ CREATE TABLE IF NOT EXISTS "public"."admission_leads" (
     CONSTRAINT "admission_leads_source_check" CHECK ((("source")::"text" = ANY ((ARRAY['website'::character varying, 'walk_in'::character varying, 'referral'::character varying, 'social_media'::character varying])::"text"[]))),
     CONSTRAINT "admission_leads_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['new'::character varying, 'contacted'::character varying, 'visited'::character varying, 'exam_scheduled'::character varying, 'admitted'::character varying, 'lost'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."admission_leads" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."admission_leads_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."admission_leads_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."admission_leads_id_seq" OWNED BY "public"."admission_leads"."id";
-
-
-
 CREATE MATERIALIZED VIEW "public"."mv_admissions_analysis" AS
  SELECT "school_id",
     "academic_year_id",
@@ -1746,11 +1349,7 @@ CREATE MATERIALIZED VIEW "public"."mv_admissions_analysis" AS
    FROM "public"."admission_leads"
   GROUP BY "school_id", "academic_year_id"
   WITH NO DATA;
-
-
 ALTER MATERIALIZED VIEW "public"."mv_admissions_analysis" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "user_id" "uuid" NOT NULL,
     "school_id" integer NOT NULL,
@@ -1772,23 +1371,10 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     CONSTRAINT "chk_gender" CHECK ((("gender" IS NULL) OR (("gender")::"text" = ANY ((ARRAY['Male'::character varying, 'Female'::character varying, 'Other'::character varying, 'Prefer not to say'::character varying])::"text"[])))),
     CONSTRAINT "chk_profile_phone" CHECK ((("phone_number" IS NULL) OR "public"."is_valid_phone"(("phone_number")::"text")))
 );
-
-
 ALTER TABLE "public"."profiles" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."profiles" IS 'Extended user profile information for all users';
-
-
-
 COMMENT ON COLUMN "public"."profiles"."aadhaar_last4" IS 'Last 4 digits of Aadhaar for display purposes';
-
-
-
 COMMENT ON COLUMN "public"."profiles"."aadhaar_encrypted" IS 'Encrypted full Aadhaar number - access restricted';
-
-
-
 CREATE OR REPLACE VIEW "public"."admissions_analysis_secure" AS
  SELECT "school_id",
     "academic_year_id",
@@ -1805,11 +1391,7 @@ CREATE OR REPLACE VIEW "public"."admissions_analysis_secure" AS
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = "auth"."uid"())));
-
-
 ALTER VIEW "public"."admissions_analysis_secure" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -1832,30 +1414,16 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records" (
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 )
 PARTITION BY RANGE ("created_at");
-
-
 ALTER TABLE "public"."ai_usage_records" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."ai_usage_records" IS 'Detailed audit log of all AI API calls with cost tracking';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."ai_usage_records_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."ai_usage_records_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."ai_usage_records_id_seq" OWNED BY "public"."ai_usage_records"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_01" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -1877,11 +1445,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_01" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_01" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_02" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -1903,11 +1467,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_02" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_02" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_03" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -1929,11 +1489,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_03" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_03" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_04" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -1955,11 +1511,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_04" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_04" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_05" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -1981,11 +1533,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_05" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_05" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_06" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2007,11 +1555,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_06" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_06" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_07" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2033,11 +1577,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_07" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_07" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_08" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2059,11 +1599,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_08" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_08" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_09" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2085,11 +1621,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_09" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_09" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_10" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2111,11 +1643,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_10" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_10" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_11" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2137,11 +1665,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_11" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_11" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_12" (
     "id" bigint DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2163,11 +1687,7 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_12" (
     "error_message" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."ai_usage_records_2026_12" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."announcements" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -2187,11 +1707,7 @@ CREATE TABLE IF NOT EXISTS "public"."announcements" (
     CONSTRAINT "announcements_approval_status_check" CHECK ((("approval_status")::"text" = ANY ((ARRAY['draft'::character varying, 'pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'published'::character varying])::"text"[]))),
     CONSTRAINT "announcements_target_audience_check" CHECK ((("target_audience")::"text" = ANY ((ARRAY['all'::character varying, 'students'::character varying, 'parents'::character varying, 'teachers'::character varying, 'staff'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."announcements" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."announcements_id_seq"
     AS integer
     START WITH 1
@@ -2199,15 +1715,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."announcements_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."announcements_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."announcements_id_seq" OWNED BY "public"."announcements"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -2224,30 +1733,16 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs" (
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 )
 PARTITION BY RANGE ("created_at");
-
-
 ALTER TABLE "public"."audit_logs" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."audit_logs" IS 'Comprehensive audit trail for all system actions';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."audit_logs_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."audit_logs_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."audit_logs_id_seq" OWNED BY "public"."audit_logs"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_01" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2263,11 +1758,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_01" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_01" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_02" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2283,11 +1774,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_02" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_02" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_03" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2303,11 +1790,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_03" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_03" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_04" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2323,11 +1806,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_04" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_04" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_05" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2343,11 +1822,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_05" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_05" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_06" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2363,11 +1838,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_06" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_06" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_07" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2383,11 +1854,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_07" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_07" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_08" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2403,11 +1870,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_08" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_08" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_09" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2423,11 +1886,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_09" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_09" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_10" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2443,11 +1902,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_10" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_10" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_11" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2463,11 +1918,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_11" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_11" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_12" (
     "id" bigint DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -2483,11 +1934,7 @@ CREATE TABLE IF NOT EXISTS "public"."audit_logs_2026_12" (
     "request_id" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."audit_logs_2026_12" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."baseline_assessment_scores" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -2499,26 +1946,15 @@ CREATE TABLE IF NOT EXISTS "public"."baseline_assessment_scores" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "baseline_assessment_scores_proficiency_level_check" CHECK ((("proficiency_level")::"text" = ANY ((ARRAY['below'::character varying, 'basic'::character varying, 'proficient'::character varying, 'advanced'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."baseline_assessment_scores" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."baseline_assessment_scores_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."baseline_assessment_scores_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."baseline_assessment_scores_id_seq" OWNED BY "public"."baseline_assessment_scores"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."baseline_assessments" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -2529,11 +1965,7 @@ CREATE TABLE IF NOT EXISTS "public"."baseline_assessments" (
     "assessment_date" "date",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."baseline_assessments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."baseline_assessments_id_seq"
     AS integer
     START WITH 1
@@ -2541,15 +1973,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."baseline_assessments_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."baseline_assessments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."baseline_assessments_id_seq" OWNED BY "public"."baseline_assessments"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."biometric_devices" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -2562,11 +1987,7 @@ CREATE TABLE IF NOT EXISTS "public"."biometric_devices" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "biometric_devices_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['active'::character varying, 'offline'::character varying, 'maintenance'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."biometric_devices" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."biometric_devices_id_seq"
     AS integer
     START WITH 1
@@ -2574,15 +1995,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."biometric_devices_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."biometric_devices_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."biometric_devices_id_seq" OWNED BY "public"."biometric_devices"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."biometric_logs" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -2595,26 +2009,15 @@ CREATE TABLE IF NOT EXISTS "public"."biometric_logs" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "biometric_logs_direction_check" CHECK ((("direction")::"text" = ANY ((ARRAY['in'::character varying, 'out'::character varying, 'auto'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."biometric_logs" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."biometric_logs_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."biometric_logs_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."biometric_logs_id_seq" OWNED BY "public"."biometric_logs"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."campaign_recipients" (
     "id" bigint NOT NULL,
     "campaign_id" integer NOT NULL,
@@ -2634,26 +2037,15 @@ CREATE TABLE IF NOT EXISTS "public"."campaign_recipients" (
     CONSTRAINT "campaign_recipients_recipient_type_check" CHECK ((("recipient_type")::"text" = ANY ((ARRAY['parent'::character varying, 'student'::character varying, 'teacher'::character varying, 'staff'::character varying])::"text"[]))),
     CONSTRAINT "campaign_recipients_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['pending'::character varying, 'sent'::character varying, 'delivered'::character varying, 'failed'::character varying, 'bounced'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."campaign_recipients" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."campaign_recipients_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."campaign_recipients_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."campaign_recipients_id_seq" OWNED BY "public"."campaign_recipients"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."certificate_issuance" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -2664,26 +2056,15 @@ CREATE TABLE IF NOT EXISTS "public"."certificate_issuance" (
     "generated_file_url" character varying(255),
     "issued_by" "uuid"
 );
-
-
 ALTER TABLE "public"."certificate_issuance" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."certificate_issuance_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."certificate_issuance_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."certificate_issuance_id_seq" OWNED BY "public"."certificate_issuance"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."certificate_templates" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -2692,11 +2073,7 @@ CREATE TABLE IF NOT EXISTS "public"."certificate_templates" (
     "is_active" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."certificate_templates" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."certificate_templates_id_seq"
     AS integer
     START WITH 1
@@ -2704,15 +2081,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."certificate_templates_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."certificate_templates_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."certificate_templates_id_seq" OWNED BY "public"."certificate_templates"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."class_diary_entries" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -2725,36 +2095,21 @@ CREATE TABLE IF NOT EXISTS "public"."class_diary_entries" (
     "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."class_diary_entries" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."class_diary_entries_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."class_diary_entries_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."class_diary_entries_id_seq" OWNED BY "public"."class_diary_entries"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."class_fee_structure" (
     "id" integer NOT NULL,
     "class_id" integer NOT NULL,
     "template_id" integer NOT NULL
 );
-
-
 ALTER TABLE "public"."class_fee_structure" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."class_fee_structure_id_seq"
     AS integer
     START WITH 1
@@ -2762,15 +2117,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."class_fee_structure_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."class_fee_structure_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."class_fee_structure_id_seq" OWNED BY "public"."class_fee_structure"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."class_history" (
     "id" bigint NOT NULL,
     "student_id" integer NOT NULL,
@@ -2784,30 +2132,16 @@ CREATE TABLE IF NOT EXISTS "public"."class_history" (
     "is_current" boolean DEFAULT true,
     "created_by" "uuid"
 );
-
-
 ALTER TABLE "public"."class_history" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."class_history" IS 'Tracks all class assignments and movements for students';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."class_history_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."class_history_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."class_history_id_seq" OWNED BY "public"."class_history"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."class_periods" (
     "period_id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -2821,15 +2155,8 @@ CREATE TABLE IF NOT EXISTS "public"."class_periods" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "chk_period_time" CHECK (("end_time" > "start_time"))
 );
-
-
 ALTER TABLE "public"."class_periods" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."class_periods" IS 'Defines daily time slots for a school year';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."class_periods_period_id_seq"
     AS integer
     START WITH 1
@@ -2837,15 +2164,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."class_periods_period_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."class_periods_period_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."class_periods_period_id_seq" OWNED BY "public"."class_periods"."period_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."class_subjects" (
     "id" integer NOT NULL,
     "class_id" integer NOT NULL,
@@ -2855,15 +2175,8 @@ CREATE TABLE IF NOT EXISTS "public"."class_subjects" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "primary_teacher_id" integer
 );
-
-
 ALTER TABLE "public"."class_subjects" OWNER TO "postgres";
-
-
 COMMENT ON COLUMN "public"."class_subjects"."primary_teacher_id" IS 'The main teacher responsible for grades and curriculum for this subject in this class.';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."class_subjects_id_seq"
     AS integer
     START WITH 1
@@ -2871,15 +2184,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."class_subjects_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."class_subjects_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."class_subjects_id_seq" OWNED BY "public"."class_subjects"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."classes" (
     "class_id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -2899,15 +2205,8 @@ CREATE TABLE IF NOT EXISTS "public"."classes" (
     CONSTRAINT "classes_grade_level_check" CHECK ((("grade_level" >= 1) AND ("grade_level" <= 12))),
     CONSTRAINT "classes_max_students_check" CHECK (("max_students" > 0))
 );
-
-
 ALTER TABLE "public"."classes" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."classes" IS 'Classes/Divisions within each grade level';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."classes_class_id_seq"
     AS integer
     START WITH 1
@@ -2915,15 +2214,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."classes_class_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."classes_class_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."classes_class_id_seq" OWNED BY "public"."classes"."class_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."club_activities" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -2934,11 +2226,7 @@ CREATE TABLE IF NOT EXISTS "public"."club_activities" (
     "is_public" boolean DEFAULT false,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."club_activities" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."club_activities_id_seq"
     AS integer
     START WITH 1
@@ -2946,15 +2234,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."club_activities_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."club_activities_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."club_activities_id_seq" OWNED BY "public"."club_activities"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."club_activity_participation" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -2970,26 +2251,15 @@ CREATE TABLE IF NOT EXISTS "public"."club_activity_participation" (
     CONSTRAINT "club_activity_participation_attendance_status_check" CHECK ((("attendance_status")::"text" = ANY ((ARRAY['present'::character varying, 'absent'::character varying, 'late'::character varying, 'excused'::character varying])::"text"[]))),
     CONSTRAINT "club_activity_participation_performance_rating_check" CHECK ((("performance_rating" >= 1) AND ("performance_rating" <= 5)))
 );
-
-
 ALTER TABLE "public"."club_activity_participation" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."club_activity_participation_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."club_activity_participation_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."club_activity_participation_id_seq" OWNED BY "public"."club_activity_participation"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."club_activity_schedule" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -3003,26 +2273,15 @@ CREATE TABLE IF NOT EXISTS "public"."club_activity_schedule" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "club_activity_schedule_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['scheduled'::character varying, 'ongoing'::character varying, 'completed'::character varying, 'cancelled'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."club_activity_schedule" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."club_activity_schedule_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."club_activity_schedule_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."club_activity_schedule_id_seq" OWNED BY "public"."club_activity_schedule"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."club_memberships" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3035,11 +2294,7 @@ CREATE TABLE IF NOT EXISTS "public"."club_memberships" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "club_memberships_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['active'::character varying, 'inactive'::character varying, 'removed'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."club_memberships" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."club_memberships_id_seq"
     AS integer
     START WITH 1
@@ -3047,15 +2302,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."club_memberships_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."club_memberships_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."club_memberships_id_seq" OWNED BY "public"."club_memberships"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."club_position_holders" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3070,11 +2318,7 @@ CREATE TABLE IF NOT EXISTS "public"."club_position_holders" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "club_position_holders_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['active'::character varying, 'resigned'::character varying, 'term_ended'::character varying, 'removed'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."club_position_holders" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."club_position_holders_id_seq"
     AS integer
     START WITH 1
@@ -3082,15 +2326,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."club_position_holders_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."club_position_holders_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."club_position_holders_id_seq" OWNED BY "public"."club_position_holders"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."club_positions" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3101,11 +2338,7 @@ CREATE TABLE IF NOT EXISTS "public"."club_positions" (
     "is_active" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."club_positions" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."club_positions_id_seq"
     AS integer
     START WITH 1
@@ -3113,15 +2346,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."club_positions_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."club_positions_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."club_positions_id_seq" OWNED BY "public"."club_positions"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."clubs" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3135,11 +2361,7 @@ CREATE TABLE IF NOT EXISTS "public"."clubs" (
     "joining_criteria" "text",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."clubs" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."clubs_id_seq"
     AS integer
     START WITH 1
@@ -3147,15 +2369,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."clubs_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."clubs_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."clubs_id_seq" OWNED BY "public"."clubs"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."co_scholastic_areas" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3168,11 +2383,7 @@ CREATE TABLE IF NOT EXISTS "public"."co_scholastic_areas" (
     "is_active" boolean DEFAULT true,
     CONSTRAINT "co_scholastic_areas_area_type_check" CHECK ((("area_type")::"text" = ANY ((ARRAY['activity'::character varying, 'skill'::character varying, 'behavior'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."co_scholastic_areas" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."co_scholastic_areas_id_seq"
     AS integer
     START WITH 1
@@ -3180,15 +2391,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."co_scholastic_areas_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."co_scholastic_areas_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."co_scholastic_areas_id_seq" OWNED BY "public"."co_scholastic_areas"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."co_scholastic_grades" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -3201,26 +2405,15 @@ CREATE TABLE IF NOT EXISTS "public"."co_scholastic_grades" (
     "assessed_by" "uuid",
     "assessed_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."co_scholastic_grades" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."co_scholastic_grades_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."co_scholastic_grades_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."co_scholastic_grades_id_seq" OWNED BY "public"."co_scholastic_grades"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."communication_approvals" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3236,11 +2429,7 @@ CREATE TABLE IF NOT EXISTS "public"."communication_approvals" (
     CONSTRAINT "communication_approvals_communication_type_check" CHECK ((("communication_type")::"text" = ANY ((ARRAY['announcement'::character varying, 'campaign'::character varying, 'voice'::character varying, 'diary'::character varying])::"text"[]))),
     CONSTRAINT "communication_approvals_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'escalated'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."communication_approvals" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."communication_approvals_id_seq"
     AS integer
     START WITH 1
@@ -3248,15 +2437,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."communication_approvals_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."communication_approvals_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."communication_approvals_id_seq" OWNED BY "public"."communication_approvals"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."communication_campaigns" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -3275,26 +2457,15 @@ CREATE TABLE IF NOT EXISTS "public"."communication_campaigns" (
     CONSTRAINT "communication_campaigns_channel_check" CHECK ((("channel")::"text" = ANY ((ARRAY['sms'::character varying, 'email'::character varying, 'whatsapp'::character varying, 'push'::character varying])::"text"[]))),
     CONSTRAINT "communication_campaigns_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['draft'::character varying, 'scheduled'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."communication_campaigns" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."communication_campaigns_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."communication_campaigns_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."communication_campaigns_id_seq" OWNED BY "public"."communication_campaigns"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."curriculum_structure" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3309,11 +2480,7 @@ CREATE TABLE IF NOT EXISTS "public"."curriculum_structure" (
     "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."curriculum_structure" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."curriculum_structure_id_seq"
     AS integer
     START WITH 1
@@ -3321,15 +2488,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."curriculum_structure_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."curriculum_structure_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."curriculum_structure_id_seq" OWNED BY "public"."curriculum_structure"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."device_tokens" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "user_id" "uuid" NOT NULL,
@@ -3340,15 +2500,8 @@ CREATE TABLE IF NOT EXISTS "public"."device_tokens" (
     "last_updated" timestamp with time zone DEFAULT "now"(),
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."device_tokens" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."device_tokens" IS 'Stores FCM tokens for push notifications';
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."discounts" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3362,11 +2515,7 @@ CREATE TABLE IF NOT EXISTS "public"."discounts" (
     CONSTRAINT "discounts_type_check" CHECK ((("type")::"text" = ANY ((ARRAY['percentage'::character varying, 'flat'::character varying])::"text"[]))),
     CONSTRAINT "discounts_value_check" CHECK (("value" > (0)::numeric))
 );
-
-
 ALTER TABLE "public"."discounts" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."discounts_id_seq"
     AS integer
     START WITH 1
@@ -3374,15 +2523,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."discounts_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."discounts_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."discounts_id_seq" OWNED BY "public"."discounts"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."employee_salary_structure" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3391,11 +2533,7 @@ CREATE TABLE IF NOT EXISTS "public"."employee_salary_structure" (
     "amount" numeric(10,2) DEFAULT 0.00 NOT NULL,
     "effective_from" "date" DEFAULT CURRENT_DATE
 );
-
-
 ALTER TABLE "public"."employee_salary_structure" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."employee_salary_structure_id_seq"
     AS integer
     START WITH 1
@@ -3403,15 +2541,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."employee_salary_structure_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."employee_salary_structure_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."employee_salary_structure_id_seq" OWNED BY "public"."employee_salary_structure"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."employment_statuses" (
     "status_id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3419,11 +2550,7 @@ CREATE TABLE IF NOT EXISTS "public"."employment_statuses" (
     "description" "text",
     "is_active" boolean DEFAULT true
 );
-
-
 ALTER TABLE "public"."employment_statuses" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."employment_statuses_status_id_seq"
     AS integer
     START WITH 1
@@ -3431,15 +2558,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."employment_statuses_status_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."employment_statuses_status_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."employment_statuses_status_id_seq" OWNED BY "public"."employment_statuses"."status_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."enquiry_follow_ups" (
     "id" bigint NOT NULL,
     "lead_id" bigint NOT NULL,
@@ -3451,26 +2571,15 @@ CREATE TABLE IF NOT EXISTS "public"."enquiry_follow_ups" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "enquiry_follow_ups_interaction_type_check" CHECK ((("interaction_type")::"text" = ANY ((ARRAY['call'::character varying, 'email'::character varying, 'meeting'::character varying, 'whatsapp'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."enquiry_follow_ups" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."enquiry_follow_ups_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."enquiry_follow_ups_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."enquiry_follow_ups_id_seq" OWNED BY "public"."enquiry_follow_ups"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."exam_class_mapping" (
     "id" bigint NOT NULL,
     "exam_id" bigint NOT NULL,
@@ -3478,11 +2587,7 @@ CREATE TABLE IF NOT EXISTS "public"."exam_class_mapping" (
     "is_active" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."exam_class_mapping" OWNER TO "postgres";
-
-
 ALTER TABLE "public"."exam_class_mapping" ALTER COLUMN "id" ADD GENERATED BY DEFAULT AS IDENTITY (
     SEQUENCE NAME "public"."exam_class_mapping_id_seq"
     START WITH 1
@@ -3491,9 +2596,6 @@ ALTER TABLE "public"."exam_class_mapping" ALTER COLUMN "id" ADD GENERATED BY DEF
     NO MAXVALUE
     CACHE 1
 );
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."exam_types" (
     "exam_type_id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -3501,11 +2603,7 @@ CREATE TABLE IF NOT EXISTS "public"."exam_types" (
     "description" "text",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."exam_types" OWNER TO "postgres";
-
-
 ALTER TABLE "public"."exam_types" ALTER COLUMN "exam_type_id" ADD GENERATED BY DEFAULT AS IDENTITY (
     SEQUENCE NAME "public"."exam_types_exam_type_id_seq"
     START WITH 1
@@ -3514,9 +2612,6 @@ ALTER TABLE "public"."exam_types" ALTER COLUMN "exam_type_id" ADD GENERATED BY D
     NO MAXVALUE
     CACHE 1
 );
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."exams" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -3531,11 +2626,7 @@ CREATE TABLE IF NOT EXISTS "public"."exams" (
     "updated_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "check_exam_dates" CHECK (("end_date" >= "start_date"))
 );
-
-
 ALTER TABLE "public"."exams" OWNER TO "postgres";
-
-
 ALTER TABLE "public"."exams" ALTER COLUMN "id" ADD GENERATED BY DEFAULT AS IDENTITY (
     SEQUENCE NAME "public"."exams_id_seq"
     START WITH 1
@@ -3544,9 +2635,6 @@ ALTER TABLE "public"."exams" ALTER COLUMN "id" ADD GENERATED BY DEFAULT AS IDENT
     NO MAXVALUE
     CACHE 1
 );
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."feature_flags" (
     "id" integer NOT NULL,
     "module_id" integer,
@@ -3556,15 +2644,8 @@ CREATE TABLE IF NOT EXISTS "public"."feature_flags" (
     "requires_credits" boolean DEFAULT false,
     "estimated_cost_per_use" numeric(10,4) DEFAULT 0.00
 );
-
-
 ALTER TABLE "public"."feature_flags" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."feature_flags" IS 'Fine-grained feature toggles within modules';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."feature_flags_id_seq"
     AS integer
     START WITH 1
@@ -3572,15 +2653,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."feature_flags_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."feature_flags_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."feature_flags_id_seq" OWNED BY "public"."feature_flags"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."fee_components" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3595,11 +2669,7 @@ CREATE TABLE IF NOT EXISTS "public"."fee_components" (
     "base_amount" numeric(12,2) DEFAULT 0.00,
     "hsn_sac_code" character varying(20)
 );
-
-
 ALTER TABLE "public"."fee_components" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."fee_components_id_seq"
     AS integer
     START WITH 1
@@ -3607,15 +2677,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."fee_components_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."fee_components_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."fee_components_id_seq" OWNED BY "public"."fee_components"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."fee_template_components" (
     "id" integer NOT NULL,
     "template_id" integer NOT NULL,
@@ -3624,11 +2687,7 @@ CREATE TABLE IF NOT EXISTS "public"."fee_template_components" (
     "fee_term_id" integer,
     CONSTRAINT "fee_template_components_amount_check" CHECK (("amount" >= (0)::numeric))
 );
-
-
 ALTER TABLE "public"."fee_template_components" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."fee_template_components_id_seq"
     AS integer
     START WITH 1
@@ -3636,15 +2695,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."fee_template_components_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."fee_template_components_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."fee_template_components_id_seq" OWNED BY "public"."fee_template_components"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."fee_templates" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3658,11 +2710,7 @@ CREATE TABLE IF NOT EXISTS "public"."fee_templates" (
     "tax_percentage" numeric(5,2) DEFAULT 0.00,
     "is_tax_inclusive" boolean DEFAULT false
 );
-
-
 ALTER TABLE "public"."fee_templates" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."fee_templates_id_seq"
     AS integer
     START WITH 1
@@ -3670,15 +2718,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."fee_templates_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."fee_templates_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."fee_templates_id_seq" OWNED BY "public"."fee_templates"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."fee_terms" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3688,11 +2729,7 @@ CREATE TABLE IF NOT EXISTS "public"."fee_terms" (
     "start_date" "date",
     "end_date" "date"
 );
-
-
 ALTER TABLE "public"."fee_terms" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."fee_terms_id_seq"
     AS integer
     START WITH 1
@@ -3700,15 +2737,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."fee_terms_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."fee_terms_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."fee_terms_id_seq" OWNED BY "public"."fee_terms"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."gateway_webhook_events" (
     "id" bigint NOT NULL,
     "school_id" integer,
@@ -3718,26 +2748,15 @@ CREATE TABLE IF NOT EXISTS "public"."gateway_webhook_events" (
     "processed_at" timestamp with time zone DEFAULT "now"(),
     "status" character varying(20) DEFAULT 'received'::character varying
 );
-
-
 ALTER TABLE "public"."gateway_webhook_events" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."gateway_webhook_events_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."gateway_webhook_events_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."gateway_webhook_events_id_seq" OWNED BY "public"."gateway_webhook_events"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."goods_receipt_items" (
     "id" integer NOT NULL,
     "grn_id" integer NOT NULL,
@@ -3749,11 +2768,7 @@ CREATE TABLE IF NOT EXISTS "public"."goods_receipt_items" (
     "accepted_quantity" integer GENERATED ALWAYS AS (("received_quantity" - "rejected_quantity")) STORED,
     "remarks" "text"
 );
-
-
 ALTER TABLE "public"."goods_receipt_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."goods_receipt_items_id_seq"
     AS integer
     START WITH 1
@@ -3761,15 +2776,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."goods_receipt_items_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."goods_receipt_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."goods_receipt_items_id_seq" OWNED BY "public"."goods_receipt_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."goods_receipts" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3780,11 +2788,7 @@ CREATE TABLE IF NOT EXISTS "public"."goods_receipts" (
     "invoice_number" character varying(50),
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."goods_receipts" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."goods_receipts_id_seq"
     AS integer
     START WITH 1
@@ -3792,15 +2796,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."goods_receipts_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."goods_receipts_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."goods_receipts_id_seq" OWNED BY "public"."goods_receipts"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."grade_definitions" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3813,11 +2810,7 @@ CREATE TABLE IF NOT EXISTS "public"."grade_definitions" (
     "is_pass" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."grade_definitions" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."grade_definitions_id_seq"
     AS integer
     START WITH 1
@@ -3825,15 +2818,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."grade_definitions_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."grade_definitions_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."grade_definitions_id_seq" OWNED BY "public"."grade_definitions"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."grading_scales" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3846,11 +2832,7 @@ CREATE TABLE IF NOT EXISTS "public"."grading_scales" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "grading_scales_scale_type_check" CHECK ((("scale_type")::"text" = ANY ((ARRAY['percentage'::character varying, 'gpa'::character varying, 'letter'::character varying, 'custom'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."grading_scales" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."grading_scales_id_seq"
     AS integer
     START WITH 1
@@ -3858,15 +2840,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."grading_scales_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."grading_scales_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."grading_scales_id_seq" OWNED BY "public"."grading_scales"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_categories" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3876,11 +2851,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_categories" (
     "is_active" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."inventory_categories" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_categories_id_seq"
     AS integer
     START WITH 1
@@ -3888,15 +2859,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_categories_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_categories_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_categories_id_seq" OWNED BY "public"."inventory_categories"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_damaged_items" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3911,11 +2875,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_damaged_items" (
     CONSTRAINT "inventory_damaged_items_damage_type_check" CHECK ((("damage_type")::"text" = ANY ((ARRAY['broken'::character varying, 'expired'::character varying, 'lost'::character varying, 'stolen'::character varying, 'other'::character varying])::"text"[]))),
     CONSTRAINT "inventory_damaged_items_damaged_quantity_check" CHECK (("damaged_quantity" > 0))
 );
-
-
 ALTER TABLE "public"."inventory_damaged_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_damaged_items_id_seq"
     AS integer
     START WITH 1
@@ -3923,15 +2883,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_damaged_items_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_damaged_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_damaged_items_id_seq" OWNED BY "public"."inventory_damaged_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_issue_items" (
     "id" integer NOT NULL,
     "issue_id" integer NOT NULL,
@@ -3940,11 +2893,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_issue_items" (
     "quantity" integer NOT NULL,
     "returned_quantity" integer DEFAULT 0
 );
-
-
 ALTER TABLE "public"."inventory_issue_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_issue_items_id_seq"
     AS integer
     START WITH 1
@@ -3952,15 +2901,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_issue_items_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_issue_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_issue_items_id_seq" OWNED BY "public"."inventory_issue_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_issues" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -3973,11 +2915,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_issues" (
     CONSTRAINT "inventory_issues_issued_to_type_check" CHECK ((("issued_to_type")::"text" = ANY ((ARRAY['student'::character varying, 'teacher'::character varying, 'department'::character varying])::"text"[]))),
     CONSTRAINT "inventory_issues_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['issued'::character varying, 'returned'::character varying, 'lost'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."inventory_issues" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_issues_id_seq"
     AS integer
     START WITH 1
@@ -3985,15 +2923,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_issues_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_issues_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_issues_id_seq" OWNED BY "public"."inventory_issues"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_items" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4008,11 +2939,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_items" (
     "is_active" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."inventory_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_items_id_seq"
     AS integer
     START WITH 1
@@ -4020,15 +2947,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_items_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_items_id_seq" OWNED BY "public"."inventory_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_stock" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4039,11 +2959,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_stock" (
     "available_quantity" integer GENERATED ALWAYS AS (("current_quantity" - "reserved_quantity")) STORED,
     "last_updated" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."inventory_stock" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_stock_id_seq"
     AS integer
     START WITH 1
@@ -4051,15 +2967,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_stock_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_stock_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_stock_id_seq" OWNED BY "public"."inventory_stock"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_stock_locations" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4068,11 +2977,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_stock_locations" (
     "in_charge_user_id" "uuid",
     "is_active" boolean DEFAULT true
 );
-
-
 ALTER TABLE "public"."inventory_stock_locations" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_stock_locations_id_seq"
     AS integer
     START WITH 1
@@ -4080,15 +2985,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_stock_locations_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_stock_locations_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_stock_locations_id_seq" OWNED BY "public"."inventory_stock_locations"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_stock_transfer_items" (
     "id" integer NOT NULL,
     "transfer_id" integer NOT NULL,
@@ -4096,11 +2994,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_stock_transfer_items" (
     "transfer_quantity" integer NOT NULL,
     CONSTRAINT "inventory_stock_transfer_items_transfer_quantity_check" CHECK (("transfer_quantity" > 0))
 );
-
-
 ALTER TABLE "public"."inventory_stock_transfer_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_stock_transfer_items_id_seq"
     AS integer
     START WITH 1
@@ -4108,15 +3002,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_stock_transfer_items_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_stock_transfer_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_stock_transfer_items_id_seq" OWNED BY "public"."inventory_stock_transfer_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_stock_transfers" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4129,11 +3016,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_stock_transfers" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "inventory_stock_transfers_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['pending'::character varying, 'completed'::character varying, 'cancelled'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."inventory_stock_transfers" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_stock_transfers_id_seq"
     AS integer
     START WITH 1
@@ -4141,15 +3024,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_stock_transfers_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_stock_transfers_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_stock_transfers_id_seq" OWNED BY "public"."inventory_stock_transfers"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."inventory_vendors" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4164,11 +3040,7 @@ CREATE TABLE IF NOT EXISTS "public"."inventory_vendors" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "inventory_vendors_rating_check" CHECK ((("rating" >= (0)::numeric) AND ("rating" <= (5)::numeric)))
 );
-
-
 ALTER TABLE "public"."inventory_vendors" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."inventory_vendors_id_seq"
     AS integer
     START WITH 1
@@ -4176,15 +3048,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."inventory_vendors_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."inventory_vendors_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."inventory_vendors_id_seq" OWNED BY "public"."inventory_vendors"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."invoice_applied_discounts" (
     "id" bigint NOT NULL,
     "invoice_id" bigint NOT NULL,
@@ -4193,26 +3058,15 @@ CREATE TABLE IF NOT EXISTS "public"."invoice_applied_discounts" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "invoice_applied_discounts_amount_deducted_check" CHECK (("amount_deducted" > (0)::numeric))
 );
-
-
 ALTER TABLE "public"."invoice_applied_discounts" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."invoice_applied_discounts_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."invoice_applied_discounts_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."invoice_applied_discounts_id_seq" OWNED BY "public"."invoice_applied_discounts"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."invoice_items" (
     "id" bigint NOT NULL,
     "invoice_id" bigint NOT NULL,
@@ -4221,26 +3075,15 @@ CREATE TABLE IF NOT EXISTS "public"."invoice_items" (
     "amount" numeric(12,2) DEFAULT 0.00 NOT NULL,
     "component_name_snapshot" character varying(255)
 );
-
-
 ALTER TABLE "public"."invoice_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."invoice_items_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."invoice_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."invoice_items_id_seq" OWNED BY "public"."invoice_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."invoices" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -4264,37 +3107,22 @@ CREATE TABLE IF NOT EXISTS "public"."invoices" (
     "notes" "text",
     CONSTRAINT "invoices_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['draft'::character varying, 'issued'::character varying, 'paid'::character varying, 'partial'::character varying, 'overdue'::character varying, 'cancelled'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."invoices" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."invoices_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."invoices_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."invoices_id_seq" OWNED BY "public"."invoices"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."issue_categories" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
     "name" character varying(50) NOT NULL,
     "sla_hours" integer DEFAULT 24
 );
-
-
 ALTER TABLE "public"."issue_categories" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."issue_categories_id_seq"
     AS integer
     START WITH 1
@@ -4302,15 +3130,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."issue_categories_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."issue_categories_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."issue_categories_id_seq" OWNED BY "public"."issue_categories"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."issue_comments" (
     "id" bigint NOT NULL,
     "issue_id" bigint NOT NULL,
@@ -4319,26 +3140,15 @@ CREATE TABLE IF NOT EXISTS "public"."issue_comments" (
     "commented_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."issue_comments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."issue_comments_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."issue_comments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."issue_comments_id_seq" OWNED BY "public"."issue_comments"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."issues" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -4358,26 +3168,15 @@ CREATE TABLE IF NOT EXISTS "public"."issues" (
     CONSTRAINT "issues_rating_check" CHECK ((("rating" >= 1) AND ("rating" <= 5))),
     CONSTRAINT "issues_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['open'::character varying, 'in_progress'::character varying, 'resolved'::character varying, 'closed'::character varying, 'reopened'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."issues" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."issues_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."issues_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."issues_id_seq" OWNED BY "public"."issues"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."job_applications" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4392,11 +3191,7 @@ CREATE TABLE IF NOT EXISTS "public"."job_applications" (
     "applied_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "job_applications_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['applied'::character varying, 'screening'::character varying, 'interview'::character varying, 'offered'::character varying, 'rejected'::character varying, 'hired'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."job_applications" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."job_applications_id_seq"
     AS integer
     START WITH 1
@@ -4404,15 +3199,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."job_applications_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."job_applications_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."job_applications_id_seq" OWNED BY "public"."job_applications"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."job_postings" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4424,11 +3212,7 @@ CREATE TABLE IF NOT EXISTS "public"."job_postings" (
     "posted_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "job_postings_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['open'::character varying, 'closed'::character varying, 'hold'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."job_postings" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."job_postings_id_seq"
     AS integer
     START WITH 1
@@ -4436,15 +3220,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."job_postings_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."job_postings_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."job_postings_id_seq" OWNED BY "public"."job_postings"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_achievements" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -4465,11 +3242,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_achievements" (
     "certificate_url" character varying(255),
     CONSTRAINT "student_achievements_points_awarded_check" CHECK (("points_awarded" >= 0))
 );
-
-
 ALTER TABLE "public"."student_achievements" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."students" (
     "student_id" integer NOT NULL,
     "user_id" "uuid" NOT NULL,
@@ -4491,15 +3264,8 @@ CREATE TABLE IF NOT EXISTS "public"."students" (
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "school_id" integer NOT NULL
 );
-
-
 ALTER TABLE "public"."students" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."students" IS 'Student information linked to user profiles';
-
-
-
 CREATE MATERIALIZED VIEW "public"."mv_student_leaderboard" AS
  SELECT "sa"."school_id",
     "sa"."student_id",
@@ -4520,11 +3286,7 @@ CREATE MATERIALIZED VIEW "public"."mv_student_leaderboard" AS
          LIMIT 1))
   GROUP BY "sa"."school_id", "sa"."student_id", "s"."first_name", "s"."last_name", "p"."profile_picture_url"
   WITH NO DATA;
-
-
 ALTER MATERIALIZED VIEW "public"."mv_student_leaderboard" OWNER TO "postgres";
-
-
 CREATE OR REPLACE VIEW "public"."leaderboard_secure" WITH ("security_invoker"='false') AS
  SELECT "school_id",
     "student_id",
@@ -4542,11 +3304,7 @@ CREATE OR REPLACE VIEW "public"."leaderboard_secure" WITH ("security_invoker"='f
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = "auth"."uid"())));
-
-
 ALTER VIEW "public"."leaderboard_secure" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."library_book_categories" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4554,11 +3312,7 @@ CREATE TABLE IF NOT EXISTS "public"."library_book_categories" (
     "dewey_decimal" character varying(20),
     "parent_id" integer
 );
-
-
 ALTER TABLE "public"."library_book_categories" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."library_book_categories_id_seq"
     AS integer
     START WITH 1
@@ -4566,15 +3320,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."library_book_categories_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."library_book_categories_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."library_book_categories_id_seq" OWNED BY "public"."library_book_categories"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."library_book_copies" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4585,11 +3332,7 @@ CREATE TABLE IF NOT EXISTS "public"."library_book_copies" (
     "condition" character varying(20) DEFAULT 'good'::character varying,
     CONSTRAINT "library_book_copies_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['available'::character varying, 'issued'::character varying, 'lost'::character varying, 'damaged'::character varying, 'maintenance'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."library_book_copies" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."library_book_copies_id_seq"
     AS integer
     START WITH 1
@@ -4597,15 +3340,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."library_book_copies_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."library_book_copies_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."library_book_copies_id_seq" OWNED BY "public"."library_book_copies"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."library_book_reservations" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4616,11 +3352,7 @@ CREATE TABLE IF NOT EXISTS "public"."library_book_reservations" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "library_book_reservations_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['active'::character varying, 'fulfilled'::character varying, 'expired'::character varying, 'cancelled'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."library_book_reservations" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."library_book_reservations_id_seq"
     AS integer
     START WITH 1
@@ -4628,15 +3360,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."library_book_reservations_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."library_book_reservations_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."library_book_reservations_id_seq" OWNED BY "public"."library_book_reservations"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."library_books" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4651,11 +3376,7 @@ CREATE TABLE IF NOT EXISTS "public"."library_books" (
     "digital_url" character varying(255),
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."library_books" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."library_books_id_seq"
     AS integer
     START WITH 1
@@ -4663,15 +3384,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."library_books_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."library_books_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."library_books_id_seq" OWNED BY "public"."library_books"."id";
-
-
-
 CREATE MATERIALIZED VIEW "public"."mv_library_dashboard" AS
  SELECT "school_id",
     "count"(DISTINCT "id") AS "total_titles",
@@ -4681,11 +3395,7 @@ CREATE MATERIALIZED VIEW "public"."mv_library_dashboard" AS
    FROM "public"."library_books"
   GROUP BY "school_id"
   WITH NO DATA;
-
-
 ALTER MATERIALIZED VIEW "public"."mv_library_dashboard" OWNER TO "postgres";
-
-
 CREATE OR REPLACE VIEW "public"."library_dashboard_secure" WITH ("security_invoker"='false') AS
  SELECT "school_id",
     "total_titles",
@@ -4700,11 +3410,7 @@ CREATE OR REPLACE VIEW "public"."library_dashboard_secure" WITH ("security_invok
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = "auth"."uid"())));
-
-
 ALTER VIEW "public"."library_dashboard_secure" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."library_digital_resources" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4720,11 +3426,7 @@ CREATE TABLE IF NOT EXISTS "public"."library_digital_resources" (
     CONSTRAINT "library_digital_resources_access_type_check" CHECK ((("access_type")::"text" = ANY ((ARRAY['free'::character varying, 'subscription'::character varying, 'purchased'::character varying])::"text"[]))),
     CONSTRAINT "library_digital_resources_resource_type_check" CHECK ((("resource_type")::"text" = ANY ((ARRAY['ebook'::character varying, 'journal'::character varying, 'video'::character varying, 'audio'::character varying, 'article'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."library_digital_resources" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."library_digital_resources_id_seq"
     AS integer
     START WITH 1
@@ -4732,15 +3434,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."library_digital_resources_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."library_digital_resources_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."library_digital_resources_id_seq" OWNED BY "public"."library_digital_resources"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."library_fine_settings" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4749,11 +3444,7 @@ CREATE TABLE IF NOT EXISTS "public"."library_fine_settings" (
     "grace_period_days" integer DEFAULT 0,
     "is_active" boolean DEFAULT true
 );
-
-
 ALTER TABLE "public"."library_fine_settings" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."library_fine_settings_id_seq"
     AS integer
     START WITH 1
@@ -4761,25 +3452,14 @@ CREATE SEQUENCE IF NOT EXISTS "public"."library_fine_settings_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."library_fine_settings_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."library_fine_settings_id_seq" OWNED BY "public"."library_fine_settings"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."library_publishers" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
     "name" character varying(100) NOT NULL
 );
-
-
 ALTER TABLE "public"."library_publishers" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."library_publishers_id_seq"
     AS integer
     START WITH 1
@@ -4787,15 +3467,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."library_publishers_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."library_publishers_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."library_publishers_id_seq" OWNED BY "public"."library_publishers"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."library_transactions" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -4812,26 +3485,15 @@ CREATE TABLE IF NOT EXISTS "public"."library_transactions" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "library_transactions_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['issued'::character varying, 'returned'::character varying, 'overdue'::character varying, 'lost'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."library_transactions" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."library_transactions_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."library_transactions_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."library_transactions_id_seq" OWNED BY "public"."library_transactions"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."library_vendors" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4843,11 +3505,7 @@ CREATE TABLE IF NOT EXISTS "public"."library_vendors" (
     "is_active" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."library_vendors" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."library_vendors_id_seq"
     AS integer
     START WITH 1
@@ -4855,15 +3513,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."library_vendors_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."library_vendors_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."library_vendors_id_seq" OWNED BY "public"."library_vendors"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."lms_assessment_attempts" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -4877,26 +3528,15 @@ CREATE TABLE IF NOT EXISTS "public"."lms_assessment_attempts" (
     "answers" "jsonb",
     CONSTRAINT "lms_assessment_attempts_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['in_progress'::character varying, 'submitted'::character varying, 'evaluated'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."lms_assessment_attempts" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."lms_assessment_attempts_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."lms_assessment_attempts_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."lms_assessment_attempts_id_seq" OWNED BY "public"."lms_assessment_attempts"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."lms_assessment_questions" (
     "id" bigint NOT NULL,
     "assessment_id" bigint NOT NULL,
@@ -4909,26 +3549,15 @@ CREATE TABLE IF NOT EXISTS "public"."lms_assessment_questions" (
     "display_order" integer,
     CONSTRAINT "lms_assessment_questions_question_type_check" CHECK ((("question_type")::"text" = ANY ((ARRAY['mcq'::character varying, 'true_false'::character varying, 'short_answer'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."lms_assessment_questions" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."lms_assessment_questions_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."lms_assessment_questions_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."lms_assessment_questions_id_seq" OWNED BY "public"."lms_assessment_questions"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."lms_assignment_submissions" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -4943,26 +3572,15 @@ CREATE TABLE IF NOT EXISTS "public"."lms_assignment_submissions" (
     "is_late" boolean DEFAULT false,
     CONSTRAINT "lms_assignment_submissions_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['submitted'::character varying, 'evaluated'::character varying, 'returned'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."lms_assignment_submissions" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."lms_assignment_submissions_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."lms_assignment_submissions_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."lms_assignment_submissions_id_seq" OWNED BY "public"."lms_assignment_submissions"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."lms_assignments" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -4983,26 +3601,15 @@ CREATE TABLE IF NOT EXISTS "public"."lms_assignments" (
     CONSTRAINT "lms_assignments_assignment_type_check" CHECK ((("assignment_type")::"text" = ANY ((ARRAY['homework'::character varying, 'project'::character varying, 'research'::character varying, 'presentation'::character varying])::"text"[]))),
     CONSTRAINT "lms_assignments_submission_type_check" CHECK ((("submission_type")::"text" = ANY ((ARRAY['online'::character varying, 'offline'::character varying, 'both'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."lms_assignments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."lms_assignments_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."lms_assignments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."lms_assignments_id_seq" OWNED BY "public"."lms_assignments"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."lms_online_assessments" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -5020,26 +3627,15 @@ CREATE TABLE IF NOT EXISTS "public"."lms_online_assessments" (
     "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."lms_online_assessments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."lms_online_assessments_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."lms_online_assessments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."lms_online_assessments_id_seq" OWNED BY "public"."lms_online_assessments"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."login_attempts" (
     "id" bigint NOT NULL,
     "email" character varying(255) NOT NULL,
@@ -5048,30 +3644,16 @@ CREATE TABLE IF NOT EXISTS "public"."login_attempts" (
     "success" boolean DEFAULT false NOT NULL,
     "user_agent" "text"
 );
-
-
 ALTER TABLE "public"."login_attempts" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."login_attempts" IS 'Tracks login attempts for rate limiting and security monitoring';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."login_attempts_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."login_attempts_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."login_attempts_id_seq" OWNED BY "public"."login_attempts"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."marks" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -5090,11 +3672,7 @@ CREATE TABLE IF NOT EXISTS "public"."marks" (
     CONSTRAINT "check_marks_validity" CHECK (("marks_obtained" <= "max_marks")),
     CONSTRAINT "marks_entry_mode_check" CHECK ((("entry_mode")::"text" = ANY ((ARRAY['manual'::character varying, 'bulk_upload'::character varying, 'objective_exam'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."marks" OWNER TO "postgres";
-
-
 ALTER TABLE "public"."marks" ALTER COLUMN "id" ADD GENERATED BY DEFAULT AS IDENTITY (
     SEQUENCE NAME "public"."marks_id_seq"
     START WITH 1
@@ -5103,9 +3681,6 @@ ALTER TABLE "public"."marks" ALTER COLUMN "id" ADD GENERATED BY DEFAULT AS IDENT
     NO MAXVALUE
     CACHE 1
 );
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."modules" (
     "id" integer NOT NULL,
     "slug" character varying(100) NOT NULL,
@@ -5118,15 +3693,8 @@ CREATE TABLE IF NOT EXISTS "public"."modules" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "chk_module_slug" CHECK ((("slug")::"text" ~ '^[a-z][a-z0-9_]*$'::"text"))
 );
-
-
 ALTER TABLE "public"."modules" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."modules" IS 'Master list of all available ERP modules';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."modules_id_seq"
     AS integer
     START WITH 1
@@ -5134,15 +3702,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."modules_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."modules_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."modules_id_seq" OWNED BY "public"."modules"."id";
-
-
-
 CREATE MATERIALIZED VIEW "public"."mv_student_progress_tracking" AS
  SELECT "bas"."school_id",
     "bas"."student_id",
@@ -5160,11 +3721,7 @@ CREATE MATERIALIZED VIEW "public"."mv_student_progress_tracking" AS
      LEFT JOIN "public"."lms_assessment_attempts" "laa" ON (("laa"."student_id" = "bas"."student_id")))
   GROUP BY "bas"."school_id", "bas"."student_id", "ba"."subject_id", "bas"."skill_area", "bas"."score"
   WITH NO DATA;
-
-
 ALTER MATERIALIZED VIEW "public"."mv_student_progress_tracking" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."teachers" (
     "teacher_id" integer NOT NULL,
     "user_id" "uuid" NOT NULL,
@@ -5185,15 +3742,8 @@ CREATE TABLE IF NOT EXISTS "public"."teachers" (
     "updated_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "teachers_years_of_experience_check" CHECK (("years_of_experience" >= 0))
 );
-
-
 ALTER TABLE "public"."teachers" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."teachers" IS 'Teacher information linked to user profiles';
-
-
-
 CREATE MATERIALIZED VIEW "public"."mv_upcoming_birthdays" AS
  SELECT "p"."school_id",
     "p"."user_id",
@@ -5215,11 +3765,7 @@ CREATE MATERIALIZED VIEW "public"."mv_upcoming_birthdays" AS
      LEFT JOIN "public"."teachers" "t" ON ((("p"."user_id" = "t"."user_id") AND ("t"."is_active" = true))))
   WHERE (("p"."date_of_birth" IS NOT NULL) AND ("p"."is_active" = true))
   WITH NO DATA;
-
-
 ALTER MATERIALIZED VIEW "public"."mv_upcoming_birthdays" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."objective_exam_questions" (
     "id" bigint NOT NULL,
     "exam_id" bigint NOT NULL,
@@ -5227,26 +3773,15 @@ CREATE TABLE IF NOT EXISTS "public"."objective_exam_questions" (
     "question_order" integer,
     "marks_assigned" numeric(4,2)
 );
-
-
 ALTER TABLE "public"."objective_exam_questions" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."objective_exam_questions_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."objective_exam_questions_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."objective_exam_questions_id_seq" OWNED BY "public"."objective_exam_questions"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."objective_exam_results" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -5266,26 +3801,15 @@ END) STORED,
     "rank_in_class" integer,
     "evaluated_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."objective_exam_results" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."objective_exam_results_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."objective_exam_results_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."objective_exam_results_id_seq" OWNED BY "public"."objective_exam_results"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."objective_exams" (
     "exam_id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -5298,26 +3822,15 @@ CREATE TABLE IF NOT EXISTS "public"."objective_exams" (
     "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."objective_exams" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."objective_exams_exam_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."objective_exams_exam_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."objective_exams_exam_id_seq" OWNED BY "public"."objective_exams"."exam_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."payment_allocations" (
     "id" bigint NOT NULL,
     "payment_id" bigint NOT NULL,
@@ -5326,26 +3839,15 @@ CREATE TABLE IF NOT EXISTS "public"."payment_allocations" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "payment_allocations_amount_allocated_check" CHECK (("amount_allocated" > (0)::numeric))
 );
-
-
 ALTER TABLE "public"."payment_allocations" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."payment_allocations_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."payment_allocations_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."payment_allocations_id_seq" OWNED BY "public"."payment_allocations"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."payment_reconciliation" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -5359,26 +3861,15 @@ CREATE TABLE IF NOT EXISTS "public"."payment_reconciliation" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "payment_reconciliation_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'discrepancy'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."payment_reconciliation" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."payment_reconciliation_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."payment_reconciliation_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."payment_reconciliation_id_seq" OWNED BY "public"."payment_reconciliation"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."payments" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -5400,26 +3891,15 @@ CREATE TABLE IF NOT EXISTS "public"."payments" (
     CONSTRAINT "payments_amount_check" CHECK (("amount" > (0)::numeric)),
     CONSTRAINT "payments_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['pending'::character varying, 'completed'::character varying, 'failed'::character varying, 'refunded'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."payments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."payments_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."payments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."payments_id_seq" OWNED BY "public"."payments"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."payroll_components" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -5429,11 +3909,7 @@ CREATE TABLE IF NOT EXISTS "public"."payroll_components" (
     "is_active" boolean DEFAULT true,
     CONSTRAINT "payroll_components_type_check" CHECK ((("type")::"text" = ANY ((ARRAY['earning'::character varying, 'deduction'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."payroll_components" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."payroll_components_id_seq"
     AS integer
     START WITH 1
@@ -5441,15 +3917,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."payroll_components_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."payroll_components_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."payroll_components_id_seq" OWNED BY "public"."payroll_components"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."payroll_entries" (
     "id" bigint NOT NULL,
     "run_id" integer NOT NULL,
@@ -5463,26 +3932,15 @@ CREATE TABLE IF NOT EXISTS "public"."payroll_entries" (
     "transaction_ref" character varying(100),
     CONSTRAINT "payroll_entries_payment_status_check" CHECK ((("payment_status")::"text" = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'failed'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."payroll_entries" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."payroll_entries_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."payroll_entries_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."payroll_entries_id_seq" OWNED BY "public"."payroll_entries"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."payroll_runs" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -5493,11 +3951,7 @@ CREATE TABLE IF NOT EXISTS "public"."payroll_runs" (
     CONSTRAINT "payroll_runs_month_check" CHECK ((("month" >= 1) AND ("month" <= 12))),
     CONSTRAINT "payroll_runs_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['draft'::character varying, 'processing'::character varying, 'completed'::character varying, 'paid'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."payroll_runs" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."payroll_runs_id_seq"
     AS integer
     START WITH 1
@@ -5505,15 +3959,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."payroll_runs_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."payroll_runs_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."payroll_runs_id_seq" OWNED BY "public"."payroll_runs"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."pre_admission_exams" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -5524,11 +3971,7 @@ CREATE TABLE IF NOT EXISTS "public"."pre_admission_exams" (
     "status" character varying(20) DEFAULT 'scheduled'::character varying,
     CONSTRAINT "pre_admission_exams_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['scheduled'::character varying, 'completed'::character varying, 'cancelled'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."pre_admission_exams" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."pre_admission_exams_id_seq"
     AS integer
     START WITH 1
@@ -5536,15 +3979,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."pre_admission_exams_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."pre_admission_exams_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."pre_admission_exams_id_seq" OWNED BY "public"."pre_admission_exams"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."pre_admission_registrations" (
     "id" integer NOT NULL,
     "exam_id" integer NOT NULL,
@@ -5555,11 +3991,7 @@ CREATE TABLE IF NOT EXISTS "public"."pre_admission_registrations" (
     "result_status" character varying(20) DEFAULT 'pending'::character varying,
     CONSTRAINT "pre_admission_registrations_result_status_check" CHECK ((("result_status")::"text" = ANY ((ARRAY['pending'::character varying, 'pass'::character varying, 'fail'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."pre_admission_registrations" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."pre_admission_registrations_id_seq"
     AS integer
     START WITH 1
@@ -5567,15 +3999,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."pre_admission_registrations_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."pre_admission_registrations_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."pre_admission_registrations_id_seq" OWNED BY "public"."pre_admission_registrations"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."purchase_order_items" (
     "id" integer NOT NULL,
     "po_id" integer NOT NULL,
@@ -5585,11 +4010,7 @@ CREATE TABLE IF NOT EXISTS "public"."purchase_order_items" (
     "unit_price" numeric(10,2) DEFAULT 0.00,
     "total_price" numeric(12,2) GENERATED ALWAYS AS ((("ordered_quantity")::numeric * "unit_price")) STORED
 );
-
-
 ALTER TABLE "public"."purchase_order_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."purchase_order_items_id_seq"
     AS integer
     START WITH 1
@@ -5597,15 +4018,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."purchase_order_items_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."purchase_order_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."purchase_order_items_id_seq" OWNED BY "public"."purchase_order_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."purchase_orders" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -5620,11 +4034,7 @@ CREATE TABLE IF NOT EXISTS "public"."purchase_orders" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "purchase_orders_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['draft'::character varying, 'sent'::character varying, 'partial'::character varying, 'received'::character varying, 'cancelled'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."purchase_orders" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."purchase_orders_id_seq"
     AS integer
     START WITH 1
@@ -5632,15 +4042,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."purchase_orders_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."purchase_orders_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."purchase_orders_id_seq" OWNED BY "public"."purchase_orders"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."purchase_requisition_items" (
     "id" integer NOT NULL,
     "requisition_id" integer NOT NULL,
@@ -5648,11 +4051,7 @@ CREATE TABLE IF NOT EXISTS "public"."purchase_requisition_items" (
     "item_description" character varying(200),
     "quantity" integer NOT NULL
 );
-
-
 ALTER TABLE "public"."purchase_requisition_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."purchase_requisition_items_id_seq"
     AS integer
     START WITH 1
@@ -5660,15 +4059,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."purchase_requisition_items_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."purchase_requisition_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."purchase_requisition_items_id_seq" OWNED BY "public"."purchase_requisition_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."purchase_requisitions" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -5680,11 +4072,7 @@ CREATE TABLE IF NOT EXISTS "public"."purchase_requisitions" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "purchase_requisitions_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['draft'::character varying, 'pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'ordered'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."purchase_requisitions" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."purchase_requisitions_id_seq"
     AS integer
     START WITH 1
@@ -5692,15 +4080,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."purchase_requisitions_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."purchase_requisitions_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."purchase_requisitions_id_seq" OWNED BY "public"."purchase_requisitions"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."purchase_rfqs" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -5715,11 +4096,7 @@ CREATE TABLE IF NOT EXISTS "public"."purchase_rfqs" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "purchase_rfqs_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['draft'::character varying, 'sent'::character varying, 'closed'::character varying, 'cancelled'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."purchase_rfqs" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."purchase_rfqs_id_seq"
     AS integer
     START WITH 1
@@ -5727,15 +4104,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."purchase_rfqs_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."purchase_rfqs_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."purchase_rfqs_id_seq" OWNED BY "public"."purchase_rfqs"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."question_bank" (
     "question_id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -5749,26 +4119,15 @@ CREATE TABLE IF NOT EXISTS "public"."question_bank" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "question_bank_complexity_level_check" CHECK ((("complexity_level")::"text" = ANY ((ARRAY['easy'::character varying, 'medium'::character varying, 'hard'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."question_bank" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."question_bank_question_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."question_bank_question_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."question_bank_question_id_seq" OWNED BY "public"."question_bank"."question_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."refunds" (
     "id" bigint NOT NULL,
     "payment_id" bigint NOT NULL,
@@ -5779,26 +4138,15 @@ CREATE TABLE IF NOT EXISTS "public"."refunds" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "refunds_amount_check" CHECK (("amount" > (0)::numeric))
 );
-
-
 ALTER TABLE "public"."refunds" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."refunds_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."refunds_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."refunds_id_seq" OWNED BY "public"."refunds"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."report_card_templates" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -5809,11 +4157,7 @@ CREATE TABLE IF NOT EXISTS "public"."report_card_templates" (
     "is_default" boolean DEFAULT false,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."report_card_templates" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."report_card_templates_id_seq"
     AS integer
     START WITH 1
@@ -5821,15 +4165,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."report_card_templates_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."report_card_templates_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."report_card_templates_id_seq" OWNED BY "public"."report_card_templates"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."roles_definition" (
     "role_id" integer NOT NULL,
     "role_name" character varying(50) NOT NULL,
@@ -5839,15 +4176,8 @@ CREATE TABLE IF NOT EXISTS "public"."roles_definition" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "chk_valid_role" CHECK ((("role_name")::"text" = ANY ((ARRAY['super_admin'::character varying, 'admin'::character varying, 'teacher'::character varying, 'parent'::character varying, 'student'::character varying, 'front_office'::character varying, 'accountant'::character varying, 'librarian'::character varying, 'transport_admin'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."roles_definition" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."roles_definition" IS 'Defines all possible roles in the system';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."roles_definition_role_id_seq"
     AS integer
     START WITH 1
@@ -5855,15 +4185,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."roles_definition_role_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."roles_definition_role_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."roles_definition_role_id_seq" OWNED BY "public"."roles_definition"."role_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."schools" (
     "school_id" integer NOT NULL,
     "name" character varying(255) NOT NULL,
@@ -5889,42 +4212,19 @@ CREATE TABLE IF NOT EXISTS "public"."schools" (
     CONSTRAINT "chk_school_email" CHECK ("public"."is_valid_email"(("email")::"text")),
     CONSTRAINT "chk_school_phone" CHECK ((("phone_number" IS NULL) OR "public"."is_valid_phone"(("phone_number")::"text")))
 );
-
-
 ALTER TABLE "public"."schools" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."schools" IS 'Master table for all schools in the system';
-
-
-
 COMMENT ON COLUMN "public"."schools"."configuration" IS 'School-specific settings and feature flags';
-
-
-
 COMMENT ON COLUMN "public"."schools"."razorpay_key_id_encrypted" IS 'Encrypted Razorpay API key ID';
-
-
-
 COMMENT ON COLUMN "public"."schools"."razorpay_key_secret_encrypted" IS 'Encrypted Razorpay API secret';
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."user_roles" (
     "user_id" "uuid" NOT NULL,
     "role_id" integer NOT NULL,
     "assigned_at" timestamp with time zone DEFAULT "now"(),
     "assigned_by" "uuid"
 );
-
-
 ALTER TABLE "public"."user_roles" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."user_roles" IS 'Maps users to their roles (supports multiple roles per user)';
-
-
-
 CREATE OR REPLACE VIEW "public"."school_active_users" WITH ("security_invoker"='true') AS
  SELECT "s"."school_id",
     "s"."name" AS "school_name",
@@ -5939,15 +4239,8 @@ CREATE OR REPLACE VIEW "public"."school_active_users" WITH ("security_invoker"='
      LEFT JOIN "public"."roles_definition" "rd" ON (("rd"."role_id" = "ur"."role_id")))
   WHERE ("s"."is_active" = true)
   GROUP BY "s"."school_id", "s"."name";
-
-
 ALTER VIEW "public"."school_active_users" OWNER TO "postgres";
-
-
 COMMENT ON VIEW "public"."school_active_users" IS 'Summary of active users by role for each school';
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."school_ai_quotas" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -5966,15 +4259,8 @@ CREATE TABLE IF NOT EXISTS "public"."school_ai_quotas" (
     CONSTRAINT "chk_reset_day" CHECK ((("reset_day" >= 1) AND ("reset_day" <= 28))),
     CONSTRAINT "chk_threshold" CHECK ((("usage_alert_threshold_pct" >= 50) AND ("usage_alert_threshold_pct" <= 100)))
 );
-
-
 ALTER TABLE "public"."school_ai_quotas" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."school_ai_quotas" IS 'AI usage quotas and billing protection per school';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."school_ai_quotas_id_seq"
     AS integer
     START WITH 1
@@ -5982,15 +4268,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."school_ai_quotas_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."school_ai_quotas_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."school_ai_quotas_id_seq" OWNED BY "public"."school_ai_quotas"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."school_config_cache" (
     "school_id" integer NOT NULL,
     "config_json" "jsonb" NOT NULL,
@@ -5999,15 +4278,8 @@ CREATE TABLE IF NOT EXISTS "public"."school_config_cache" (
     "cache_invalidated_at" timestamp with time zone,
     CONSTRAINT "chk_config_structure" CHECK ((("config_json" ? 'modules'::"text") AND ("config_json" ? 'quotas'::"text") AND ("config_json" ? 'billing'::"text")))
 );
-
-
 ALTER TABLE "public"."school_config_cache" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."school_config_cache" IS 'Database mirror of Redis cache for school configurations (fallback)';
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."school_events" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6022,11 +4294,7 @@ CREATE TABLE IF NOT EXISTS "public"."school_events" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "chk_event_time" CHECK (("end_time" >= "start_time"))
 );
-
-
 ALTER TABLE "public"."school_events" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."school_events_id_seq"
     AS integer
     START WITH 1
@@ -6034,15 +4302,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."school_events_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."school_events_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."school_events_id_seq" OWNED BY "public"."school_events"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."school_feature_flags" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6053,15 +4314,8 @@ CREATE TABLE IF NOT EXISTS "public"."school_feature_flags" (
     "enabled_by" "uuid",
     "updated_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."school_feature_flags" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."school_feature_flags" IS 'Per-school feature flag overrides';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."school_feature_flags_id_seq"
     AS integer
     START WITH 1
@@ -6069,15 +4323,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."school_feature_flags_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."school_feature_flags_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."school_feature_flags_id_seq" OWNED BY "public"."school_feature_flags"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."school_modules" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6093,15 +4340,8 @@ CREATE TABLE IF NOT EXISTS "public"."school_modules" (
     "updated_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "chk_plan" CHECK ((("plan")::"text" = ANY ((ARRAY['basic'::character varying, 'pro'::character varying, 'enterprise'::character varying, 'trial'::character varying, 'custom'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."school_modules" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."school_modules" IS 'Per-school module enablement and settings';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."school_modules_id_seq"
     AS integer
     START WITH 1
@@ -6109,15 +4349,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."school_modules_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."school_modules_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."school_modules_id_seq" OWNED BY "public"."school_modules"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."school_settings" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6128,15 +4361,8 @@ CREATE TABLE IF NOT EXISTS "public"."school_settings" (
     "updated_by" "uuid",
     "updated_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."school_settings" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."school_settings" IS 'Flexible key-value settings for each school';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."school_settings_id_seq"
     AS integer
     START WITH 1
@@ -6144,15 +4370,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."school_settings_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."school_settings_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."school_settings_id_seq" OWNED BY "public"."school_settings"."id";
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."schools_school_id_seq"
     AS integer
     START WITH 1
@@ -6160,15 +4379,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."schools_school_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."schools_school_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."schools_school_id_seq" OWNED BY "public"."schools"."school_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."service_api_keys" (
     "id" integer NOT NULL,
     "school_id" integer,
@@ -6187,15 +4399,8 @@ CREATE TABLE IF NOT EXISTS "public"."service_api_keys" (
     "created_by" "uuid",
     CONSTRAINT "chk_key_type" CHECK ((("key_type")::"text" = ANY ((ARRAY['openrouter'::character varying, 'openai'::character varying, 'anthropic'::character varying, 'razorpay'::character varying, 'sms_gateway'::character varying, 'whatsapp'::character varying, 'internal_agent'::character varying, 'hmac_signing'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."service_api_keys" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."service_api_keys" IS 'Encrypted API keys for external services and internal signing';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."service_api_keys_id_seq"
     AS integer
     START WITH 1
@@ -6203,15 +4408,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."service_api_keys_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."service_api_keys_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."service_api_keys_id_seq" OWNED BY "public"."service_api_keys"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."skill_categories" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6220,11 +4418,7 @@ CREATE TABLE IF NOT EXISTS "public"."skill_categories" (
     "applicable_grades" integer[],
     "is_active" boolean DEFAULT true
 );
-
-
 ALTER TABLE "public"."skill_categories" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."skill_categories_id_seq"
     AS integer
     START WITH 1
@@ -6232,15 +4426,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."skill_categories_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."skill_categories_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."skill_categories_id_seq" OWNED BY "public"."skill_categories"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."skills" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6250,11 +4437,7 @@ CREATE TABLE IF NOT EXISTS "public"."skills" (
     "assessment_criteria" "text",
     "is_active" boolean DEFAULT true
 );
-
-
 ALTER TABLE "public"."skills" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."skills_id_seq"
     AS integer
     START WITH 1
@@ -6262,15 +4445,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."skills_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."skills_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."skills_id_seq" OWNED BY "public"."skills"."id";
-
-
-
 CREATE OR REPLACE VIEW "public"."slow_queries" WITH ("security_invoker"='true') AS
  SELECT "query",
     "calls",
@@ -6282,15 +4458,8 @@ CREATE OR REPLACE VIEW "public"."slow_queries" WITH ("security_invoker"='true') 
   WHERE ("mean_exec_time" > (100)::double precision)
   ORDER BY "mean_exec_time" DESC
  LIMIT 50;
-
-
 ALTER VIEW "public"."slow_queries" OWNER TO "postgres";
-
-
 COMMENT ON VIEW "public"."slow_queries" IS 'Monitors slow queries for performance optimization';
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_attendance" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -6309,26 +4478,15 @@ CREATE TABLE IF NOT EXISTS "public"."staff_attendance" (
     CONSTRAINT "staff_attendance_attendance_mode_check" CHECK ((("attendance_mode")::"text" = ANY ((ARRAY['manual'::character varying, 'biometric'::character varying, 'app'::character varying, 'web'::character varying])::"text"[]))),
     CONSTRAINT "staff_attendance_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['present'::character varying, 'absent'::character varying, 'half_day'::character varying, 'on_leave'::character varying, 'holiday'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."staff_attendance" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_attendance_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_attendance_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_attendance_id_seq" OWNED BY "public"."staff_attendance"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_feedback" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6342,11 +4500,7 @@ CREATE TABLE IF NOT EXISTS "public"."staff_feedback" (
     "submitted_at" timestamp with time zone,
     CONSTRAINT "staff_feedback_feedback_type_check" CHECK ((("feedback_type")::"text" = ANY ((ARRAY['self'::character varying, 'peer'::character varying, 'supervisor'::character varying, 'subordinate'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."staff_feedback" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_feedback_cycles" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6356,11 +4510,7 @@ CREATE TABLE IF NOT EXISTS "public"."staff_feedback_cycles" (
     "is_active" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."staff_feedback_cycles" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_feedback_cycles_id_seq"
     AS integer
     START WITH 1
@@ -6368,15 +4518,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."staff_feedback_cycles_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_feedback_cycles_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_feedback_cycles_id_seq" OWNED BY "public"."staff_feedback_cycles"."id";
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_feedback_id_seq"
     AS integer
     START WITH 1
@@ -6384,15 +4527,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."staff_feedback_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_feedback_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_feedback_id_seq" OWNED BY "public"."staff_feedback"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_inventory_assignments" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6404,11 +4540,7 @@ CREATE TABLE IF NOT EXISTS "public"."staff_inventory_assignments" (
     "status" character varying(20) DEFAULT 'assigned'::character varying,
     CONSTRAINT "staff_inventory_assignments_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['assigned'::character varying, 'returned'::character varying, 'lost'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."staff_inventory_assignments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_inventory_assignments_id_seq"
     AS integer
     START WITH 1
@@ -6416,15 +4548,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."staff_inventory_assignments_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_inventory_assignments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_inventory_assignments_id_seq" OWNED BY "public"."staff_inventory_assignments"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_late_arrivals" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6436,11 +4561,7 @@ CREATE TABLE IF NOT EXISTS "public"."staff_late_arrivals" (
     "is_excused" boolean DEFAULT false,
     "recorded_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."staff_late_arrivals" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_late_arrivals_id_seq"
     AS integer
     START WITH 1
@@ -6448,15 +4569,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."staff_late_arrivals_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_late_arrivals_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_late_arrivals_id_seq" OWNED BY "public"."staff_late_arrivals"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_leaves" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6471,11 +4585,7 @@ CREATE TABLE IF NOT EXISTS "public"."staff_leaves" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "staff_leaves_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."staff_leaves" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_leaves_id_seq"
     AS integer
     START WITH 1
@@ -6483,15 +4593,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."staff_leaves_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_leaves_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_leaves_id_seq" OWNED BY "public"."staff_leaves"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_professional_development" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6509,11 +4612,7 @@ CREATE TABLE IF NOT EXISTS "public"."staff_professional_development" (
     CONSTRAINT "staff_professional_development_activity_type_check" CHECK ((("activity_type")::"text" = ANY ((ARRAY['workshop'::character varying, 'seminar'::character varying, 'certification'::character varying, 'course'::character varying])::"text"[]))),
     CONSTRAINT "staff_professional_development_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['planned'::character varying, 'ongoing'::character varying, 'completed'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."staff_professional_development" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_professional_development_id_seq"
     AS integer
     START WITH 1
@@ -6521,15 +4620,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."staff_professional_development_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_professional_development_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_professional_development_id_seq" OWNED BY "public"."staff_professional_development"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_shift_assignments" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6537,11 +4629,7 @@ CREATE TABLE IF NOT EXISTS "public"."staff_shift_assignments" (
     "shift_id" integer NOT NULL,
     "effective_from" "date" DEFAULT CURRENT_DATE
 );
-
-
 ALTER TABLE "public"."staff_shift_assignments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_shift_assignments_id_seq"
     AS integer
     START WITH 1
@@ -6549,15 +4637,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."staff_shift_assignments_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_shift_assignments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_shift_assignments_id_seq" OWNED BY "public"."staff_shift_assignments"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_shifts" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6569,11 +4650,7 @@ CREATE TABLE IF NOT EXISTS "public"."staff_shifts" (
     "is_default" boolean DEFAULT false,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."staff_shifts" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_shifts_id_seq"
     AS integer
     START WITH 1
@@ -6581,15 +4658,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."staff_shifts_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_shifts_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_shifts_id_seq" OWNED BY "public"."staff_shifts"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_tasks" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -6606,26 +4676,15 @@ CREATE TABLE IF NOT EXISTS "public"."staff_tasks" (
     CONSTRAINT "staff_tasks_priority_check" CHECK ((("priority")::"text" = ANY ((ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying])::"text"[]))),
     CONSTRAINT "staff_tasks_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['assigned'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."staff_tasks" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_tasks_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_tasks_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_tasks_id_seq" OWNED BY "public"."staff_tasks"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_wall_comments" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -6634,37 +4693,22 @@ CREATE TABLE IF NOT EXISTS "public"."staff_wall_comments" (
     "commented_by" "uuid",
     "commented_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."staff_wall_comments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_wall_comments_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_wall_comments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_wall_comments_id_seq" OWNED BY "public"."staff_wall_comments"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_wall_likes" (
     "school_id" integer NOT NULL,
     "post_id" bigint NOT NULL,
     "user_id" "uuid" NOT NULL,
     "liked_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."staff_wall_likes" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."staff_wall_posts" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -6680,26 +4724,15 @@ CREATE TABLE IF NOT EXISTS "public"."staff_wall_posts" (
     CONSTRAINT "staff_wall_posts_post_type_check" CHECK ((("post_type")::"text" = ANY ((ARRAY['announcement'::character varying, 'update'::character varying, 'achievement'::character varying, 'question'::character varying])::"text"[]))),
     CONSTRAINT "staff_wall_posts_visibility_check" CHECK ((("visibility")::"text" = ANY ((ARRAY['all'::character varying, 'teachers'::character varying, 'admins'::character varying, 'department'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."staff_wall_posts" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."staff_wall_posts_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."staff_wall_posts_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."staff_wall_posts_id_seq" OWNED BY "public"."staff_wall_posts"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."store_order_items" (
     "id" bigint NOT NULL,
     "order_id" bigint NOT NULL,
@@ -6709,26 +4742,15 @@ CREATE TABLE IF NOT EXISTS "public"."store_order_items" (
     "unit_price" numeric(10,2),
     "total_price" numeric(10,2) GENERATED ALWAYS AS ((("quantity")::numeric * "unit_price")) STORED
 );
-
-
 ALTER TABLE "public"."store_order_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."store_order_items_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."store_order_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."store_order_items_id_seq" OWNED BY "public"."store_order_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."store_orders" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -6743,26 +4765,15 @@ CREATE TABLE IF NOT EXISTS "public"."store_orders" (
     CONSTRAINT "store_orders_delivery_status_check" CHECK ((("delivery_status")::"text" = ANY ((ARRAY['processing'::character varying, 'ready_for_pickup'::character varying, 'delivered'::character varying, 'cancelled'::character varying])::"text"[]))),
     CONSTRAINT "store_orders_payment_status_check" CHECK ((("payment_status")::"text" = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'failed'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."store_orders" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."store_orders_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."store_orders_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."store_orders_id_seq" OWNED BY "public"."store_orders"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."store_size_groups" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6772,11 +4783,7 @@ CREATE TABLE IF NOT EXISTS "public"."store_size_groups" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "store_size_groups_size_type_check" CHECK ((("size_type")::"text" = ANY ((ARRAY['shirt'::character varying, 'trouser'::character varying, 'shoe'::character varying, 'skirt'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."store_size_groups" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."store_size_groups_id_seq"
     AS integer
     START WITH 1
@@ -6784,26 +4791,15 @@ CREATE SEQUENCE IF NOT EXISTS "public"."store_size_groups_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."store_size_groups_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."store_size_groups_id_seq" OWNED BY "public"."store_size_groups"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."stream_subjects" (
     "stream_id" integer NOT NULL,
     "subject_id" integer NOT NULL,
     "is_compulsory" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."stream_subjects" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."streams" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6814,15 +4810,8 @@ CREATE TABLE IF NOT EXISTS "public"."streams" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."streams" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."streams" IS 'Academic streams (e.g., Science, Commerce) for higher grades';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."streams_id_seq"
     AS integer
     START WITH 1
@@ -6830,30 +4819,16 @@ CREATE SEQUENCE IF NOT EXISTS "public"."streams_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."streams_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."streams_id_seq" OWNED BY "public"."streams"."id";
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_achievements_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_achievements_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_achievements_id_seq" OWNED BY "public"."student_achievements"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_additional_fees" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6865,11 +4840,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_additional_fees" (
     "assigned_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."student_additional_fees" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_additional_fees_id_seq"
     AS integer
     START WITH 1
@@ -6877,15 +4848,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."student_additional_fees_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_additional_fees_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_additional_fees_id_seq" OWNED BY "public"."student_additional_fees"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -6903,38 +4867,18 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance" (
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 )
 PARTITION BY RANGE ("date");
-
-
 ALTER TABLE "public"."student_attendance" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."student_attendance" IS 'Daily attendance records partitioned by month';
-
-
-
 COMMENT ON COLUMN "public"."student_attendance"."late_minutes" IS 'How many minutes the student was late';
-
-
-
 COMMENT ON COLUMN "public"."student_attendance"."absence_type" IS 'Reason for absence (Medical, Personal, etc.)';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_attendance_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_attendance_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_attendance_id_seq" OWNED BY "public"."student_attendance"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_01" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -6951,11 +4895,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_01" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_01" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_02" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -6972,11 +4912,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_02" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_02" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_03" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -6993,11 +4929,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_03" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_03" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_04" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7014,11 +4946,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_04" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_04" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_05" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7035,11 +4963,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_05" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_05" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_06" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7056,11 +4980,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_06" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_06" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_07" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7077,11 +4997,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_07" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_07" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_08" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7098,11 +5014,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_08" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_08" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_09" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7119,11 +5031,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_09" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_09" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_10" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7140,11 +5048,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_10" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_10" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_11" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7161,11 +5065,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_11" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_11" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_12" (
     "id" bigint DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7182,11 +5082,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_attendance_2026_12" (
     "is_half_day" boolean DEFAULT false,
     CONSTRAINT "student_attendance_late_minutes_check" CHECK (("late_minutes" >= 0))
 );
-
-
 ALTER TABLE "public"."student_attendance_2026_12" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_contacts" (
     "id" integer NOT NULL,
     "student_id" integer NOT NULL,
@@ -7207,15 +5103,8 @@ CREATE TABLE IF NOT EXISTS "public"."student_contacts" (
     CONSTRAINT "chk_contact_phone" CHECK ("public"."is_valid_phone"(("phone")::"text")),
     CONSTRAINT "chk_relationship" CHECK ((("relationship_type")::"text" = ANY ((ARRAY['Father'::character varying, 'Mother'::character varying, 'Guardian'::character varying, 'Grandfather'::character varying, 'Grandmother'::character varying, 'Uncle'::character varying, 'Aunt'::character varying, 'Sibling'::character varying, 'Other'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."student_contacts" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."student_contacts" IS 'Parent/Guardian contact information for students';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_contacts_id_seq"
     AS integer
     START WITH 1
@@ -7223,15 +5112,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."student_contacts_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_contacts_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_contacts_id_seq" OWNED BY "public"."student_contacts"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_diary_entries" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -7248,26 +5130,15 @@ CREATE TABLE IF NOT EXISTS "public"."student_diary_entries" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "student_diary_entries_type_check" CHECK ((("type")::"text" = ANY ((ARRAY['remark'::character varying, 'complaint'::character varying, 'appreciation'::character varying, 'homework_status'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."student_diary_entries" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_diary_entries_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_diary_entries_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_diary_entries_id_seq" OWNED BY "public"."student_diary_entries"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_documents" (
     "id" bigint NOT NULL,
     "student_id" integer NOT NULL,
@@ -7287,30 +5158,16 @@ CREATE TABLE IF NOT EXISTS "public"."student_documents" (
     "notes" "text",
     CONSTRAINT "chk_document_type" CHECK ((("document_type")::"text" = ANY ((ARRAY['aadhaar'::character varying, 'birth_certificate'::character varying, 'transfer_certificate'::character varying, 'marksheet'::character varying, 'photo'::character varying, 'medical_certificate'::character varying, 'income_certificate'::character varying, 'caste_certificate'::character varying, 'residence_proof'::character varying, 'other'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."student_documents" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."student_documents" IS 'Stores references to student documents (IDs, certificates, etc.)';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_documents_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_documents_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_documents_id_seq" OWNED BY "public"."student_documents"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_fee_discounts" (
     "id" integer NOT NULL,
     "student_id" integer NOT NULL,
@@ -7320,11 +5177,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_fee_discounts" (
     "approved_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."student_fee_discounts" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_fee_discounts_id_seq"
     AS integer
     START WITH 1
@@ -7332,15 +5185,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."student_fee_discounts_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_fee_discounts_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_fee_discounts_id_seq" OWNED BY "public"."student_fee_discounts"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_measurements" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -7351,11 +5197,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_measurements" (
     "measured_date" "date" DEFAULT CURRENT_DATE,
     "updated_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."student_measurements" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_measurements_id_seq"
     AS integer
     START WITH 1
@@ -7363,15 +5205,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."student_measurements_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_measurements_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_measurements_id_seq" OWNED BY "public"."student_measurements"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_objective_answers" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -7384,26 +5219,15 @@ CREATE TABLE IF NOT EXISTS "public"."student_objective_answers" (
     "answered_at" timestamp with time zone DEFAULT "now"() NOT NULL
 )
 PARTITION BY RANGE ("answered_at");
-
-
 ALTER TABLE "public"."student_objective_answers" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_objective_answers_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_objective_answers_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_objective_answers_id_seq" OWNED BY "public"."student_objective_answers"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_objective_answers_2026_02" (
     "id" bigint DEFAULT "nextval"('"public"."student_objective_answers_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7415,11 +5239,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_objective_answers_2026_02" (
     "marks_obtained" numeric(4,2),
     "answered_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."student_objective_answers_2026_02" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_objective_answers_2026_03" (
     "id" bigint DEFAULT "nextval"('"public"."student_objective_answers_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -7431,11 +5251,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_objective_answers_2026_03" (
     "marks_obtained" numeric(4,2),
     "answered_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."student_objective_answers_2026_03" OWNER TO "postgres";
-
-
 CREATE OR REPLACE VIEW "public"."student_progress_secure" AS
  SELECT "school_id",
     "student_id",
@@ -7455,11 +5271,7 @@ CREATE OR REPLACE VIEW "public"."student_progress_secure" AS
           WHERE ("students"."user_id" = "auth"."uid"()))) OR ("student_id" IN ( SELECT "student_contacts"."student_id"
            FROM "public"."student_contacts"
           WHERE ("student_contacts"."profile_user_id" = "auth"."uid"()))));
-
-
 ALTER VIEW "public"."student_progress_secure" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_report_cards" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -7489,11 +5301,7 @@ CREATE TABLE IF NOT EXISTS "public"."student_report_cards" (
     "generated_by" "uuid",
     CONSTRAINT "student_report_cards_percentage_check" CHECK (("percentage" <= 100.00))
 );
-
-
 ALTER TABLE "public"."student_report_cards" OWNER TO "postgres";
-
-
 ALTER TABLE "public"."student_report_cards" ALTER COLUMN "id" ADD GENERATED BY DEFAULT AS IDENTITY (
     SEQUENCE NAME "public"."student_report_cards_id_seq"
     START WITH 1
@@ -7502,9 +5310,6 @@ ALTER TABLE "public"."student_report_cards" ALTER COLUMN "id" ADD GENERATED BY D
     NO MAXVALUE
     CACHE 1
 );
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_skill_assessments" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -7519,26 +5324,15 @@ CREATE TABLE IF NOT EXISTS "public"."student_skill_assessments" (
     "assessed_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "student_skill_assessments_proficiency_level_check" CHECK ((("proficiency_level")::"text" = ANY ((ARRAY['excellent'::character varying, 'good'::character varying, 'satisfactory'::character varying, 'needs_improvement'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."student_skill_assessments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_skill_assessments_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_skill_assessments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_skill_assessments_id_seq" OWNED BY "public"."student_skill_assessments"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."student_transport_assignments" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -7556,26 +5350,15 @@ CREATE TABLE IF NOT EXISTS "public"."student_transport_assignments" (
     "assigned_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "student_transport_assignments_transport_mode_check" CHECK ((("transport_mode")::"text" = ANY ((ARRAY['school_bus'::character varying, 'parent_pickup'::character varying, 'private_transport'::character varying, 'walking'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."student_transport_assignments" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."student_transport_assignments_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."student_transport_assignments_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."student_transport_assignments_id_seq" OWNED BY "public"."student_transport_assignments"."id";
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."students_student_id_seq"
     AS integer
     START WITH 1
@@ -7583,15 +5366,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."students_student_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."students_student_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."students_student_id_seq" OWNED BY "public"."students"."student_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."subjects" (
     "subject_id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -7606,15 +5382,8 @@ CREATE TABLE IF NOT EXISTS "public"."subjects" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."subjects" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."subjects" IS 'Master list of subjects taught in the school';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."subjects_subject_id_seq"
     AS integer
     START WITH 1
@@ -7622,15 +5391,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."subjects_subject_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."subjects_subject_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."subjects_subject_id_seq" OWNED BY "public"."subjects"."subject_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."syllabus_coverage" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -7647,11 +5409,7 @@ CREATE TABLE IF NOT EXISTS "public"."syllabus_coverage" (
     "updated_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "syllabus_coverage_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['not_started'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'skipped'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."syllabus_coverage" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."syllabus_coverage_id_seq"
     AS integer
     START WITH 1
@@ -7659,15 +5417,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."syllabus_coverage_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."syllabus_coverage_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."syllabus_coverage_id_seq" OWNED BY "public"."syllabus_coverage"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."tc_requests" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -7682,11 +5433,7 @@ CREATE TABLE IF NOT EXISTS "public"."tc_requests" (
     CONSTRAINT "tc_requests_reason_for_leaving_check" CHECK ((("reason_for_leaving")::"text" = ANY ((ARRAY['relocation'::character varying, 'completed_schooling'::character varying, 'health'::character varying, 'other'::character varying])::"text"[]))),
     CONSTRAINT "tc_requests_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'issued'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."tc_requests" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."tc_requests_id_seq"
     AS integer
     START WITH 1
@@ -7694,15 +5441,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."tc_requests_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."tc_requests_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."tc_requests_id_seq" OWNED BY "public"."tc_requests"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."teacher_subjects" (
     "id" integer NOT NULL,
     "teacher_id" integer NOT NULL,
@@ -7714,15 +5454,8 @@ CREATE TABLE IF NOT EXISTS "public"."teacher_subjects" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."teacher_subjects" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."teacher_subjects" IS 'Maps teachers to subjects they can teach with proficiency levels';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."teacher_subjects_id_seq"
     AS integer
     START WITH 1
@@ -7730,15 +5463,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."teacher_subjects_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."teacher_subjects_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."teacher_subjects_id_seq" OWNED BY "public"."teacher_subjects"."id";
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."teachers_teacher_id_seq"
     AS integer
     START WITH 1
@@ -7746,15 +5472,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."teachers_teacher_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."teachers_teacher_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."teachers_teacher_id_seq" OWNED BY "public"."teachers"."teacher_id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."teaching_plan_templates" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -7765,11 +5484,7 @@ CREATE TABLE IF NOT EXISTS "public"."teaching_plan_templates" (
     "is_active" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."teaching_plan_templates" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."teaching_plan_templates_id_seq"
     AS integer
     START WITH 1
@@ -7777,15 +5492,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."teaching_plan_templates_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."teaching_plan_templates_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."teaching_plan_templates_id_seq" OWNED BY "public"."teaching_plan_templates"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."teaching_plans" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -7812,11 +5520,7 @@ CREATE TABLE IF NOT EXISTS "public"."teaching_plans" (
     CONSTRAINT "teaching_plans_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['planned'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'postponed'::character varying])::"text"[]))),
     CONSTRAINT "teaching_plans_supervisor_review_status_check" CHECK ((("supervisor_review_status")::"text" = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'changes_requested'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."teaching_plans" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."teaching_plans_id_seq"
     AS integer
     START WITH 1
@@ -7824,15 +5528,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."teaching_plans_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."teaching_plans_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."teaching_plans_id_seq" OWNED BY "public"."teaching_plans"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."timetable" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -7846,15 +5543,8 @@ CREATE TABLE IF NOT EXISTS "public"."timetable" (
     "updated_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "timetable_day_of_week_check" CHECK ((("day_of_week" >= 1) AND ("day_of_week" <= 7)))
 );
-
-
 ALTER TABLE "public"."timetable" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."timetable" IS 'Master schedule mapping classes to subjects and teachers';
-
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."timetable_id_seq"
     AS integer
     START WITH 1
@@ -7862,15 +5552,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."timetable_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."timetable_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."timetable_id_seq" OWNED BY "public"."timetable"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_daily_reports" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -7890,26 +5573,15 @@ CREATE TABLE IF NOT EXISTS "public"."transport_daily_reports" (
     "submitted_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "transport_daily_reports_trip_type_check" CHECK ((("trip_type")::"text" = ANY ((ARRAY['morning_pickup'::character varying, 'afternoon_drop'::character varying, 'special'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."transport_daily_reports" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."transport_daily_reports_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."transport_daily_reports_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."transport_daily_reports_id_seq" OWNED BY "public"."transport_daily_reports"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_route_changes" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -7924,11 +5596,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_route_changes" (
     "changed_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."transport_route_changes" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."transport_route_changes_id_seq"
     AS integer
     START WITH 1
@@ -7936,15 +5604,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."transport_route_changes_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."transport_route_changes_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."transport_route_changes_id_seq" OWNED BY "public"."transport_route_changes"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_routes" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -7956,11 +5617,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_routes" (
     "is_active" boolean DEFAULT true,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."transport_routes" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."transport_routes_id_seq"
     AS integer
     START WITH 1
@@ -7968,15 +5625,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."transport_routes_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."transport_routes_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."transport_routes_id_seq" OWNED BY "public"."transport_routes"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_stops" (
     "id" integer NOT NULL,
     "route_id" integer NOT NULL,
@@ -7989,11 +5639,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_stops" (
     "fee_category" character varying(50),
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."transport_stops" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."transport_stops_id_seq"
     AS integer
     START WITH 1
@@ -8001,15 +5647,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."transport_stops_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."transport_stops_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."transport_stops_id_seq" OWNED BY "public"."transport_stops"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_vehicle_tracking" (
     "id" bigint NOT NULL,
     "school_id" integer NOT NULL,
@@ -8025,26 +5664,15 @@ CREATE TABLE IF NOT EXISTS "public"."transport_vehicle_tracking" (
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 )
 PARTITION BY RANGE ("recorded_at");
-
-
 ALTER TABLE "public"."transport_vehicle_tracking" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."transport_vehicle_tracking_id_seq"
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."transport_vehicle_tracking_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."transport_vehicle_tracking_id_seq" OWNED BY "public"."transport_vehicle_tracking"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_01" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8059,11 +5687,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_01" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_01" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_02" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8078,11 +5702,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_02" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_02" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_03" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8097,11 +5717,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_03" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_03" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_04" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8116,11 +5732,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_04" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_04" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_05" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8135,11 +5747,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_05" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_05" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_06" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8154,11 +5762,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_06" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_06" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_07" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8173,11 +5777,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_07" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_07" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_08" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8192,11 +5792,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_08" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_08" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_09" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8211,11 +5807,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_09" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_09" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_10" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8230,11 +5822,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_10" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_10" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_11" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8249,11 +5837,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_11" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_11" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_12" (
     "id" bigint DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass") NOT NULL,
     "school_id" integer NOT NULL,
@@ -8268,11 +5852,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_tracking_2026_12" (
     "gps_device_id" character varying(50),
     "recorded_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
-
-
 ALTER TABLE "public"."transport_tracking_2026_12" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_vehicle_documents" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -8289,11 +5869,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_vehicle_documents" (
     "uploaded_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "transport_vehicle_documents_document_type_check" CHECK ((("document_type")::"text" = ANY ((ARRAY['insurance'::character varying, 'permit'::character varying, 'fitness'::character varying, 'pollution'::character varying, 'tax'::character varying, 'other'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."transport_vehicle_documents" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."transport_vehicle_documents_id_seq"
     AS integer
     START WITH 1
@@ -8301,15 +5877,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."transport_vehicle_documents_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."transport_vehicle_documents_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."transport_vehicle_documents_id_seq" OWNED BY "public"."transport_vehicle_documents"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_vehicle_maintenance" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -8330,11 +5899,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_vehicle_maintenance" (
     CONSTRAINT "transport_vehicle_maintenance_maintenance_type_check" CHECK ((("maintenance_type")::"text" = ANY ((ARRAY['routine'::character varying, 'repair'::character varying, 'inspection'::character varying, 'emergency'::character varying])::"text"[]))),
     CONSTRAINT "transport_vehicle_maintenance_status_check" CHECK ((("status")::"text" = ANY ((ARRAY['scheduled'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying])::"text"[])))
 );
-
-
 ALTER TABLE "public"."transport_vehicle_maintenance" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."transport_vehicle_maintenance_id_seq"
     AS integer
     START WITH 1
@@ -8342,15 +5907,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."transport_vehicle_maintenance_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."transport_vehicle_maintenance_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."transport_vehicle_maintenance_id_seq" OWNED BY "public"."transport_vehicle_maintenance"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."transport_vehicles" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -8365,11 +5923,7 @@ CREATE TABLE IF NOT EXISTS "public"."transport_vehicles" (
     "updated_at" timestamp with time zone DEFAULT "now"(),
     CONSTRAINT "transport_vehicles_capacity_check" CHECK (("capacity" > 0))
 );
-
-
 ALTER TABLE "public"."transport_vehicles" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."transport_vehicles_id_seq"
     AS integer
     START WITH 1
@@ -8377,15 +5931,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."transport_vehicles_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."transport_vehicles_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."transport_vehicles_id_seq" OWNED BY "public"."transport_vehicles"."id";
-
-
-
 CREATE OR REPLACE VIEW "public"."upcoming_birthdays_secure" WITH ("security_invoker"='true') AS
  SELECT "school_id",
     "user_id",
@@ -8406,11 +5953,7 @@ CREATE OR REPLACE VIEW "public"."upcoming_birthdays_secure" WITH ("security_invo
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = "auth"."uid"())));
-
-
 ALTER VIEW "public"."upcoming_birthdays_secure" OWNER TO "postgres";
-
-
 CREATE OR REPLACE VIEW "public"."user_complete_info" AS
  SELECT "p"."user_id",
     "p"."school_id",
@@ -8431,29 +5974,15 @@ CREATE OR REPLACE VIEW "public"."user_complete_info" AS
      LEFT JOIN "public"."user_roles" "ur" ON (("ur"."user_id" = "p"."user_id")))
      LEFT JOIN "public"."roles_definition" "rd" ON (("rd"."role_id" = "ur"."role_id")))
   GROUP BY "p"."user_id", "p"."school_id", "s"."name", "p"."first_name", "p"."last_name", "p"."phone_number", "p"."email_verified_at", "p"."is_active", "au"."email", "p"."last_login_at", "p"."created_at";
-
-
 ALTER VIEW "public"."user_complete_info" OWNER TO "postgres";
-
-
 COMMENT ON VIEW "public"."user_complete_info" IS 'Complete user information with roles aggregated';
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."user_preferences" (
     "user_id" "uuid" NOT NULL,
     "preferences" "jsonb" DEFAULT '{"theme": "light", "language": "en", "timezone": "Asia/Kolkata", "notifications": {"sms": true, "push": true, "email": true}}'::"jsonb",
     "updated_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."user_preferences" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."user_preferences" IS 'User-specific preferences and settings';
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."vendor_quotation_items" (
     "id" integer NOT NULL,
     "quotation_id" integer NOT NULL,
@@ -8463,11 +5992,7 @@ CREATE TABLE IF NOT EXISTS "public"."vendor_quotation_items" (
     "total_price" numeric(12,2) GENERATED ALWAYS AS ((("quoted_quantity")::numeric * "unit_price")) STORED,
     "delivery_time_days" integer
 );
-
-
 ALTER TABLE "public"."vendor_quotation_items" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."vendor_quotation_items_id_seq"
     AS integer
     START WITH 1
@@ -8475,15 +6000,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."vendor_quotation_items_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."vendor_quotation_items_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."vendor_quotation_items_id_seq" OWNED BY "public"."vendor_quotation_items"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."vendor_quotations" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -8497,11 +6015,7 @@ CREATE TABLE IF NOT EXISTS "public"."vendor_quotations" (
     "quotation_file_path" character varying(255),
     "submitted_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."vendor_quotations" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."vendor_quotations_id_seq"
     AS integer
     START WITH 1
@@ -8509,15 +6023,8 @@ CREATE SEQUENCE IF NOT EXISTS "public"."vendor_quotations_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."vendor_quotations_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."vendor_quotations_id_seq" OWNED BY "public"."vendor_quotations"."id";
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."voice_announcement_deliveries" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "announcement_id" "uuid" NOT NULL,
@@ -8530,15 +6037,8 @@ CREATE TABLE IF NOT EXISTS "public"."voice_announcement_deliveries" (
     "status" character varying(50) DEFAULT 'pending'::character varying,
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."voice_announcement_deliveries" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."voice_announcement_deliveries" IS 'Tracks delivery and playback status for each teacher';
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."voice_announcements" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "school_id" "uuid" NOT NULL,
@@ -8553,15 +6053,8 @@ CREATE TABLE IF NOT EXISTS "public"."voice_announcements" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."voice_announcements" OWNER TO "postgres";
-
-
 COMMENT ON TABLE "public"."voice_announcements" IS 'Stores voice announcement recordings sent to teachers';
-
-
-
 CREATE TABLE IF NOT EXISTS "public"."voice_sms_campaigns" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -8575,11 +6068,7 @@ CREATE TABLE IF NOT EXISTS "public"."voice_sms_campaigns" (
     "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"()
 );
-
-
 ALTER TABLE "public"."voice_sms_campaigns" OWNER TO "postgres";
-
-
 CREATE SEQUENCE IF NOT EXISTS "public"."voice_sms_campaigns_id_seq"
     AS integer
     START WITH 1
@@ -8587,8635 +6076,2708 @@ CREATE SEQUENCE IF NOT EXISTS "public"."voice_sms_campaigns_id_seq"
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
 ALTER SEQUENCE "public"."voice_sms_campaigns_id_seq" OWNER TO "postgres";
-
-
 ALTER SEQUENCE "public"."voice_sms_campaigns_id_seq" OWNED BY "public"."voice_sms_campaigns"."id";
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_01" FOR VALUES FROM ('2026-01-01 00:00:00+00') TO ('2026-02-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_02" FOR VALUES FROM ('2026-02-01 00:00:00+00') TO ('2026-03-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_03" FOR VALUES FROM ('2026-03-01 00:00:00+00') TO ('2026-04-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_04" FOR VALUES FROM ('2026-04-01 00:00:00+00') TO ('2026-05-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_05" FOR VALUES FROM ('2026-05-01 00:00:00+00') TO ('2026-06-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_06" FOR VALUES FROM ('2026-06-01 00:00:00+00') TO ('2026-07-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_07" FOR VALUES FROM ('2026-07-01 00:00:00+00') TO ('2026-08-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_08" FOR VALUES FROM ('2026-08-01 00:00:00+00') TO ('2026-09-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_09" FOR VALUES FROM ('2026-09-01 00:00:00+00') TO ('2026-10-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_10" FOR VALUES FROM ('2026-10-01 00:00:00+00') TO ('2026-11-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_11" FOR VALUES FROM ('2026-11-01 00:00:00+00') TO ('2026-12-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ATTACH PARTITION "public"."ai_usage_records_2026_12" FOR VALUES FROM ('2026-12-01 00:00:00+00') TO ('2027-01-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_01" FOR VALUES FROM ('2026-01-01 00:00:00+00') TO ('2026-02-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_02" FOR VALUES FROM ('2026-02-01 00:00:00+00') TO ('2026-03-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_03" FOR VALUES FROM ('2026-03-01 00:00:00+00') TO ('2026-04-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_04" FOR VALUES FROM ('2026-04-01 00:00:00+00') TO ('2026-05-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_05" FOR VALUES FROM ('2026-05-01 00:00:00+00') TO ('2026-06-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_06" FOR VALUES FROM ('2026-06-01 00:00:00+00') TO ('2026-07-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_07" FOR VALUES FROM ('2026-07-01 00:00:00+00') TO ('2026-08-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_08" FOR VALUES FROM ('2026-08-01 00:00:00+00') TO ('2026-09-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_09" FOR VALUES FROM ('2026-09-01 00:00:00+00') TO ('2026-10-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_10" FOR VALUES FROM ('2026-10-01 00:00:00+00') TO ('2026-11-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_11" FOR VALUES FROM ('2026-11-01 00:00:00+00') TO ('2026-12-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ATTACH PARTITION "public"."audit_logs_2026_12" FOR VALUES FROM ('2026-12-01 00:00:00+00') TO ('2027-01-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_01" FOR VALUES FROM ('2026-01-01') TO ('2026-02-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_02" FOR VALUES FROM ('2026-02-01') TO ('2026-03-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_03" FOR VALUES FROM ('2026-03-01') TO ('2026-04-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_04" FOR VALUES FROM ('2026-04-01') TO ('2026-05-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_05" FOR VALUES FROM ('2026-05-01') TO ('2026-06-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_06" FOR VALUES FROM ('2026-06-01') TO ('2026-07-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_07" FOR VALUES FROM ('2026-07-01') TO ('2026-08-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_08" FOR VALUES FROM ('2026-08-01') TO ('2026-09-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_09" FOR VALUES FROM ('2026-09-01') TO ('2026-10-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_10" FOR VALUES FROM ('2026-10-01') TO ('2026-11-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_11" FOR VALUES FROM ('2026-11-01') TO ('2026-12-01');
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ATTACH PARTITION "public"."student_attendance_2026_12" FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');
-
-
-
 ALTER TABLE ONLY "public"."student_objective_answers" ATTACH PARTITION "public"."student_objective_answers_2026_02" FOR VALUES FROM ('2026-02-01 00:00:00+00') TO ('2026-03-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."student_objective_answers" ATTACH PARTITION "public"."student_objective_answers_2026_03" FOR VALUES FROM ('2026-03-01 00:00:00+00') TO ('2026-04-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_01" FOR VALUES FROM ('2026-01-01 00:00:00+00') TO ('2026-02-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_02" FOR VALUES FROM ('2026-02-01 00:00:00+00') TO ('2026-03-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_03" FOR VALUES FROM ('2026-03-01 00:00:00+00') TO ('2026-04-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_04" FOR VALUES FROM ('2026-04-01 00:00:00+00') TO ('2026-05-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_05" FOR VALUES FROM ('2026-05-01 00:00:00+00') TO ('2026-06-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_06" FOR VALUES FROM ('2026-06-01 00:00:00+00') TO ('2026-07-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_07" FOR VALUES FROM ('2026-07-01 00:00:00+00') TO ('2026-08-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_08" FOR VALUES FROM ('2026-08-01 00:00:00+00') TO ('2026-09-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_09" FOR VALUES FROM ('2026-09-01 00:00:00+00') TO ('2026-10-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_10" FOR VALUES FROM ('2026-10-01 00:00:00+00') TO ('2026-11-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_11" FOR VALUES FROM ('2026-11-01 00:00:00+00') TO ('2026-12-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ATTACH PARTITION "public"."transport_tracking_2026_12" FOR VALUES FROM ('2026-12-01 00:00:00+00') TO ('2027-01-01 00:00:00+00');
-
-
-
 ALTER TABLE ONLY "public"."academic_years" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."academic_years_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."achievement_categories" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."achievement_categories_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."admin_school_access" ALTER COLUMN "access_id" SET DEFAULT "nextval"('"public"."admin_school_access_access_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."admission_leads" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."admission_leads_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."ai_usage_records_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."announcements" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."announcements_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."audit_logs_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessment_scores" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."baseline_assessment_scores_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."baseline_assessments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."biometric_devices" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."biometric_devices_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."biometric_logs" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."biometric_logs_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."campaign_recipients" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."campaign_recipients_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."certificate_issuance" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."certificate_issuance_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."certificate_templates" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."certificate_templates_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."class_diary_entries" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."class_diary_entries_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."class_fee_structure" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."class_fee_structure_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."class_history" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."class_history_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."class_periods" ALTER COLUMN "period_id" SET DEFAULT "nextval"('"public"."class_periods_period_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."class_subjects" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."class_subjects_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."classes" ALTER COLUMN "class_id" SET DEFAULT "nextval"('"public"."classes_class_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."club_activities" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."club_activities_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."club_activity_participation" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."club_activity_participation_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."club_activity_schedule" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."club_activity_schedule_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."club_memberships" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."club_memberships_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."club_position_holders" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."club_position_holders_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."club_positions" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."club_positions_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."clubs" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."clubs_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_areas" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."co_scholastic_areas_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_grades" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."co_scholastic_grades_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."communication_approvals" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."communication_approvals_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."communication_campaigns" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."communication_campaigns_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."curriculum_structure" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."curriculum_structure_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."discounts" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."discounts_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."employee_salary_structure" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."employee_salary_structure_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."employment_statuses" ALTER COLUMN "status_id" SET DEFAULT "nextval"('"public"."employment_statuses_status_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."enquiry_follow_ups" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."enquiry_follow_ups_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."feature_flags" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."feature_flags_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."fee_components" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."fee_components_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."fee_template_components" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."fee_template_components_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."fee_templates" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."fee_templates_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."fee_terms" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."fee_terms_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."gateway_webhook_events" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."gateway_webhook_events_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipt_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."goods_receipt_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipts" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."goods_receipts_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."grade_definitions" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."grade_definitions_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."grading_scales" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."grading_scales_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_categories" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_categories_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_damaged_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_damaged_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_issue_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_issue_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_issues" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_issues_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_stock_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_locations" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_stock_locations_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfer_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_stock_transfer_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfers" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_stock_transfers_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."inventory_vendors" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."inventory_vendors_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."invoice_applied_discounts" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."invoice_applied_discounts_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."invoice_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."invoice_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."invoices" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."invoices_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."issue_categories" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."issue_categories_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."issue_comments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."issue_comments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."issues" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."issues_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."job_applications" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."job_applications_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."job_postings" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."job_postings_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."library_book_categories" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."library_book_categories_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."library_book_copies" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."library_book_copies_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."library_book_reservations" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."library_book_reservations_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."library_books" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."library_books_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."library_digital_resources" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."library_digital_resources_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."library_fine_settings" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."library_fine_settings_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."library_publishers" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."library_publishers_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."library_transactions" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."library_transactions_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."library_vendors" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."library_vendors_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."lms_assessment_attempts" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."lms_assessment_attempts_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."lms_assessment_questions" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."lms_assessment_questions_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."lms_assignment_submissions" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."lms_assignment_submissions_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."lms_assignments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."lms_assignments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."lms_online_assessments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."lms_online_assessments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."login_attempts" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."login_attempts_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."modules" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."modules_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_questions" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."objective_exam_questions_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_results" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."objective_exam_results_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."objective_exams" ALTER COLUMN "exam_id" SET DEFAULT "nextval"('"public"."objective_exams_exam_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."payment_allocations" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."payment_allocations_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."payment_reconciliation" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."payment_reconciliation_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."payments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."payments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."payroll_components" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."payroll_components_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."payroll_entries" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."payroll_entries_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."payroll_runs" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."payroll_runs_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."pre_admission_exams" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."pre_admission_exams_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."pre_admission_registrations" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."pre_admission_registrations_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."purchase_order_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."purchase_order_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."purchase_orders" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."purchase_orders_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisition_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."purchase_requisition_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisitions" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."purchase_requisitions_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."purchase_rfqs" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."purchase_rfqs_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."question_bank" ALTER COLUMN "question_id" SET DEFAULT "nextval"('"public"."question_bank_question_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."refunds" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."refunds_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."report_card_templates" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."report_card_templates_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."roles_definition" ALTER COLUMN "role_id" SET DEFAULT "nextval"('"public"."roles_definition_role_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."school_ai_quotas" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_ai_quotas_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."school_events" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_events_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."school_feature_flags" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_feature_flags_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."school_modules" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_modules_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."school_settings" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_settings_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."schools" ALTER COLUMN "school_id" SET DEFAULT "nextval"('"public"."schools_school_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."service_api_keys" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."service_api_keys_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."skill_categories" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."skill_categories_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."skills" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."skills_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_attendance" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_attendance_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_feedback" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_feedback_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_feedback_cycles" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_feedback_cycles_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_inventory_assignments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_inventory_assignments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_late_arrivals" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_late_arrivals_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_leaves" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_leaves_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_professional_development" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_professional_development_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_shift_assignments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_shift_assignments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_shifts" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_shifts_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_tasks" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_tasks_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_comments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_wall_comments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_posts" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."staff_wall_posts_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."store_order_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."store_order_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."store_orders" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."store_orders_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."store_size_groups" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."store_size_groups_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."streams" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."streams_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_achievements" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_achievements_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_additional_fees" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_additional_fees_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_attendance_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_contacts" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_contacts_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_diary_entries" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_diary_entries_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_documents" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_documents_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_fee_discounts" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_fee_discounts_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_measurements" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_measurements_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_objective_answers" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_objective_answers_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_skill_assessments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_skill_assessments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."student_transport_assignments_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."students" ALTER COLUMN "student_id" SET DEFAULT "nextval"('"public"."students_student_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."subjects" ALTER COLUMN "subject_id" SET DEFAULT "nextval"('"public"."subjects_subject_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."syllabus_coverage" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."syllabus_coverage_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."tc_requests" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."tc_requests_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."teacher_subjects" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."teacher_subjects_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."teachers" ALTER COLUMN "teacher_id" SET DEFAULT "nextval"('"public"."teachers_teacher_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."teaching_plan_templates" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."teaching_plan_templates_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."teaching_plans" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."teaching_plans_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."timetable" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."timetable_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."transport_daily_reports" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."transport_daily_reports_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."transport_route_changes" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."transport_route_changes_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."transport_routes" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."transport_routes_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."transport_stops" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."transport_stops_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_documents" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."transport_vehicle_documents_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_maintenance" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."transport_vehicle_maintenance_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."transport_vehicle_tracking_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicles" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."transport_vehicles_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."vendor_quotation_items" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."vendor_quotation_items_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."vendor_quotations" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."vendor_quotations_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."voice_sms_campaigns" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."voice_sms_campaigns_id_seq"'::"regclass");
-
-
-
 ALTER TABLE ONLY "public"."academic_years"
     ADD CONSTRAINT "academic_years_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."achievement_categories"
     ADD CONSTRAINT "achievement_categories_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."admin_school_access"
     ADD CONSTRAINT "admin_school_access_pkey" PRIMARY KEY ("access_id");
-
-
-
 ALTER TABLE ONLY "public"."admission_leads"
     ADD CONSTRAINT "admission_leads_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records"
     ADD CONSTRAINT "ai_usage_records_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_01"
     ADD CONSTRAINT "ai_usage_records_2026_01_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_02"
     ADD CONSTRAINT "ai_usage_records_2026_02_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_03"
     ADD CONSTRAINT "ai_usage_records_2026_03_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_04"
     ADD CONSTRAINT "ai_usage_records_2026_04_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_05"
     ADD CONSTRAINT "ai_usage_records_2026_05_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_06"
     ADD CONSTRAINT "ai_usage_records_2026_06_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_07"
     ADD CONSTRAINT "ai_usage_records_2026_07_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_08"
     ADD CONSTRAINT "ai_usage_records_2026_08_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_09"
     ADD CONSTRAINT "ai_usage_records_2026_09_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_10"
     ADD CONSTRAINT "ai_usage_records_2026_10_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_11"
     ADD CONSTRAINT "ai_usage_records_2026_11_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."ai_usage_records_2026_12"
     ADD CONSTRAINT "ai_usage_records_2026_12_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."announcements"
     ADD CONSTRAINT "announcements_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs"
     ADD CONSTRAINT "audit_logs_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_01"
     ADD CONSTRAINT "audit_logs_2026_01_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_02"
     ADD CONSTRAINT "audit_logs_2026_02_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_03"
     ADD CONSTRAINT "audit_logs_2026_03_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_04"
     ADD CONSTRAINT "audit_logs_2026_04_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_05"
     ADD CONSTRAINT "audit_logs_2026_05_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_06"
     ADD CONSTRAINT "audit_logs_2026_06_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_07"
     ADD CONSTRAINT "audit_logs_2026_07_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_08"
     ADD CONSTRAINT "audit_logs_2026_08_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_09"
     ADD CONSTRAINT "audit_logs_2026_09_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_10"
     ADD CONSTRAINT "audit_logs_2026_10_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_11"
     ADD CONSTRAINT "audit_logs_2026_11_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."audit_logs_2026_12"
     ADD CONSTRAINT "audit_logs_2026_12_pkey" PRIMARY KEY ("id", "created_at");
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessment_scores"
     ADD CONSTRAINT "baseline_assessment_scores_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessments"
     ADD CONSTRAINT "baseline_assessments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."biometric_devices"
     ADD CONSTRAINT "biometric_devices_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."biometric_logs"
     ADD CONSTRAINT "biometric_logs_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."campaign_recipients"
     ADD CONSTRAINT "campaign_recipients_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."certificate_issuance"
     ADD CONSTRAINT "certificate_issuance_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."certificate_templates"
     ADD CONSTRAINT "certificate_templates_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."class_diary_entries"
     ADD CONSTRAINT "class_diary_entries_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."class_fee_structure"
     ADD CONSTRAINT "class_fee_structure_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."class_history"
     ADD CONSTRAINT "class_history_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."class_periods"
     ADD CONSTRAINT "class_periods_pkey" PRIMARY KEY ("period_id");
-
-
-
 ALTER TABLE ONLY "public"."class_subjects"
     ADD CONSTRAINT "class_subjects_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."classes"
     ADD CONSTRAINT "classes_pkey" PRIMARY KEY ("class_id");
-
-
-
 ALTER TABLE ONLY "public"."club_activities"
     ADD CONSTRAINT "club_activities_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."club_activity_participation"
     ADD CONSTRAINT "club_activity_participation_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."club_activity_schedule"
     ADD CONSTRAINT "club_activity_schedule_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."club_memberships"
     ADD CONSTRAINT "club_memberships_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."club_position_holders"
     ADD CONSTRAINT "club_position_holders_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."club_positions"
     ADD CONSTRAINT "club_positions_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."clubs"
     ADD CONSTRAINT "clubs_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_areas"
     ADD CONSTRAINT "co_scholastic_areas_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_grades"
     ADD CONSTRAINT "co_scholastic_grades_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."communication_approvals"
     ADD CONSTRAINT "communication_approvals_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."communication_campaigns"
     ADD CONSTRAINT "communication_campaigns_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."curriculum_structure"
     ADD CONSTRAINT "curriculum_structure_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."device_tokens"
     ADD CONSTRAINT "device_tokens_fcm_token_key" UNIQUE ("fcm_token");
-
-
-
 ALTER TABLE ONLY "public"."device_tokens"
     ADD CONSTRAINT "device_tokens_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."discounts"
     ADD CONSTRAINT "discounts_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."employee_salary_structure"
     ADD CONSTRAINT "employee_salary_structure_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."employment_statuses"
     ADD CONSTRAINT "employment_statuses_pkey" PRIMARY KEY ("status_id");
-
-
-
 ALTER TABLE ONLY "public"."enquiry_follow_ups"
     ADD CONSTRAINT "enquiry_follow_ups_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."exam_class_mapping"
     ADD CONSTRAINT "exam_class_mapping_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."exam_types"
     ADD CONSTRAINT "exam_types_pkey" PRIMARY KEY ("exam_type_id");
-
-
-
 ALTER TABLE ONLY "public"."exam_types"
     ADD CONSTRAINT "exam_types_school_name_unique" UNIQUE ("school_id", "type_name");
-
-
-
 ALTER TABLE ONLY "public"."exams"
     ADD CONSTRAINT "exams_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."feature_flags"
     ADD CONSTRAINT "feature_flags_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."fee_components"
     ADD CONSTRAINT "fee_components_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."fee_template_components"
     ADD CONSTRAINT "fee_template_components_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."fee_templates"
     ADD CONSTRAINT "fee_templates_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."fee_terms"
     ADD CONSTRAINT "fee_terms_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."gateway_webhook_events"
     ADD CONSTRAINT "gateway_webhook_events_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipt_items"
     ADD CONSTRAINT "goods_receipt_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipts"
     ADD CONSTRAINT "goods_receipts_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."grade_definitions"
     ADD CONSTRAINT "grade_definitions_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."grading_scales"
     ADD CONSTRAINT "grading_scales_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_categories"
     ADD CONSTRAINT "inventory_categories_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_damaged_items"
     ADD CONSTRAINT "inventory_damaged_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_issue_items"
     ADD CONSTRAINT "inventory_issue_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_issues"
     ADD CONSTRAINT "inventory_issues_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_items"
     ADD CONSTRAINT "inventory_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_locations"
     ADD CONSTRAINT "inventory_stock_locations_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock"
     ADD CONSTRAINT "inventory_stock_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfer_items"
     ADD CONSTRAINT "inventory_stock_transfer_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfers"
     ADD CONSTRAINT "inventory_stock_transfers_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_vendors"
     ADD CONSTRAINT "inventory_vendors_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."invoice_applied_discounts"
     ADD CONSTRAINT "invoice_applied_discounts_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."invoice_items"
     ADD CONSTRAINT "invoice_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."invoices"
     ADD CONSTRAINT "invoices_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."issue_categories"
     ADD CONSTRAINT "issue_categories_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."issue_comments"
     ADD CONSTRAINT "issue_comments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."issues"
     ADD CONSTRAINT "issues_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."job_applications"
     ADD CONSTRAINT "job_applications_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."job_postings"
     ADD CONSTRAINT "job_postings_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."library_book_categories"
     ADD CONSTRAINT "library_book_categories_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."library_book_copies"
     ADD CONSTRAINT "library_book_copies_barcode_key" UNIQUE ("barcode");
-
-
-
 ALTER TABLE ONLY "public"."library_book_copies"
     ADD CONSTRAINT "library_book_copies_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."library_book_reservations"
     ADD CONSTRAINT "library_book_reservations_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."library_books"
     ADD CONSTRAINT "library_books_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."library_digital_resources"
     ADD CONSTRAINT "library_digital_resources_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."library_fine_settings"
     ADD CONSTRAINT "library_fine_settings_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."library_publishers"
     ADD CONSTRAINT "library_publishers_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."library_transactions"
     ADD CONSTRAINT "library_transactions_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."library_vendors"
     ADD CONSTRAINT "library_vendors_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."lms_assessment_attempts"
     ADD CONSTRAINT "lms_assessment_attempts_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."lms_assessment_questions"
     ADD CONSTRAINT "lms_assessment_questions_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."lms_assignment_submissions"
     ADD CONSTRAINT "lms_assignment_submissions_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."lms_assignments"
     ADD CONSTRAINT "lms_assignments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."lms_online_assessments"
     ADD CONSTRAINT "lms_online_assessments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."login_attempts"
     ADD CONSTRAINT "login_attempts_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."marks"
     ADD CONSTRAINT "marks_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."modules"
     ADD CONSTRAINT "modules_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."modules"
     ADD CONSTRAINT "modules_slug_key" UNIQUE ("slug");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_questions"
     ADD CONSTRAINT "objective_exam_questions_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_results"
     ADD CONSTRAINT "objective_exam_results_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exams"
     ADD CONSTRAINT "objective_exams_exam_key_key" UNIQUE ("exam_key");
-
-
-
 ALTER TABLE ONLY "public"."objective_exams"
     ADD CONSTRAINT "objective_exams_pkey" PRIMARY KEY ("exam_id");
-
-
-
 ALTER TABLE ONLY "public"."payment_allocations"
     ADD CONSTRAINT "payment_allocations_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."payment_reconciliation"
     ADD CONSTRAINT "payment_reconciliation_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."payments"
     ADD CONSTRAINT "payments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."payroll_components"
     ADD CONSTRAINT "payroll_components_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."payroll_entries"
     ADD CONSTRAINT "payroll_entries_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."payroll_runs"
     ADD CONSTRAINT "payroll_runs_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."pre_admission_exams"
     ADD CONSTRAINT "pre_admission_exams_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."pre_admission_registrations"
     ADD CONSTRAINT "pre_admission_registrations_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."profiles"
     ADD CONSTRAINT "profiles_pkey" PRIMARY KEY ("user_id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_order_items"
     ADD CONSTRAINT "purchase_order_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_orders"
     ADD CONSTRAINT "purchase_orders_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisition_items"
     ADD CONSTRAINT "purchase_requisition_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisitions"
     ADD CONSTRAINT "purchase_requisitions_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_rfqs"
     ADD CONSTRAINT "purchase_rfqs_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."question_bank"
     ADD CONSTRAINT "question_bank_pkey" PRIMARY KEY ("question_id");
-
-
-
 ALTER TABLE ONLY "public"."refunds"
     ADD CONSTRAINT "refunds_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."report_card_templates"
     ADD CONSTRAINT "report_card_templates_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."roles_definition"
     ADD CONSTRAINT "roles_definition_pkey" PRIMARY KEY ("role_id");
-
-
-
 ALTER TABLE ONLY "public"."roles_definition"
     ADD CONSTRAINT "roles_definition_role_name_key" UNIQUE ("role_name");
-
-
-
 ALTER TABLE ONLY "public"."school_ai_quotas"
     ADD CONSTRAINT "school_ai_quotas_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."school_config_cache"
     ADD CONSTRAINT "school_config_cache_pkey" PRIMARY KEY ("school_id");
-
-
-
 ALTER TABLE ONLY "public"."school_events"
     ADD CONSTRAINT "school_events_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."school_feature_flags"
     ADD CONSTRAINT "school_feature_flags_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."school_modules"
     ADD CONSTRAINT "school_modules_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."school_settings"
     ADD CONSTRAINT "school_settings_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."schools"
     ADD CONSTRAINT "schools_pkey" PRIMARY KEY ("school_id");
-
-
-
 ALTER TABLE ONLY "public"."service_api_keys"
     ADD CONSTRAINT "service_api_keys_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."skill_categories"
     ADD CONSTRAINT "skill_categories_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."skills"
     ADD CONSTRAINT "skills_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_attendance"
     ADD CONSTRAINT "staff_attendance_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_feedback_cycles"
     ADD CONSTRAINT "staff_feedback_cycles_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_feedback"
     ADD CONSTRAINT "staff_feedback_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_inventory_assignments"
     ADD CONSTRAINT "staff_inventory_assignments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_late_arrivals"
     ADD CONSTRAINT "staff_late_arrivals_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_leaves"
     ADD CONSTRAINT "staff_leaves_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_professional_development"
     ADD CONSTRAINT "staff_professional_development_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_shift_assignments"
     ADD CONSTRAINT "staff_shift_assignments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_shifts"
     ADD CONSTRAINT "staff_shifts_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_tasks"
     ADD CONSTRAINT "staff_tasks_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_comments"
     ADD CONSTRAINT "staff_wall_comments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_likes"
     ADD CONSTRAINT "staff_wall_likes_pkey" PRIMARY KEY ("post_id", "user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_posts"
     ADD CONSTRAINT "staff_wall_posts_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."store_order_items"
     ADD CONSTRAINT "store_order_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."store_orders"
     ADD CONSTRAINT "store_orders_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."store_size_groups"
     ADD CONSTRAINT "store_size_groups_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."stream_subjects"
     ADD CONSTRAINT "stream_subjects_pkey" PRIMARY KEY ("stream_id", "subject_id");
-
-
-
 ALTER TABLE ONLY "public"."streams"
     ADD CONSTRAINT "streams_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_achievements"
     ADD CONSTRAINT "student_achievements_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_additional_fees"
     ADD CONSTRAINT "student_additional_fees_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance"
     ADD CONSTRAINT "student_attendance_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_01"
     ADD CONSTRAINT "student_attendance_2026_01_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance"
     ADD CONSTRAINT "uq_student_daily_attendance" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_01"
     ADD CONSTRAINT "student_attendance_2026_01_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_02"
     ADD CONSTRAINT "student_attendance_2026_02_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_02"
     ADD CONSTRAINT "student_attendance_2026_02_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_03"
     ADD CONSTRAINT "student_attendance_2026_03_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_03"
     ADD CONSTRAINT "student_attendance_2026_03_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_04"
     ADD CONSTRAINT "student_attendance_2026_04_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_04"
     ADD CONSTRAINT "student_attendance_2026_04_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_05"
     ADD CONSTRAINT "student_attendance_2026_05_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_05"
     ADD CONSTRAINT "student_attendance_2026_05_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_06"
     ADD CONSTRAINT "student_attendance_2026_06_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_06"
     ADD CONSTRAINT "student_attendance_2026_06_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_07"
     ADD CONSTRAINT "student_attendance_2026_07_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_07"
     ADD CONSTRAINT "student_attendance_2026_07_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_08"
     ADD CONSTRAINT "student_attendance_2026_08_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_08"
     ADD CONSTRAINT "student_attendance_2026_08_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_09"
     ADD CONSTRAINT "student_attendance_2026_09_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_09"
     ADD CONSTRAINT "student_attendance_2026_09_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_10"
     ADD CONSTRAINT "student_attendance_2026_10_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_10"
     ADD CONSTRAINT "student_attendance_2026_10_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_11"
     ADD CONSTRAINT "student_attendance_2026_11_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_11"
     ADD CONSTRAINT "student_attendance_2026_11_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_12"
     ADD CONSTRAINT "student_attendance_2026_12_pkey" PRIMARY KEY ("id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_attendance_2026_12"
     ADD CONSTRAINT "student_attendance_2026_12_student_id_date_key" UNIQUE ("student_id", "date");
-
-
-
 ALTER TABLE ONLY "public"."student_contacts"
     ADD CONSTRAINT "student_contacts_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_diary_entries"
     ADD CONSTRAINT "student_diary_entries_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_documents"
     ADD CONSTRAINT "student_documents_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_fee_discounts"
     ADD CONSTRAINT "student_fee_discounts_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_measurements"
     ADD CONSTRAINT "student_measurements_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_objective_answers"
     ADD CONSTRAINT "student_objective_answers_pkey" PRIMARY KEY ("id", "answered_at");
-
-
-
 ALTER TABLE ONLY "public"."student_objective_answers_2026_02"
     ADD CONSTRAINT "student_objective_answers_2026_02_pkey" PRIMARY KEY ("id", "answered_at");
-
-
-
 ALTER TABLE ONLY "public"."student_objective_answers_2026_03"
     ADD CONSTRAINT "student_objective_answers_2026_03_pkey" PRIMARY KEY ("id", "answered_at");
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "student_report_cards_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_skill_assessments"
     ADD CONSTRAINT "student_skill_assessments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments"
     ADD CONSTRAINT "student_transport_assignments_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."students"
     ADD CONSTRAINT "students_pkey" PRIMARY KEY ("student_id");
-
-
-
 ALTER TABLE ONLY "public"."students"
     ADD CONSTRAINT "students_user_id_key" UNIQUE ("user_id");
-
-
-
 ALTER TABLE ONLY "public"."subjects"
     ADD CONSTRAINT "subjects_pkey" PRIMARY KEY ("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."syllabus_coverage"
     ADD CONSTRAINT "syllabus_coverage_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."tc_requests"
     ADD CONSTRAINT "tc_requests_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."teacher_subjects"
     ADD CONSTRAINT "teacher_subjects_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."teachers"
     ADD CONSTRAINT "teachers_pkey" PRIMARY KEY ("teacher_id");
-
-
-
 ALTER TABLE ONLY "public"."teachers"
     ADD CONSTRAINT "teachers_user_id_key" UNIQUE ("user_id");
-
-
-
 ALTER TABLE ONLY "public"."teaching_plan_templates"
     ADD CONSTRAINT "teaching_plan_templates_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."teaching_plans"
     ADD CONSTRAINT "teaching_plans_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."timetable"
     ADD CONSTRAINT "timetable_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_daily_reports"
     ADD CONSTRAINT "transport_daily_reports_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_route_changes"
     ADD CONSTRAINT "transport_route_changes_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_routes"
     ADD CONSTRAINT "transport_routes_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_stops"
     ADD CONSTRAINT "transport_stops_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_tracking"
     ADD CONSTRAINT "transport_vehicle_tracking_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_01"
     ADD CONSTRAINT "transport_tracking_2026_01_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_02"
     ADD CONSTRAINT "transport_tracking_2026_02_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_03"
     ADD CONSTRAINT "transport_tracking_2026_03_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_04"
     ADD CONSTRAINT "transport_tracking_2026_04_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_05"
     ADD CONSTRAINT "transport_tracking_2026_05_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_06"
     ADD CONSTRAINT "transport_tracking_2026_06_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_07"
     ADD CONSTRAINT "transport_tracking_2026_07_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_08"
     ADD CONSTRAINT "transport_tracking_2026_08_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_09"
     ADD CONSTRAINT "transport_tracking_2026_09_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_10"
     ADD CONSTRAINT "transport_tracking_2026_10_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_11"
     ADD CONSTRAINT "transport_tracking_2026_11_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_tracking_2026_12"
     ADD CONSTRAINT "transport_tracking_2026_12_pkey" PRIMARY KEY ("id", "recorded_at");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_documents"
     ADD CONSTRAINT "transport_vehicle_documents_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_maintenance"
     ADD CONSTRAINT "transport_vehicle_maintenance_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicles"
     ADD CONSTRAINT "transport_vehicles_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_areas"
     ADD CONSTRAINT "unique_area_per_year" UNIQUE ("school_id", "academic_year_id", "area_name");
-
-
-
 ALTER TABLE ONLY "public"."exam_class_mapping"
     ADD CONSTRAINT "unique_exam_class_pair" UNIQUE ("exam_id", "class_id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_questions"
     ADD CONSTRAINT "unique_exam_question" UNIQUE ("exam_id", "question_id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_grades"
     ADD CONSTRAINT "unique_student_area_exam" UNIQUE ("student_id", "exam_id", "co_scholastic_area_id");
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "unique_student_exam_report" UNIQUE ("student_id", "exam_id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_results"
     ADD CONSTRAINT "unique_student_exam_result" UNIQUE ("exam_id", "student_id");
-
-
-
 ALTER TABLE ONLY "public"."marks"
     ADD CONSTRAINT "unique_student_exam_subject" UNIQUE ("student_id", "exam_id", "subject_id");
-
-
-
 ALTER TABLE ONLY "public"."student_skill_assessments"
     ADD CONSTRAINT "unique_student_skill_term" UNIQUE ("student_id", "skill_id", "assessment_term", "academic_year_id");
-
-
-
 ALTER TABLE ONLY "public"."report_card_templates"
     ADD CONSTRAINT "unique_template_name_school" UNIQUE ("school_id", "name");
-
-
-
 ALTER TABLE ONLY "public"."library_book_copies"
     ADD CONSTRAINT "uq_accession" UNIQUE ("school_id", "accession_number");
-
-
-
 ALTER TABLE ONLY "public"."club_activity_participation"
     ADD CONSTRAINT "uq_activity_participation" UNIQUE ("schedule_id", "student_id");
-
-
-
 ALTER TABLE ONLY "public"."admin_school_access"
     ADD CONSTRAINT "uq_admin_school_access" UNIQUE ("user_id", "school_id");
-
-
-
 ALTER TABLE ONLY "public"."lms_assignment_submissions"
     ADD CONSTRAINT "uq_assignment_submission" UNIQUE ("assignment_id", "student_id");
-
-
-
 ALTER TABLE ONLY "public"."lms_assessment_attempts"
     ADD CONSTRAINT "uq_attempt" UNIQUE ("assessment_id", "student_id");
-
-
-
 ALTER TABLE ONLY "public"."certificate_issuance"
     ADD CONSTRAINT "uq_cert_serial" UNIQUE ("school_id", "certificate_serial_number");
-
-
-
 ALTER TABLE ONLY "public"."class_fee_structure"
     ADD CONSTRAINT "uq_class_fee_template" UNIQUE ("class_id");
-
-
-
 ALTER TABLE ONLY "public"."classes"
     ADD CONSTRAINT "uq_class_section" UNIQUE ("school_id", "academic_year_id", "grade_level", "section");
-
-
-
 ALTER TABLE ONLY "public"."class_subjects"
     ADD CONSTRAINT "uq_class_subject" UNIQUE ("class_id", "subject_id");
-
-
-
 ALTER TABLE ONLY "public"."clubs"
     ADD CONSTRAINT "uq_club_name_year" UNIQUE ("school_id", "academic_year_id", "name");
-
-
-
 ALTER TABLE ONLY "public"."staff_attendance"
     ADD CONSTRAINT "uq_daily_attendance" UNIQUE ("user_id", "attendance_date");
-
-
-
 ALTER TABLE ONLY "public"."transport_daily_reports"
     ADD CONSTRAINT "uq_daily_trip" UNIQUE ("vehicle_id", "report_date", "trip_type");
-
-
-
 ALTER TABLE ONLY "public"."biometric_devices"
     ADD CONSTRAINT "uq_device_serial" UNIQUE ("school_id", "device_serial");
-
-
-
 ALTER TABLE ONLY "public"."employee_salary_structure"
     ADD CONSTRAINT "uq_emp_component" UNIQUE ("user_id", "component_id");
-
-
-
 ALTER TABLE ONLY "public"."pre_admission_registrations"
     ADD CONSTRAINT "uq_exam_lead" UNIQUE ("exam_id", "lead_id");
-
-
-
 ALTER TABLE ONLY "public"."fee_components"
     ADD CONSTRAINT "uq_fee_component_name" UNIQUE ("school_id", "name");
-
-
-
 ALTER TABLE ONLY "public"."fee_terms"
     ADD CONSTRAINT "uq_fee_term_name" UNIQUE ("school_id", "academic_year_id", "name");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipts"
     ADD CONSTRAINT "uq_grn_number" UNIQUE ("school_id", "grn_number");
-
-
-
 ALTER TABLE ONLY "public"."invoices"
     ADD CONSTRAINT "uq_invoice_number" UNIQUE ("school_id", "invoice_number");
-
-
-
 ALTER TABLE ONLY "public"."inventory_items"
     ADD CONSTRAINT "uq_item_code" UNIQUE ("school_id", "item_code");
-
-
-
 ALTER TABLE ONLY "public"."feature_flags"
     ADD CONSTRAINT "uq_module_flag" UNIQUE ("module_id", "flag");
-
-
-
 ALTER TABLE ONLY "public"."payroll_entries"
     ADD CONSTRAINT "uq_payroll_entry" UNIQUE ("run_id", "user_id");
-
-
-
 ALTER TABLE ONLY "public"."payroll_runs"
     ADD CONSTRAINT "uq_payroll_period" UNIQUE ("school_id", "month", "year");
-
-
-
 ALTER TABLE ONLY "public"."class_periods"
     ADD CONSTRAINT "uq_period_ordering" UNIQUE ("school_id", "academic_year_id", "ordering");
-
-
-
 ALTER TABLE ONLY "public"."purchase_orders"
     ADD CONSTRAINT "uq_po_number" UNIQUE ("school_id", "po_number");
-
-
-
 ALTER TABLE ONLY "public"."club_position_holders"
     ADD CONSTRAINT "uq_position_holder_year" UNIQUE ("club_position_id", "academic_year_id", "student_id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisitions"
     ADD CONSTRAINT "uq_req_number" UNIQUE ("school_id", "requisition_number");
-
-
-
 ALTER TABLE ONLY "public"."purchase_rfqs"
     ADD CONSTRAINT "uq_rfq_number" UNIQUE ("school_id", "rfq_number");
-
-
-
 ALTER TABLE ONLY "public"."transport_routes"
     ADD CONSTRAINT "uq_route_name" UNIQUE ("school_id", "name");
-
-
-
 ALTER TABLE ONLY "public"."transport_stops"
     ADD CONSTRAINT "uq_route_stop_order" UNIQUE ("route_id", "sequence_order");
-
-
-
 ALTER TABLE ONLY "public"."academic_years"
     ADD CONSTRAINT "uq_school_academic_year" UNIQUE ("school_id", "name");
-
-
-
 ALTER TABLE ONLY "public"."school_ai_quotas"
     ADD CONSTRAINT "uq_school_ai_quota" UNIQUE ("school_id");
-
-
-
 ALTER TABLE ONLY "public"."teachers"
     ADD CONSTRAINT "uq_school_employee_id" UNIQUE ("school_id", "employee_id");
-
-
-
 ALTER TABLE ONLY "public"."school_feature_flags"
     ADD CONSTRAINT "uq_school_feature_flag" UNIQUE ("school_id", "feature_flag_id");
-
-
-
 ALTER TABLE ONLY "public"."school_modules"
     ADD CONSTRAINT "uq_school_module" UNIQUE ("school_id", "module_id");
-
-
-
 ALTER TABLE ONLY "public"."school_settings"
     ADD CONSTRAINT "uq_school_setting" UNIQUE ("school_id", "setting_key");
-
-
-
 ALTER TABLE ONLY "public"."employment_statuses"
     ADD CONSTRAINT "uq_school_status_name" UNIQUE ("school_id", "status_name");
-
-
-
 ALTER TABLE ONLY "public"."streams"
     ADD CONSTRAINT "uq_school_stream_code" UNIQUE ("school_id", "code");
-
-
-
 ALTER TABLE ONLY "public"."subjects"
     ADD CONSTRAINT "uq_school_subject_code" UNIQUE ("school_id", "short_code");
-
-
-
 ALTER TABLE ONLY "public"."staff_shift_assignments"
     ADD CONSTRAINT "uq_staff_shift" UNIQUE ("user_id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock"
     ADD CONSTRAINT "uq_stock_item_loc" UNIQUE ("item_id", "location_id");
-
-
-
 ALTER TABLE ONLY "public"."store_orders"
     ADD CONSTRAINT "uq_store_order" UNIQUE ("school_id", "order_number");
-
-
-
 ALTER TABLE ONLY "public"."club_memberships"
     ADD CONSTRAINT "uq_student_club" UNIQUE ("club_id", "student_id");
-
-
-
 ALTER TABLE ONLY "public"."student_fee_discounts"
     ADD CONSTRAINT "uq_student_discount" UNIQUE ("student_id", "discount_id", "academic_year_id");
-
-
-
 ALTER TABLE ONLY "public"."student_additional_fees"
     ADD CONSTRAINT "uq_student_fee_assignment" UNIQUE ("student_id", "component_id", "academic_year_id");
-
-
-
 ALTER TABLE ONLY "public"."student_measurements"
     ADD CONSTRAINT "uq_student_measure" UNIQUE ("student_id");
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments"
     ADD CONSTRAINT "uq_student_transport" UNIQUE ("student_id", "academic_year_id");
-
-
-
 ALTER TABLE ONLY "public"."teacher_subjects"
     ADD CONSTRAINT "uq_teacher_subject" UNIQUE ("teacher_id", "subject_id");
-
-
-
 ALTER TABLE ONLY "public"."issues"
     ADD CONSTRAINT "uq_ticket_num" UNIQUE ("school_id", "ticket_number");
-
-
-
 ALTER TABLE ONLY "public"."timetable"
     ADD CONSTRAINT "uq_timetable_class_slot" UNIQUE ("class_id", "day_of_week", "period_id");
-
-
-
 ALTER TABLE ONLY "public"."timetable"
     ADD CONSTRAINT "uq_timetable_teacher_slot" UNIQUE ("teacher_id", "day_of_week", "period_id", "academic_year_id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfers"
     ADD CONSTRAINT "uq_transfer_number" UNIQUE ("school_id", "transfer_number");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicles"
     ADD CONSTRAINT "uq_vehicle_reg" UNIQUE ("school_id", "registration_number");
-
-
-
 ALTER TABLE ONLY "public"."user_preferences"
     ADD CONSTRAINT "user_preferences_pkey" PRIMARY KEY ("user_id");
-
-
-
 ALTER TABLE ONLY "public"."user_roles"
     ADD CONSTRAINT "user_roles_pkey" PRIMARY KEY ("user_id", "role_id");
-
-
-
 ALTER TABLE ONLY "public"."vendor_quotation_items"
     ADD CONSTRAINT "vendor_quotation_items_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."vendor_quotations"
     ADD CONSTRAINT "vendor_quotations_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."voice_announcement_deliveries"
     ADD CONSTRAINT "voice_announcement_deliveries_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."voice_announcements"
     ADD CONSTRAINT "voice_announcements_pkey" PRIMARY KEY ("id");
-
-
-
 ALTER TABLE ONLY "public"."voice_sms_campaigns"
     ADD CONSTRAINT "voice_sms_campaigns_pkey" PRIMARY KEY ("id");
-
-
-
 CREATE INDEX "achievement_categories_school_id_fkey_idx" ON "public"."achievement_categories" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "admin_school_access_granted_by_fkey_idx" ON "public"."admin_school_access" USING "btree" ("granted_by");
-
-
-
 CREATE INDEX "admin_school_access_school_id_fkey_idx" ON "public"."admin_school_access" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "admission_leads_academic_year_id_fkey_idx" ON "public"."admission_leads" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "admission_leads_assigned_counselor_id_fkey_idx" ON "public"."admission_leads" USING "btree" ("assigned_counselor_id");
-
-
-
 CREATE INDEX "admission_leads_school_id_fkey_idx" ON "public"."admission_leads" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "ai_usage_records_feature_flag_id_fkey_idx" ON ONLY "public"."ai_usage_records" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_01_feature_flag_id_idx" ON "public"."ai_usage_records_2026_01" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "idx_ai_usage_feature" ON ONLY "public"."ai_usage_records" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_01_feature_status_idx" ON "public"."ai_usage_records_2026_01" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "idx_ai_usage_request" ON ONLY "public"."ai_usage_records" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_01_request_id_idx" ON "public"."ai_usage_records_2026_01" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_ai_usage_school_date" ON ONLY "public"."ai_usage_records" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_01_school_id_created_at_idx" ON "public"."ai_usage_records_2026_01" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "idx_ai_usage_user" ON ONLY "public"."ai_usage_records" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_01_user_id_created_at_idx" ON "public"."ai_usage_records_2026_01" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_02_feature_flag_id_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_02_feature_status_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_02_request_id_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_02_school_id_created_at_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_02_user_id_created_at_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_03_feature_flag_id_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_03_feature_status_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_03_request_id_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_03_school_id_created_at_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_03_user_id_created_at_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_04_feature_flag_id_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_04_feature_status_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_04_request_id_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_04_school_id_created_at_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_04_user_id_created_at_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_05_feature_flag_id_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_05_feature_status_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_05_request_id_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_05_school_id_created_at_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_05_user_id_created_at_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_06_feature_flag_id_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_06_feature_status_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_06_request_id_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_06_school_id_created_at_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_06_user_id_created_at_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_07_feature_flag_id_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_07_feature_status_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_07_request_id_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_07_school_id_created_at_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_07_user_id_created_at_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_08_feature_flag_id_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_08_feature_status_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_08_request_id_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_08_school_id_created_at_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_08_user_id_created_at_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_09_feature_flag_id_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_09_feature_status_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_09_request_id_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_09_school_id_created_at_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_09_user_id_created_at_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_10_feature_flag_id_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_10_feature_status_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_10_request_id_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_10_school_id_created_at_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_10_user_id_created_at_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_11_feature_flag_id_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_11_feature_status_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_11_request_id_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_11_school_id_created_at_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_11_user_id_created_at_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_12_feature_flag_id_idx" ON "public"."ai_usage_records_2026_12" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "ai_usage_records_2026_12_feature_status_idx" ON "public"."ai_usage_records_2026_12" USING "btree" ("feature", "status");
-
-
-
 CREATE INDEX "ai_usage_records_2026_12_request_id_idx" ON "public"."ai_usage_records_2026_12" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "ai_usage_records_2026_12_school_id_created_at_idx" ON "public"."ai_usage_records_2026_12" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "ai_usage_records_2026_12_user_id_created_at_idx" ON "public"."ai_usage_records_2026_12" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "announcements_approved_by_fkey_idx" ON "public"."announcements" USING "btree" ("approved_by");
-
-
-
 CREATE INDEX "announcements_created_by_fkey_idx" ON "public"."announcements" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "announcements_school_id_fkey_idx" ON "public"."announcements" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "idx_audit_changes_gin" ON ONLY "public"."audit_logs" USING "gin" ("changes");
-
-
-
 COMMENT ON INDEX "public"."idx_audit_changes_gin" IS 'Fast JSONB queries on audit log changes';
-
-
-
 CREATE INDEX "audit_logs_2026_01_changes_idx" ON "public"."audit_logs_2026_01" USING "gin" ("changes");
-
-
-
 CREATE INDEX "idx_audit_new_data_gin" ON ONLY "public"."audit_logs" USING "gin" ("new_data");
-
-
-
 COMMENT ON INDEX "public"."idx_audit_new_data_gin" IS 'Fast JSONB queries on audit log new_data';
-
-
-
 CREATE INDEX "audit_logs_2026_01_new_data_idx" ON "public"."audit_logs_2026_01" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "idx_audit_old_data_gin" ON ONLY "public"."audit_logs" USING "gin" ("old_data");
-
-
-
 COMMENT ON INDEX "public"."idx_audit_old_data_gin" IS 'Fast JSONB queries on audit log old_data';
-
-
-
 CREATE INDEX "audit_logs_2026_01_old_data_idx" ON "public"."audit_logs_2026_01" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "idx_audit_logs_request" ON ONLY "public"."audit_logs" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_01_request_id_idx" ON "public"."audit_logs_2026_01" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_audit_logs_school_date" ON ONLY "public"."audit_logs" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_01_school_id_created_at_idx" ON "public"."audit_logs_2026_01" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "idx_audit_logs_table_action" ON ONLY "public"."audit_logs" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_01_table_name_action_created_at_idx" ON "public"."audit_logs_2026_01" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "idx_audit_logs_user_date" ON ONLY "public"."audit_logs" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_01_user_id_created_at_idx" ON "public"."audit_logs_2026_01" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_02_changes_idx" ON "public"."audit_logs_2026_02" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_02_new_data_idx" ON "public"."audit_logs_2026_02" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_02_old_data_idx" ON "public"."audit_logs_2026_02" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_02_request_id_idx" ON "public"."audit_logs_2026_02" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_02_school_id_created_at_idx" ON "public"."audit_logs_2026_02" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_02_table_name_action_created_at_idx" ON "public"."audit_logs_2026_02" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_02_user_id_created_at_idx" ON "public"."audit_logs_2026_02" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_03_changes_idx" ON "public"."audit_logs_2026_03" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_03_new_data_idx" ON "public"."audit_logs_2026_03" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_03_old_data_idx" ON "public"."audit_logs_2026_03" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_03_request_id_idx" ON "public"."audit_logs_2026_03" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_03_school_id_created_at_idx" ON "public"."audit_logs_2026_03" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_03_table_name_action_created_at_idx" ON "public"."audit_logs_2026_03" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_03_user_id_created_at_idx" ON "public"."audit_logs_2026_03" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_04_changes_idx" ON "public"."audit_logs_2026_04" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_04_new_data_idx" ON "public"."audit_logs_2026_04" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_04_old_data_idx" ON "public"."audit_logs_2026_04" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_04_request_id_idx" ON "public"."audit_logs_2026_04" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_04_school_id_created_at_idx" ON "public"."audit_logs_2026_04" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_04_table_name_action_created_at_idx" ON "public"."audit_logs_2026_04" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_04_user_id_created_at_idx" ON "public"."audit_logs_2026_04" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_05_changes_idx" ON "public"."audit_logs_2026_05" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_05_new_data_idx" ON "public"."audit_logs_2026_05" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_05_old_data_idx" ON "public"."audit_logs_2026_05" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_05_request_id_idx" ON "public"."audit_logs_2026_05" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_05_school_id_created_at_idx" ON "public"."audit_logs_2026_05" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_05_table_name_action_created_at_idx" ON "public"."audit_logs_2026_05" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_05_user_id_created_at_idx" ON "public"."audit_logs_2026_05" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_06_changes_idx" ON "public"."audit_logs_2026_06" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_06_new_data_idx" ON "public"."audit_logs_2026_06" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_06_old_data_idx" ON "public"."audit_logs_2026_06" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_06_request_id_idx" ON "public"."audit_logs_2026_06" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_06_school_id_created_at_idx" ON "public"."audit_logs_2026_06" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_06_table_name_action_created_at_idx" ON "public"."audit_logs_2026_06" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_06_user_id_created_at_idx" ON "public"."audit_logs_2026_06" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_07_changes_idx" ON "public"."audit_logs_2026_07" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_07_new_data_idx" ON "public"."audit_logs_2026_07" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_07_old_data_idx" ON "public"."audit_logs_2026_07" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_07_request_id_idx" ON "public"."audit_logs_2026_07" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_07_school_id_created_at_idx" ON "public"."audit_logs_2026_07" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_07_table_name_action_created_at_idx" ON "public"."audit_logs_2026_07" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_07_user_id_created_at_idx" ON "public"."audit_logs_2026_07" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_08_changes_idx" ON "public"."audit_logs_2026_08" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_08_new_data_idx" ON "public"."audit_logs_2026_08" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_08_old_data_idx" ON "public"."audit_logs_2026_08" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_08_request_id_idx" ON "public"."audit_logs_2026_08" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_08_school_id_created_at_idx" ON "public"."audit_logs_2026_08" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_08_table_name_action_created_at_idx" ON "public"."audit_logs_2026_08" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_08_user_id_created_at_idx" ON "public"."audit_logs_2026_08" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_09_changes_idx" ON "public"."audit_logs_2026_09" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_09_new_data_idx" ON "public"."audit_logs_2026_09" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_09_old_data_idx" ON "public"."audit_logs_2026_09" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_09_request_id_idx" ON "public"."audit_logs_2026_09" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_09_school_id_created_at_idx" ON "public"."audit_logs_2026_09" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_09_table_name_action_created_at_idx" ON "public"."audit_logs_2026_09" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_09_user_id_created_at_idx" ON "public"."audit_logs_2026_09" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_10_changes_idx" ON "public"."audit_logs_2026_10" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_10_new_data_idx" ON "public"."audit_logs_2026_10" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_10_old_data_idx" ON "public"."audit_logs_2026_10" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_10_request_id_idx" ON "public"."audit_logs_2026_10" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_10_school_id_created_at_idx" ON "public"."audit_logs_2026_10" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_10_table_name_action_created_at_idx" ON "public"."audit_logs_2026_10" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_10_user_id_created_at_idx" ON "public"."audit_logs_2026_10" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_11_changes_idx" ON "public"."audit_logs_2026_11" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_11_new_data_idx" ON "public"."audit_logs_2026_11" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_11_old_data_idx" ON "public"."audit_logs_2026_11" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_11_request_id_idx" ON "public"."audit_logs_2026_11" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_11_school_id_created_at_idx" ON "public"."audit_logs_2026_11" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_11_table_name_action_created_at_idx" ON "public"."audit_logs_2026_11" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_11_user_id_created_at_idx" ON "public"."audit_logs_2026_11" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_12_changes_idx" ON "public"."audit_logs_2026_12" USING "gin" ("changes");
-
-
-
 CREATE INDEX "audit_logs_2026_12_new_data_idx" ON "public"."audit_logs_2026_12" USING "gin" ("new_data");
-
-
-
 CREATE INDEX "audit_logs_2026_12_old_data_idx" ON "public"."audit_logs_2026_12" USING "gin" ("old_data");
-
-
-
 CREATE INDEX "audit_logs_2026_12_request_id_idx" ON "public"."audit_logs_2026_12" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
-
-
-
 CREATE INDEX "audit_logs_2026_12_school_id_created_at_idx" ON "public"."audit_logs_2026_12" USING "btree" ("school_id", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_12_table_name_action_created_at_idx" ON "public"."audit_logs_2026_12" USING "btree" ("table_name", "action", "created_at" DESC);
-
-
-
 CREATE INDEX "audit_logs_2026_12_user_id_created_at_idx" ON "public"."audit_logs_2026_12" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "baseline_assessment_scores_baseline_id_fkey_idx" ON "public"."baseline_assessment_scores" USING "btree" ("baseline_id");
-
-
-
 CREATE INDEX "baseline_assessment_scores_school_id_fkey_idx" ON "public"."baseline_assessment_scores" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "baseline_assessment_scores_student_id_fkey_idx" ON "public"."baseline_assessment_scores" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "baseline_assessments_academic_year_id_fkey_idx" ON "public"."baseline_assessments" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "baseline_assessments_school_id_fkey_idx" ON "public"."baseline_assessments" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "baseline_assessments_subject_id_fkey_idx" ON "public"."baseline_assessments" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "biometric_logs_device_id_fkey_idx" ON "public"."biometric_logs" USING "btree" ("device_id");
-
-
-
 CREATE INDEX "biometric_logs_school_id_fkey_idx" ON "public"."biometric_logs" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "biometric_logs_user_id_fkey_idx" ON "public"."biometric_logs" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "certificate_issuance_issued_by_fkey_idx" ON "public"."certificate_issuance" USING "btree" ("issued_by");
-
-
-
 CREATE INDEX "certificate_issuance_student_id_fkey_idx" ON "public"."certificate_issuance" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "certificate_issuance_template_id_fkey_idx" ON "public"."certificate_issuance" USING "btree" ("template_id");
-
-
-
 CREATE INDEX "certificate_templates_school_id_fkey_idx" ON "public"."certificate_templates" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "class_diary_entries_created_by_fkey_idx" ON "public"."class_diary_entries" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "class_diary_entries_school_id_fkey_idx" ON "public"."class_diary_entries" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "class_diary_entries_subject_id_fkey_idx" ON "public"."class_diary_entries" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "class_fee_structure_template_id_fkey_idx" ON "public"."class_fee_structure" USING "btree" ("template_id");
-
-
-
 CREATE INDEX "class_history_academic_year_id_fkey_idx" ON "public"."class_history" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "class_history_created_by_fkey_idx" ON "public"."class_history" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "class_history_moved_from_class_id_fkey_idx" ON "public"."class_history" USING "btree" ("moved_from_class_id");
-
-
-
 CREATE INDEX "class_periods_academic_year_id_fkey_idx" ON "public"."class_periods" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "classes_academic_year_id_fkey_idx" ON "public"."classes" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "club_activities_club_id_fkey_idx" ON "public"."club_activities" USING "btree" ("club_id");
-
-
-
 CREATE INDEX "club_activities_school_id_fkey_idx" ON "public"."club_activities" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "club_activity_participation_recorded_by_fkey_idx" ON "public"."club_activity_participation" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "club_activity_participation_school_id_fkey_idx" ON "public"."club_activity_participation" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "club_activity_participation_student_id_fkey_idx" ON "public"."club_activity_participation" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "club_activity_schedule_activity_id_fkey_idx" ON "public"."club_activity_schedule" USING "btree" ("activity_id");
-
-
-
 CREATE INDEX "club_activity_schedule_instructor_id_fkey_idx" ON "public"."club_activity_schedule" USING "btree" ("instructor_id");
-
-
-
 CREATE INDEX "club_memberships_school_id_fkey_idx" ON "public"."club_memberships" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "club_position_holders_academic_year_id_fkey_idx" ON "public"."club_position_holders" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "club_position_holders_appointed_by_fkey_idx" ON "public"."club_position_holders" USING "btree" ("appointed_by");
-
-
-
 CREATE INDEX "club_position_holders_school_id_fkey_idx" ON "public"."club_position_holders" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "club_position_holders_student_id_fkey_idx" ON "public"."club_position_holders" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "club_positions_club_id_fkey_idx" ON "public"."club_positions" USING "btree" ("club_id");
-
-
-
 CREATE INDEX "club_positions_school_id_fkey_idx" ON "public"."club_positions" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "clubs_academic_year_id_fkey_idx" ON "public"."clubs" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "clubs_teacher_in_charge_id_fkey_idx" ON "public"."clubs" USING "btree" ("teacher_in_charge_id");
-
-
-
 CREATE INDEX "co_scholastic_areas_academic_year_id_fkey_idx" ON "public"."co_scholastic_areas" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "co_scholastic_grades_academic_year_id_fkey_idx" ON "public"."co_scholastic_grades" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "co_scholastic_grades_assessed_by_fkey_idx" ON "public"."co_scholastic_grades" USING "btree" ("assessed_by");
-
-
-
 CREATE INDEX "co_scholastic_grades_co_scholastic_area_id_fkey_idx" ON "public"."co_scholastic_grades" USING "btree" ("co_scholastic_area_id");
-
-
-
 CREATE INDEX "co_scholastic_grades_exam_id_fkey_idx" ON "public"."co_scholastic_grades" USING "btree" ("exam_id");
-
-
-
 CREATE INDEX "co_scholastic_grades_school_id_fkey_idx" ON "public"."co_scholastic_grades" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "communication_approvals_approver_role_id_fkey_idx" ON "public"."communication_approvals" USING "btree" ("approver_role_id");
-
-
-
 CREATE INDEX "communication_approvals_approver_user_id_fkey_idx" ON "public"."communication_approvals" USING "btree" ("approver_user_id");
-
-
-
 CREATE INDEX "communication_approvals_school_id_fkey_idx" ON "public"."communication_approvals" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "communication_campaigns_created_by_fkey_idx" ON "public"."communication_campaigns" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "communication_campaigns_school_id_fkey_idx" ON "public"."communication_campaigns" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "curriculum_structure_academic_year_id_fkey_idx" ON "public"."curriculum_structure" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "curriculum_structure_created_by_fkey_idx" ON "public"."curriculum_structure" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "curriculum_structure_subject_id_fkey_idx" ON "public"."curriculum_structure" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "discounts_school_id_fkey_idx" ON "public"."discounts" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "employee_salary_structure_component_id_fkey_idx" ON "public"."employee_salary_structure" USING "btree" ("component_id");
-
-
-
 CREATE INDEX "employee_salary_structure_school_id_fkey_idx" ON "public"."employee_salary_structure" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "enquiry_follow_ups_conducted_by_fkey_idx" ON "public"."enquiry_follow_ups" USING "btree" ("conducted_by");
-
-
-
 CREATE INDEX "enquiry_follow_ups_lead_id_fkey_idx" ON "public"."enquiry_follow_ups" USING "btree" ("lead_id");
-
-
-
 CREATE INDEX "exam_class_mapping_class_id_fkey_idx" ON "public"."exam_class_mapping" USING "btree" ("class_id");
-
-
-
 CREATE INDEX "exams_academic_year_id_fkey_idx" ON "public"."exams" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "fee_template_components_component_id_fkey_idx" ON "public"."fee_template_components" USING "btree" ("component_id");
-
-
-
 CREATE INDEX "fee_template_components_fee_term_id_fkey_idx" ON "public"."fee_template_components" USING "btree" ("fee_term_id");
-
-
-
 CREATE INDEX "fee_template_components_template_id_fkey_idx" ON "public"."fee_template_components" USING "btree" ("template_id");
-
-
-
 CREATE INDEX "fee_templates_academic_year_id_fkey_idx" ON "public"."fee_templates" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "fee_templates_school_id_fkey_idx" ON "public"."fee_templates" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "fee_terms_academic_year_id_fkey_idx" ON "public"."fee_terms" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "gateway_webhook_events_school_id_fkey_idx" ON "public"."gateway_webhook_events" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "goods_receipt_items_grn_id_fkey_idx" ON "public"."goods_receipt_items" USING "btree" ("grn_id");
-
-
-
 CREATE INDEX "goods_receipt_items_item_id_fkey_idx" ON "public"."goods_receipt_items" USING "btree" ("item_id");
-
-
-
 CREATE INDEX "goods_receipt_items_location_id_fkey_idx" ON "public"."goods_receipt_items" USING "btree" ("location_id");
-
-
-
 CREATE INDEX "goods_receipt_items_po_item_id_fkey_idx" ON "public"."goods_receipt_items" USING "btree" ("po_item_id");
-
-
-
 CREATE INDEX "goods_receipts_po_id_fkey_idx" ON "public"."goods_receipts" USING "btree" ("po_id");
-
-
-
 CREATE INDEX "goods_receipts_received_by_fkey_idx" ON "public"."goods_receipts" USING "btree" ("received_by");
-
-
-
 CREATE INDEX "grade_definitions_academic_year_id_fkey_idx" ON "public"."grade_definitions" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "grade_definitions_school_id_fkey_idx" ON "public"."grade_definitions" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "grading_scales_academic_year_id_fkey_idx" ON "public"."grading_scales" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "grading_scales_school_id_fkey_idx" ON "public"."grading_scales" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "idx_academic_years_dates" ON "public"."academic_years" USING "btree" ("school_id", "start_date", "end_date");
-
-
-
 CREATE INDEX "idx_academic_years_school_active" ON "public"."academic_years" USING "btree" ("school_id", "is_active") WHERE ("is_active" = true);
-
-
-
 CREATE INDEX "idx_activity_schedule_date" ON "public"."club_activity_schedule" USING "btree" ("school_id", "schedule_date");
-
-
-
 CREATE UNIQUE INDEX "idx_adm_analysis" ON "public"."mv_admissions_analysis" USING "btree" ("school_id", "academic_year_id");
-
-
-
 CREATE INDEX "idx_admin_access_user_school" ON "public"."admin_school_access" USING "btree" ("user_id", "school_id");
-
-
-
 CREATE INDEX "idx_admin_school_access_user" ON "public"."admin_school_access" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "idx_applied_discounts_invoice" ON "public"."invoice_applied_discounts" USING "btree" ("invoice_id");
-
-
-
 CREATE INDEX "idx_assignments_classes" ON "public"."lms_assignments" USING "gin" ("class_ids");
-
-
-
 CREATE INDEX "idx_attendance_class_date" ON ONLY "public"."student_attendance" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "idx_attendance_school_date" ON ONLY "public"."student_attendance" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "idx_attendance_school_student_date" ON ONLY "public"."student_attendance" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "idx_attendance_student" ON ONLY "public"."student_attendance" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "idx_campaign_recipients_status" ON "public"."campaign_recipients" USING "btree" ("campaign_id", "status");
-
-
-
 CREATE INDEX "idx_campaign_recipients_user" ON "public"."campaign_recipients" USING "btree" ("recipient_user_id");
-
-
-
 CREATE INDEX "idx_class_diary_lookup" ON "public"."class_diary_entries" USING "btree" ("class_id", "entry_date" DESC);
-
-
-
 CREATE INDEX "idx_class_history_class" ON "public"."class_history" USING "btree" ("class_id", "academic_year_id");
-
-
-
 CREATE INDEX "idx_class_history_current" ON "public"."class_history" USING "btree" ("student_id", "is_current") WHERE ("is_current" = true);
-
-
-
 CREATE INDEX "idx_class_history_school_year" ON "public"."class_history" USING "btree" ("school_id", "academic_year_id");
-
-
-
 CREATE INDEX "idx_class_history_student" ON "public"."class_history" USING "btree" ("student_id", "moved_at" DESC);
-
-
-
 CREATE INDEX "idx_class_subjects_class" ON "public"."class_subjects" USING "btree" ("class_id");
-
-
-
 CREATE INDEX "idx_class_subjects_elective" ON "public"."class_subjects" USING "btree" ("class_id", "is_elective");
-
-
-
 CREATE INDEX "idx_class_subjects_stream" ON "public"."class_subjects" USING "btree" ("stream_id") WHERE ("stream_id" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_class_subjects_subject" ON "public"."class_subjects" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "idx_class_subjects_teacher" ON "public"."class_subjects" USING "btree" ("primary_teacher_id");
-
-
-
 CREATE INDEX "idx_classes_active_year" ON "public"."classes" USING "btree" ("school_id", "academic_year_id") WHERE ("is_active" = true);
-
-
-
 CREATE INDEX "idx_classes_grade_section" ON "public"."classes" USING "btree" ("school_id", "grade_level", "section");
-
-
-
 CREATE INDEX "idx_classes_school_year" ON "public"."classes" USING "btree" ("school_id", "academic_year_id", "is_active");
-
-
-
 CREATE INDEX "idx_classes_stream" ON "public"."classes" USING "btree" ("stream_id") WHERE ("stream_id" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_classes_teacher" ON "public"."classes" USING "btree" ("class_teacher_id") WHERE ("class_teacher_id" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_club_members_student" ON "public"."club_memberships" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "idx_co_scholastic_areas_lookup" ON "public"."co_scholastic_areas" USING "btree" ("school_id", "academic_year_id");
-
-
-
 CREATE INDEX "idx_co_scholastic_grades_student" ON "public"."co_scholastic_grades" USING "btree" ("student_id", "academic_year_id");
-
-
-
 CREATE INDEX "idx_curriculum_grade" ON "public"."curriculum_structure" USING "btree" ("school_id", "grade_level", "subject_id");
-
-
-
 CREATE INDEX "idx_device_tokens_fcm" ON "public"."device_tokens" USING "btree" ("fcm_token");
-
-
-
 CREATE INDEX "idx_device_tokens_user" ON "public"."device_tokens" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "idx_employment_statuses_school" ON "public"."employment_statuses" USING "btree" ("school_id", "is_active");
-
-
-
 CREATE INDEX "idx_exam_mapping_lookup" ON "public"."exam_class_mapping" USING "btree" ("exam_id", "class_id");
-
-
-
 CREATE INDEX "idx_exams_rls_lookup" ON "public"."objective_exams" USING "btree" ("exam_id", "school_id");
-
-
-
 CREATE INDEX "idx_exams_school_year" ON "public"."exams" USING "btree" ("school_id", "academic_year_id");
-
-
-
 CREATE INDEX "idx_exams_type" ON "public"."exams" USING "btree" ("exam_type_id");
-
-
-
 CREATE INDEX "idx_feature_flags_credits" ON "public"."feature_flags" USING "btree" ("requires_credits") WHERE ("requires_credits" = true);
-
-
-
 CREATE INDEX "idx_feature_flags_module" ON "public"."feature_flags" USING "btree" ("module_id");
-
-
-
 CREATE INDEX "idx_fee_components_type" ON "public"."fee_components" USING "btree" ("school_id", "component_type");
-
-
-
 CREATE INDEX "idx_invoices_status" ON "public"."invoices" USING "btree" ("school_id", "status");
-
-
-
 CREATE INDEX "idx_invoices_student" ON "public"."invoices" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "idx_invoices_student_status_date" ON "public"."invoices" USING "btree" ("student_id", "status", "due_date");
-
-
-
 CREATE INDEX "idx_login_attempts_email_time" ON "public"."login_attempts" USING "btree" ("email", "attempt_time" DESC);
-
-
-
 CREATE INDEX "idx_login_attempts_ip_time" ON "public"."login_attempts" USING "btree" ("ip_address", "attempt_time" DESC);
-
-
-
 CREATE INDEX "idx_marks_report_card" ON "public"."marks" USING "btree" ("student_id", "exam_id");
-
-
-
 CREATE INDEX "idx_marks_subject_analysis" ON "public"."marks" USING "btree" ("school_id", "subject_id", "exam_id");
-
-
-
 CREATE INDEX "idx_modules_ai_powered" ON "public"."modules" USING "btree" ("is_ai_powered") WHERE ("is_ai_powered" = true);
-
-
-
 CREATE INDEX "idx_modules_category" ON "public"."modules" USING "btree" ("category");
-
-
-
 CREATE INDEX "idx_mv_birthdays_date" ON "public"."mv_upcoming_birthdays" USING "btree" ("school_id", "birth_month", "birth_day");
-
-
-
 CREATE UNIQUE INDEX "idx_mv_birthdays_unique" ON "public"."mv_upcoming_birthdays" USING "btree" ("school_id", "user_id");
-
-
-
 CREATE INDEX "idx_mv_leaderboard_points" ON "public"."mv_student_leaderboard" USING "btree" ("school_id", "total_points" DESC);
-
-
-
 CREATE UNIQUE INDEX "idx_mv_leaderboard_student" ON "public"."mv_student_leaderboard" USING "btree" ("school_id", "student_id");
-
-
-
 CREATE UNIQUE INDEX "idx_mv_library_dash" ON "public"."mv_library_dashboard" USING "btree" ("school_id");
-
-
-
 CREATE UNIQUE INDEX "idx_mv_progress_student" ON "public"."mv_student_progress_tracking" USING "btree" ("student_id", "skill_area");
-
-
-
 CREATE INDEX "idx_obj_results_exam_rank" ON "public"."objective_exam_results" USING "btree" ("exam_id", "marks_obtained" DESC);
-
-
-
 CREATE INDEX "idx_payments_gateway_order" ON "public"."payments" USING "btree" ("gateway_order_id");
-
-
-
 CREATE INDEX "idx_payments_school_date" ON "public"."payments" USING "btree" ("school_id", "payment_date" DESC);
-
-
-
 CREATE INDEX "idx_periods_school_year" ON "public"."class_periods" USING "btree" ("school_id", "academic_year_id");
-
-
-
 CREATE INDEX "idx_profiles_email_verified" ON "public"."profiles" USING "btree" ("email_verified_at") WHERE ("email_verified_at" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_profiles_last_login" ON "public"."profiles" USING "btree" ("last_login_at" DESC NULLS LAST);
-
-
-
 CREATE INDEX "idx_profiles_name_search" ON "public"."profiles" USING "gin" ("to_tsvector"('"english"'::"regconfig", (((COALESCE("first_name", ''::character varying))::"text" || ' '::"text") || (COALESCE("last_name", ''::character varying))::"text")));
-
-
-
 CREATE INDEX "idx_profiles_school_active" ON "public"."profiles" USING "btree" ("school_id", "is_active") WHERE ("is_active" = true);
-
-
-
 CREATE INDEX "idx_profiles_school_user" ON "public"."profiles" USING "btree" ("school_id", "user_id");
-
-
-
 CREATE INDEX "idx_profiles_user_school" ON "public"."profiles" USING "btree" ("user_id", "school_id");
-
-
-
 CREATE INDEX "idx_reconciliation_date" ON "public"."payment_reconciliation" USING "btree" ("school_id", "reconciliation_date");
-
-
-
 CREATE INDEX "idx_reports_class_exam" ON "public"."student_report_cards" USING "btree" ("school_id", "class_id", "exam_id");
-
-
-
 CREATE INDEX "idx_reports_student_history" ON "public"."student_report_cards" USING "btree" ("student_id", "academic_year_id");
-
-
-
 CREATE INDEX "idx_roles_def_name" ON "public"."roles_definition" USING "btree" ("role_name");
-
-
-
 CREATE INDEX "idx_school_ai_quotas_school" ON "public"."school_ai_quotas" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "idx_school_ai_quotas_usage" ON "public"."school_ai_quotas" USING "btree" ("credits_used_current_month", "ai_credits_monthly");
-
-
-
 CREATE INDEX "idx_school_config_cache_updated" ON "public"."school_config_cache" USING "btree" ("last_updated" DESC);
-
-
-
 CREATE INDEX "idx_school_feature_flags_school" ON "public"."school_feature_flags" USING "btree" ("school_id", "enabled");
-
-
-
 CREATE INDEX "idx_school_modules_expiry" ON "public"."school_modules" USING "btree" ("expires_at") WHERE ("expires_at" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_school_modules_module" ON "public"."school_modules" USING "btree" ("module_id", "enabled");
-
-
-
 CREATE INDEX "idx_school_modules_school" ON "public"."school_modules" USING "btree" ("school_id", "enabled");
-
-
-
 CREATE INDEX "idx_school_modules_settings_gin" ON "public"."school_modules" USING "gin" ("settings");
-
-
-
 COMMENT ON INDEX "public"."idx_school_modules_settings_gin" IS 'Fast JSONB queries on module settings';
-
-
-
 CREATE INDEX "idx_school_settings_key" ON "public"."school_settings" USING "btree" ("setting_key");
-
-
-
 CREATE INDEX "idx_school_settings_school" ON "public"."school_settings" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "idx_school_settings_value_gin" ON "public"."school_settings" USING "gin" ("setting_value");
-
-
-
 COMMENT ON INDEX "public"."idx_school_settings_value_gin" IS 'Fast JSONB queries on school settings';
-
-
-
 CREATE INDEX "idx_schools_active" ON "public"."schools" USING "btree" ("is_active") WHERE ("is_active" = true);
-
-
-
 CREATE INDEX "idx_schools_email" ON "public"."schools" USING "btree" ("email") WHERE ("email" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_service_api_keys_rotation" ON "public"."service_api_keys" USING "btree" ("last_rotated_at", "rotation_schedule_days");
-
-
-
 CREATE INDEX "idx_service_api_keys_school" ON "public"."service_api_keys" USING "btree" ("school_id", "is_active");
-
-
-
 CREATE INDEX "idx_service_api_keys_type" ON "public"."service_api_keys" USING "btree" ("key_type", "is_active");
-
-
-
 CREATE INDEX "idx_skill_assessments_student" ON "public"."student_skill_assessments" USING "btree" ("student_id", "academic_year_id");
-
-
-
 CREATE INDEX "idx_stream_subjects_stream" ON "public"."stream_subjects" USING "btree" ("stream_id");
-
-
-
 CREATE INDEX "idx_stream_subjects_subject" ON "public"."stream_subjects" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "idx_streams_code" ON "public"."streams" USING "btree" ("school_id", "code");
-
-
-
 CREATE INDEX "idx_streams_school_active" ON "public"."streams" USING "btree" ("school_id", "is_active") WHERE ("is_active" = true);
-
-
-
 CREATE INDEX "idx_student_contacts_emergency" ON "public"."student_contacts" USING "btree" ("student_id", "is_emergency_contact") WHERE ("is_emergency_contact" = true);
-
-
-
 CREATE INDEX "idx_student_contacts_name_search" ON "public"."student_contacts" USING "gin" ("to_tsvector"('"english"'::"regconfig", ("name")::"text"));
-
-
-
 CREATE INDEX "idx_student_contacts_primary" ON "public"."student_contacts" USING "btree" ("student_id", "is_primary_contact") WHERE ("is_primary_contact" = true);
-
-
-
 CREATE INDEX "idx_student_contacts_profile" ON "public"."student_contacts" USING "btree" ("profile_user_id") WHERE ("profile_user_id" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_student_contacts_student" ON "public"."student_contacts" USING "btree" ("student_id", "is_active");
-
-
-
 CREATE INDEX "idx_student_diary_lookup" ON "public"."student_diary_entries" USING "btree" ("student_id", "entry_date" DESC);
-
-
-
 CREATE INDEX "idx_student_documents_school" ON "public"."student_documents" USING "btree" ("school_id", "uploaded_at" DESC);
-
-
-
 CREATE INDEX "idx_student_documents_student" ON "public"."student_documents" USING "btree" ("student_id", "document_type");
-
-
-
 CREATE INDEX "idx_student_documents_type" ON "public"."student_documents" USING "btree" ("school_id", "document_type");
-
-
-
 CREATE INDEX "idx_student_documents_verified" ON "public"."student_documents" USING "btree" ("is_verified", "verified_at");
-
-
-
 CREATE INDEX "idx_students_admission" ON "public"."students" USING "btree" ("admission_number") WHERE ("admission_number" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_students_class" ON "public"."students" USING "btree" ("current_class_id", "is_active");
-
-
-
 CREATE INDEX "idx_students_proctor" ON "public"."students" USING "btree" ("proctor_teacher_id") WHERE ("proctor_teacher_id" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_students_school" ON "public"."students" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "idx_students_status" ON "public"."students" USING "btree" ("academic_status", "is_active");
-
-
-
 CREATE INDEX "idx_students_user" ON "public"."students" USING "btree" ("user_id") INCLUDE ("current_class_id", "student_id");
-
-
-
 COMMENT ON INDEX "public"."idx_students_user" IS 'Primary lookup index - always join with profiles for school isolation';
-
-
-
 CREATE INDEX "idx_subjects_category" ON "public"."subjects" USING "btree" ("school_id", "category");
-
-
-
 CREATE INDEX "idx_subjects_compulsory" ON "public"."subjects" USING "btree" ("school_id", "is_compulsory");
-
-
-
 CREATE INDEX "idx_subjects_name_search" ON "public"."subjects" USING "gin" ("to_tsvector"('"english"'::"regconfig", ("name")::"text"));
-
-
-
 CREATE INDEX "idx_subjects_school_active" ON "public"."subjects" USING "btree" ("school_id", "is_active") WHERE ("is_active" = true);
-
-
-
 CREATE INDEX "idx_teacher_subjects_primary" ON "public"."teacher_subjects" USING "btree" ("teacher_id", "is_primary") WHERE ("is_primary" = true);
-
-
-
 CREATE INDEX "idx_teacher_subjects_subject" ON "public"."teacher_subjects" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "idx_teacher_subjects_teacher" ON "public"."teacher_subjects" USING "btree" ("teacher_id");
-
-
-
 CREATE INDEX "idx_teachers_certifications_gin" ON "public"."teachers" USING "gin" ("certifications");
-
-
-
 COMMENT ON INDEX "public"."idx_teachers_certifications_gin" IS 'Fast JSONB queries on teacher certifications';
-
-
-
 CREATE INDEX "idx_teachers_department" ON "public"."teachers" USING "btree" ("school_id", "department") WHERE ("department" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_teachers_employee_id" ON "public"."teachers" USING "btree" ("school_id", "employee_id");
-
-
-
 CREATE INDEX "idx_teachers_qualifications" ON "public"."teachers" USING "gin" ("qualifications");
-
-
-
 CREATE INDEX "idx_teachers_school" ON "public"."teachers" USING "btree" ("school_id", "is_active");
-
-
-
 CREATE INDEX "idx_teachers_school_active" ON "public"."teachers" USING "btree" ("school_id", "is_active") WHERE ("is_active" = true);
-
-
-
 CREATE INDEX "idx_teachers_status" ON "public"."teachers" USING "btree" ("employment_status_id") WHERE ("employment_status_id" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_teachers_user" ON "public"."teachers" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "idx_teaching_plans_teacher" ON "public"."teaching_plans" USING "btree" ("teacher_id", "planned_date");
-
-
-
 CREATE INDEX "idx_timetable_lookup" ON "public"."timetable" USING "btree" ("school_id", "class_id", "day_of_week");
-
-
-
 CREATE INDEX "idx_timetable_teacher" ON "public"."timetable" USING "btree" ("school_id", "teacher_id", "day_of_week");
-
-
-
 CREATE INDEX "idx_tracking_vehicle_latest" ON ONLY "public"."transport_vehicle_tracking" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "idx_transport_stops_route" ON "public"."transport_stops" USING "btree" ("route_id", "sequence_order");
-
-
-
 CREATE INDEX "idx_user_roles_lookup" ON "public"."user_roles" USING "btree" ("user_id", "role_id");
-
-
-
 CREATE INDEX "idx_user_roles_role" ON "public"."user_roles" USING "btree" ("role_id");
-
-
-
 CREATE INDEX "idx_user_roles_user" ON "public"."user_roles" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "idx_vehicle_docs_expiry" ON "public"."transport_vehicle_documents" USING "btree" ("school_id", "expiry_date") WHERE ("expiry_date" IS NOT NULL);
-
-
-
 CREATE INDEX "idx_vehicle_maintenance_status" ON "public"."transport_vehicle_maintenance" USING "btree" ("school_id", "status");
-
-
-
 CREATE INDEX "idx_voice_announcement_deliveries_announcement" ON "public"."voice_announcement_deliveries" USING "btree" ("announcement_id");
-
-
-
 CREATE INDEX "idx_voice_announcement_deliveries_status" ON "public"."voice_announcement_deliveries" USING "btree" ("status");
-
-
-
 CREATE INDEX "idx_voice_announcement_deliveries_teacher" ON "public"."voice_announcement_deliveries" USING "btree" ("teacher_id");
-
-
-
 CREATE INDEX "idx_voice_announcements_created_by" ON "public"."voice_announcements" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "idx_voice_announcements_school" ON "public"."voice_announcements" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "inventory_categories_parent_category_id_fkey_idx" ON "public"."inventory_categories" USING "btree" ("parent_category_id");
-
-
-
 CREATE INDEX "inventory_categories_school_id_fkey_idx" ON "public"."inventory_categories" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "inventory_damaged_items_item_id_fkey_idx" ON "public"."inventory_damaged_items" USING "btree" ("item_id");
-
-
-
 CREATE INDEX "inventory_damaged_items_location_id_fkey_idx" ON "public"."inventory_damaged_items" USING "btree" ("location_id");
-
-
-
 CREATE INDEX "inventory_damaged_items_reported_by_fkey_idx" ON "public"."inventory_damaged_items" USING "btree" ("reported_by");
-
-
-
 CREATE INDEX "inventory_damaged_items_school_id_fkey_idx" ON "public"."inventory_damaged_items" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "inventory_issue_items_issue_id_fkey_idx" ON "public"."inventory_issue_items" USING "btree" ("issue_id");
-
-
-
 CREATE INDEX "inventory_issue_items_item_id_fkey_idx" ON "public"."inventory_issue_items" USING "btree" ("item_id");
-
-
-
 CREATE INDEX "inventory_issue_items_location_id_fkey_idx" ON "public"."inventory_issue_items" USING "btree" ("location_id");
-
-
-
 CREATE INDEX "inventory_issues_issued_by_fkey_idx" ON "public"."inventory_issues" USING "btree" ("issued_by");
-
-
-
 CREATE INDEX "inventory_issues_school_id_fkey_idx" ON "public"."inventory_issues" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "inventory_items_category_id_fkey_idx" ON "public"."inventory_items" USING "btree" ("category_id");
-
-
-
 CREATE INDEX "inventory_stock_location_id_fkey_idx" ON "public"."inventory_stock" USING "btree" ("location_id");
-
-
-
 CREATE INDEX "inventory_stock_locations_in_charge_user_id_fkey_idx" ON "public"."inventory_stock_locations" USING "btree" ("in_charge_user_id");
-
-
-
 CREATE INDEX "inventory_stock_locations_school_id_fkey_idx" ON "public"."inventory_stock_locations" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "inventory_stock_school_id_fkey_idx" ON "public"."inventory_stock" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "inventory_stock_transfer_items_item_id_fkey_idx" ON "public"."inventory_stock_transfer_items" USING "btree" ("item_id");
-
-
-
 CREATE INDEX "inventory_stock_transfer_items_transfer_id_fkey_idx" ON "public"."inventory_stock_transfer_items" USING "btree" ("transfer_id");
-
-
-
 CREATE INDEX "inventory_stock_transfers_from_location_id_fkey_idx" ON "public"."inventory_stock_transfers" USING "btree" ("from_location_id");
-
-
-
 CREATE INDEX "inventory_stock_transfers_initiated_by_fkey_idx" ON "public"."inventory_stock_transfers" USING "btree" ("initiated_by");
-
-
-
 CREATE INDEX "inventory_stock_transfers_to_location_id_fkey_idx" ON "public"."inventory_stock_transfers" USING "btree" ("to_location_id");
-
-
-
 CREATE INDEX "inventory_vendors_school_id_fkey_idx" ON "public"."inventory_vendors" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "invoice_applied_discounts_discount_id_fkey_idx" ON "public"."invoice_applied_discounts" USING "btree" ("discount_id");
-
-
-
 CREATE INDEX "invoice_items_component_id_fkey_idx" ON "public"."invoice_items" USING "btree" ("component_id");
-
-
-
 CREATE INDEX "invoice_items_invoice_id_fkey_idx" ON "public"."invoice_items" USING "btree" ("invoice_id");
-
-
-
 CREATE INDEX "invoices_academic_year_id_fkey_idx" ON "public"."invoices" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "issue_categories_school_id_fkey_idx" ON "public"."issue_categories" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "issue_comments_commented_by_fkey_idx" ON "public"."issue_comments" USING "btree" ("commented_by");
-
-
-
 CREATE INDEX "issue_comments_issue_id_fkey_idx" ON "public"."issue_comments" USING "btree" ("issue_id");
-
-
-
 CREATE INDEX "issues_assigned_to_user_id_fkey_idx" ON "public"."issues" USING "btree" ("assigned_to_user_id");
-
-
-
 CREATE INDEX "issues_category_id_fkey_idx" ON "public"."issues" USING "btree" ("category_id");
-
-
-
 CREATE INDEX "issues_raised_by_user_id_fkey_idx" ON "public"."issues" USING "btree" ("raised_by_user_id");
-
-
-
 CREATE INDEX "job_applications_job_id_fkey_idx" ON "public"."job_applications" USING "btree" ("job_id");
-
-
-
 CREATE INDEX "job_applications_school_id_fkey_idx" ON "public"."job_applications" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "job_postings_school_id_fkey_idx" ON "public"."job_postings" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "library_book_categories_parent_id_fkey_idx" ON "public"."library_book_categories" USING "btree" ("parent_id");
-
-
-
 CREATE INDEX "library_book_categories_school_id_fkey_idx" ON "public"."library_book_categories" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "library_book_copies_book_id_fkey_idx" ON "public"."library_book_copies" USING "btree" ("book_id");
-
-
-
 CREATE INDEX "library_book_reservations_book_id_fkey_idx" ON "public"."library_book_reservations" USING "btree" ("book_id");
-
-
-
 CREATE INDEX "library_book_reservations_school_id_fkey_idx" ON "public"."library_book_reservations" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "library_book_reservations_user_id_fkey_idx" ON "public"."library_book_reservations" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "library_books_category_id_fkey_idx" ON "public"."library_books" USING "btree" ("category_id");
-
-
-
 CREATE INDEX "library_books_publisher_id_fkey_idx" ON "public"."library_books" USING "btree" ("publisher_id");
-
-
-
 CREATE INDEX "library_books_school_id_fkey_idx" ON "public"."library_books" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "library_digital_resources_category_id_fkey_idx" ON "public"."library_digital_resources" USING "btree" ("category_id");
-
-
-
 CREATE INDEX "library_digital_resources_school_id_fkey_idx" ON "public"."library_digital_resources" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "library_fine_settings_school_id_fkey_idx" ON "public"."library_fine_settings" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "library_publishers_school_id_fkey_idx" ON "public"."library_publishers" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "library_transactions_copy_id_fkey_idx" ON "public"."library_transactions" USING "btree" ("copy_id");
-
-
-
 CREATE INDEX "library_transactions_issued_by_fkey_idx" ON "public"."library_transactions" USING "btree" ("issued_by");
-
-
-
 CREATE INDEX "library_transactions_returned_by_fkey_idx" ON "public"."library_transactions" USING "btree" ("returned_by");
-
-
-
 CREATE INDEX "library_transactions_school_id_fkey_idx" ON "public"."library_transactions" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "library_transactions_user_id_fkey_idx" ON "public"."library_transactions" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "library_vendors_school_id_fkey_idx" ON "public"."library_vendors" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "lms_assessment_attempts_school_id_fkey_idx" ON "public"."lms_assessment_attempts" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "lms_assessment_attempts_student_id_fkey_idx" ON "public"."lms_assessment_attempts" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "lms_assessment_questions_assessment_id_fkey_idx" ON "public"."lms_assessment_questions" USING "btree" ("assessment_id");
-
-
-
 CREATE INDEX "lms_assignment_submissions_school_id_fkey_idx" ON "public"."lms_assignment_submissions" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "lms_assignment_submissions_student_id_fkey_idx" ON "public"."lms_assignment_submissions" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "lms_assignments_created_by_teacher_id_fkey_idx" ON "public"."lms_assignments" USING "btree" ("created_by_teacher_id");
-
-
-
 CREATE INDEX "lms_assignments_school_id_fkey_idx" ON "public"."lms_assignments" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "lms_assignments_subject_id_fkey_idx" ON "public"."lms_assignments" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "lms_online_assessments_created_by_fkey_idx" ON "public"."lms_online_assessments" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "lms_online_assessments_school_id_fkey_idx" ON "public"."lms_online_assessments" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "lms_online_assessments_subject_id_fkey_idx" ON "public"."lms_online_assessments" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "marks_exam_id_fkey_idx" ON "public"."marks" USING "btree" ("exam_id");
-
-
-
 CREATE INDEX "marks_subject_id_fkey_idx" ON "public"."marks" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "objective_exam_questions_question_id_fkey_idx" ON "public"."objective_exam_questions" USING "btree" ("question_id");
-
-
-
 CREATE INDEX "objective_exam_results_school_id_fkey_idx" ON "public"."objective_exam_results" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "objective_exam_results_student_id_fkey_idx" ON "public"."objective_exam_results" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "objective_exams_academic_year_id_fkey_idx" ON "public"."objective_exams" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "objective_exams_created_by_fkey_idx" ON "public"."objective_exams" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "objective_exams_school_id_fkey_idx" ON "public"."objective_exams" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "payment_allocations_invoice_id_fkey_idx" ON "public"."payment_allocations" USING "btree" ("invoice_id");
-
-
-
 CREATE INDEX "payment_allocations_payment_id_fkey_idx" ON "public"."payment_allocations" USING "btree" ("payment_id");
-
-
-
 CREATE INDEX "payment_reconciliation_reconciled_by_fkey_idx" ON "public"."payment_reconciliation" USING "btree" ("reconciled_by");
-
-
-
 CREATE INDEX "payments_recorded_by_fkey_idx" ON "public"."payments" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "payments_student_id_fkey_idx" ON "public"."payments" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "payroll_components_school_id_fkey_idx" ON "public"."payroll_components" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "payroll_entries_school_id_fkey_idx" ON "public"."payroll_entries" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "payroll_entries_user_id_fkey_idx" ON "public"."payroll_entries" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "pre_admission_exams_school_id_fkey_idx" ON "public"."pre_admission_exams" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "pre_admission_registrations_lead_id_fkey_idx" ON "public"."pre_admission_registrations" USING "btree" ("lead_id");
-
-
-
 CREATE INDEX "purchase_order_items_item_id_fkey_idx" ON "public"."purchase_order_items" USING "btree" ("item_id");
-
-
-
 CREATE INDEX "purchase_order_items_po_id_fkey_idx" ON "public"."purchase_order_items" USING "btree" ("po_id");
-
-
-
 CREATE INDEX "purchase_orders_created_by_fkey_idx" ON "public"."purchase_orders" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "purchase_orders_requisition_id_fkey_idx" ON "public"."purchase_orders" USING "btree" ("requisition_id");
-
-
-
 CREATE INDEX "purchase_orders_vendor_id_fkey_idx" ON "public"."purchase_orders" USING "btree" ("vendor_id");
-
-
-
 CREATE INDEX "purchase_requisition_items_item_id_fkey_idx" ON "public"."purchase_requisition_items" USING "btree" ("item_id");
-
-
-
 CREATE INDEX "purchase_requisition_items_requisition_id_fkey_idx" ON "public"."purchase_requisition_items" USING "btree" ("requisition_id");
-
-
-
 CREATE INDEX "purchase_requisitions_approved_by_fkey_idx" ON "public"."purchase_requisitions" USING "btree" ("approved_by");
-
-
-
 CREATE INDEX "purchase_requisitions_requested_by_fkey_idx" ON "public"."purchase_requisitions" USING "btree" ("requested_by");
-
-
-
 CREATE INDEX "purchase_rfqs_created_by_fkey_idx" ON "public"."purchase_rfqs" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "purchase_rfqs_requisition_id_fkey_idx" ON "public"."purchase_rfqs" USING "btree" ("requisition_id");
-
-
-
 CREATE INDEX "question_bank_school_id_fkey_idx" ON "public"."question_bank" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "question_bank_subject_id_fkey_idx" ON "public"."question_bank" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "refunds_approved_by_fkey_idx" ON "public"."refunds" USING "btree" ("approved_by");
-
-
-
 CREATE INDEX "refunds_payment_id_fkey_idx" ON "public"."refunds" USING "btree" ("payment_id");
-
-
-
 CREATE INDEX "school_events_school_id_fkey_idx" ON "public"."school_events" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "school_feature_flags_enabled_by_fkey_idx" ON "public"."school_feature_flags" USING "btree" ("enabled_by");
-
-
-
 CREATE INDEX "school_feature_flags_feature_flag_id_fkey_idx" ON "public"."school_feature_flags" USING "btree" ("feature_flag_id");
-
-
-
 CREATE INDEX "school_modules_enabled_by_fkey_idx" ON "public"."school_modules" USING "btree" ("enabled_by");
-
-
-
 CREATE INDEX "school_settings_updated_by_fkey_idx" ON "public"."school_settings" USING "btree" ("updated_by");
-
-
-
 CREATE INDEX "service_api_keys_created_by_fkey_idx" ON "public"."service_api_keys" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "skill_categories_school_id_fkey_idx" ON "public"."skill_categories" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "skills_school_id_fkey_idx" ON "public"."skills" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "skills_skill_category_id_fkey_idx" ON "public"."skills" USING "btree" ("skill_category_id");
-
-
-
 CREATE INDEX "staff_attendance_modified_by_fkey_idx" ON "public"."staff_attendance" USING "btree" ("modified_by");
-
-
-
 CREATE INDEX "staff_attendance_school_id_fkey_idx" ON "public"."staff_attendance" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_feedback_cycle_id_fkey_idx" ON "public"."staff_feedback" USING "btree" ("cycle_id");
-
-
-
 CREATE INDEX "staff_feedback_cycles_school_id_fkey_idx" ON "public"."staff_feedback_cycles" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_feedback_reviewee_id_fkey_idx" ON "public"."staff_feedback" USING "btree" ("reviewee_id");
-
-
-
 CREATE INDEX "staff_feedback_reviewer_id_fkey_idx" ON "public"."staff_feedback" USING "btree" ("reviewer_id");
-
-
-
 CREATE INDEX "staff_feedback_school_id_fkey_idx" ON "public"."staff_feedback" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_inventory_assignments_inventory_item_id_fkey_idx" ON "public"."staff_inventory_assignments" USING "btree" ("inventory_item_id");
-
-
-
 CREATE INDEX "staff_inventory_assignments_school_id_fkey_idx" ON "public"."staff_inventory_assignments" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_inventory_assignments_user_id_fkey_idx" ON "public"."staff_inventory_assignments" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "staff_late_arrivals_school_id_fkey_idx" ON "public"."staff_late_arrivals" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_late_arrivals_user_id_fkey_idx" ON "public"."staff_late_arrivals" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "staff_leaves_approved_by_fkey_idx" ON "public"."staff_leaves" USING "btree" ("approved_by");
-
-
-
 CREATE INDEX "staff_leaves_school_id_fkey_idx" ON "public"."staff_leaves" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_leaves_user_id_fkey_idx" ON "public"."staff_leaves" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "staff_professional_development_school_id_fkey_idx" ON "public"."staff_professional_development" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_professional_development_user_id_fkey_idx" ON "public"."staff_professional_development" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "staff_shift_assignments_school_id_fkey_idx" ON "public"."staff_shift_assignments" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_shift_assignments_shift_id_fkey_idx" ON "public"."staff_shift_assignments" USING "btree" ("shift_id");
-
-
-
 CREATE INDEX "staff_shifts_school_id_fkey_idx" ON "public"."staff_shifts" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_tasks_assigned_by_fkey_idx" ON "public"."staff_tasks" USING "btree" ("assigned_by");
-
-
-
 CREATE INDEX "staff_tasks_assigned_to_fkey_idx" ON "public"."staff_tasks" USING "btree" ("assigned_to");
-
-
-
 CREATE INDEX "staff_tasks_school_id_fkey_idx" ON "public"."staff_tasks" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_wall_comments_commented_by_fkey_idx" ON "public"."staff_wall_comments" USING "btree" ("commented_by");
-
-
-
 CREATE INDEX "staff_wall_comments_post_id_fkey_idx" ON "public"."staff_wall_comments" USING "btree" ("post_id");
-
-
-
 CREATE INDEX "staff_wall_comments_school_id_fkey_idx" ON "public"."staff_wall_comments" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_wall_likes_school_id_fkey_idx" ON "public"."staff_wall_likes" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "staff_wall_likes_user_id_fkey_idx" ON "public"."staff_wall_likes" USING "btree" ("user_id");
-
-
-
 CREATE INDEX "staff_wall_posts_posted_by_fkey_idx" ON "public"."staff_wall_posts" USING "btree" ("posted_by");
-
-
-
 CREATE INDEX "staff_wall_posts_school_id_fkey_idx" ON "public"."staff_wall_posts" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "store_order_items_item_id_fkey_idx" ON "public"."store_order_items" USING "btree" ("item_id");
-
-
-
 CREATE INDEX "store_order_items_order_id_fkey_idx" ON "public"."store_order_items" USING "btree" ("order_id");
-
-
-
 CREATE INDEX "store_orders_student_id_fkey_idx" ON "public"."store_orders" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "store_size_groups_school_id_fkey_idx" ON "public"."store_size_groups" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "student_achievements_academic_year_id_fkey_idx" ON "public"."student_achievements" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "student_achievements_awarded_by_user_id_fkey_idx" ON "public"."student_achievements" USING "btree" ("awarded_by_user_id");
-
-
-
 CREATE INDEX "student_achievements_category_id_fkey_idx" ON "public"."student_achievements" USING "btree" ("category_id");
-
-
-
 CREATE INDEX "student_achievements_school_id_fkey_idx" ON "public"."student_achievements" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "student_achievements_student_id_fkey_idx" ON "public"."student_achievements" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "student_additional_fees_academic_year_id_fkey_idx" ON "public"."student_additional_fees" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "student_additional_fees_assigned_by_fkey_idx" ON "public"."student_additional_fees" USING "btree" ("assigned_by");
-
-
-
 CREATE INDEX "student_additional_fees_component_id_fkey_idx" ON "public"."student_additional_fees" USING "btree" ("component_id");
-
-
-
 CREATE INDEX "student_additional_fees_school_id_fkey_idx" ON "public"."student_additional_fees" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "student_attendance_2026_01_class_id_date_idx" ON "public"."student_attendance_2026_01" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_recorded_by_fkey_idx" ON ONLY "public"."student_attendance" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_01_recorded_by_idx" ON "public"."student_attendance_2026_01" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_01_school_id_date_idx" ON "public"."student_attendance_2026_01" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_01_school_id_student_id_date_idx" ON "public"."student_attendance_2026_01" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_01_student_id_date_idx" ON "public"."student_attendance_2026_01" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_02_class_id_date_idx" ON "public"."student_attendance_2026_02" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_02_recorded_by_idx" ON "public"."student_attendance_2026_02" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_02_school_id_date_idx" ON "public"."student_attendance_2026_02" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_02_school_id_student_id_date_idx" ON "public"."student_attendance_2026_02" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_02_student_id_date_idx" ON "public"."student_attendance_2026_02" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_03_class_id_date_idx" ON "public"."student_attendance_2026_03" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_03_recorded_by_idx" ON "public"."student_attendance_2026_03" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_03_school_id_date_idx" ON "public"."student_attendance_2026_03" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_03_school_id_student_id_date_idx" ON "public"."student_attendance_2026_03" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_03_student_id_date_idx" ON "public"."student_attendance_2026_03" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_04_class_id_date_idx" ON "public"."student_attendance_2026_04" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_04_recorded_by_idx" ON "public"."student_attendance_2026_04" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_04_school_id_date_idx" ON "public"."student_attendance_2026_04" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_04_school_id_student_id_date_idx" ON "public"."student_attendance_2026_04" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_04_student_id_date_idx" ON "public"."student_attendance_2026_04" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_05_class_id_date_idx" ON "public"."student_attendance_2026_05" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_05_recorded_by_idx" ON "public"."student_attendance_2026_05" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_05_school_id_date_idx" ON "public"."student_attendance_2026_05" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_05_school_id_student_id_date_idx" ON "public"."student_attendance_2026_05" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_05_student_id_date_idx" ON "public"."student_attendance_2026_05" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_06_class_id_date_idx" ON "public"."student_attendance_2026_06" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_06_recorded_by_idx" ON "public"."student_attendance_2026_06" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_06_school_id_date_idx" ON "public"."student_attendance_2026_06" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_06_school_id_student_id_date_idx" ON "public"."student_attendance_2026_06" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_06_student_id_date_idx" ON "public"."student_attendance_2026_06" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_07_class_id_date_idx" ON "public"."student_attendance_2026_07" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_07_recorded_by_idx" ON "public"."student_attendance_2026_07" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_07_school_id_date_idx" ON "public"."student_attendance_2026_07" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_07_school_id_student_id_date_idx" ON "public"."student_attendance_2026_07" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_07_student_id_date_idx" ON "public"."student_attendance_2026_07" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_08_class_id_date_idx" ON "public"."student_attendance_2026_08" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_08_recorded_by_idx" ON "public"."student_attendance_2026_08" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_08_school_id_date_idx" ON "public"."student_attendance_2026_08" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_08_school_id_student_id_date_idx" ON "public"."student_attendance_2026_08" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_08_student_id_date_idx" ON "public"."student_attendance_2026_08" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_09_class_id_date_idx" ON "public"."student_attendance_2026_09" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_09_recorded_by_idx" ON "public"."student_attendance_2026_09" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_09_school_id_date_idx" ON "public"."student_attendance_2026_09" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_09_school_id_student_id_date_idx" ON "public"."student_attendance_2026_09" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_09_student_id_date_idx" ON "public"."student_attendance_2026_09" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_10_class_id_date_idx" ON "public"."student_attendance_2026_10" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_10_recorded_by_idx" ON "public"."student_attendance_2026_10" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_10_school_id_date_idx" ON "public"."student_attendance_2026_10" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_10_school_id_student_id_date_idx" ON "public"."student_attendance_2026_10" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_10_student_id_date_idx" ON "public"."student_attendance_2026_10" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_11_class_id_date_idx" ON "public"."student_attendance_2026_11" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_11_recorded_by_idx" ON "public"."student_attendance_2026_11" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_11_school_id_date_idx" ON "public"."student_attendance_2026_11" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_11_school_id_student_id_date_idx" ON "public"."student_attendance_2026_11" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_11_student_id_date_idx" ON "public"."student_attendance_2026_11" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_12_class_id_date_idx" ON "public"."student_attendance_2026_12" USING "btree" ("class_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_12_recorded_by_idx" ON "public"."student_attendance_2026_12" USING "btree" ("recorded_by");
-
-
-
 CREATE INDEX "student_attendance_2026_12_school_id_date_idx" ON "public"."student_attendance_2026_12" USING "btree" ("school_id", "date");
-
-
-
 CREATE INDEX "student_attendance_2026_12_school_id_student_id_date_idx" ON "public"."student_attendance_2026_12" USING "btree" ("school_id", "student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_attendance_2026_12_student_id_date_idx" ON "public"."student_attendance_2026_12" USING "btree" ("student_id", "date" DESC);
-
-
-
 CREATE INDEX "student_diary_entries_created_by_fkey_idx" ON "public"."student_diary_entries" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "student_diary_entries_school_id_fkey_idx" ON "public"."student_diary_entries" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "student_documents_uploaded_by_fkey_idx" ON "public"."student_documents" USING "btree" ("uploaded_by");
-
-
-
 CREATE INDEX "student_documents_verified_by_fkey_idx" ON "public"."student_documents" USING "btree" ("verified_by");
-
-
-
 CREATE INDEX "student_fee_discounts_academic_year_id_fkey_idx" ON "public"."student_fee_discounts" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "student_fee_discounts_approved_by_fkey_idx" ON "public"."student_fee_discounts" USING "btree" ("approved_by");
-
-
-
 CREATE INDEX "student_fee_discounts_discount_id_fkey_idx" ON "public"."student_fee_discounts" USING "btree" ("discount_id");
-
-
-
 CREATE INDEX "student_measurements_school_id_fkey_idx" ON "public"."student_measurements" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "student_report_cards_academic_year_id_fkey_idx" ON "public"."student_report_cards" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "student_report_cards_class_id_fkey_idx" ON "public"."student_report_cards" USING "btree" ("class_id");
-
-
-
 CREATE INDEX "student_report_cards_exam_id_fkey_idx" ON "public"."student_report_cards" USING "btree" ("exam_id");
-
-
-
 CREATE INDEX "student_report_cards_generated_by_fkey_idx" ON "public"."student_report_cards" USING "btree" ("generated_by");
-
-
-
 CREATE INDEX "student_report_cards_published_by_fkey_idx" ON "public"."student_report_cards" USING "btree" ("published_by");
-
-
-
 CREATE INDEX "student_report_cards_template_id_fkey_idx" ON "public"."student_report_cards" USING "btree" ("template_id");
-
-
-
 CREATE INDEX "student_skill_assessments_academic_year_id_fkey_idx" ON "public"."student_skill_assessments" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "student_skill_assessments_assessed_by_fkey_idx" ON "public"."student_skill_assessments" USING "btree" ("assessed_by");
-
-
-
 CREATE INDEX "student_skill_assessments_school_id_fkey_idx" ON "public"."student_skill_assessments" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "student_skill_assessments_skill_id_fkey_idx" ON "public"."student_skill_assessments" USING "btree" ("skill_id");
-
-
-
 CREATE INDEX "student_transport_assignments_academic_year_id_fkey_idx" ON "public"."student_transport_assignments" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "student_transport_assignments_assigned_by_fkey_idx" ON "public"."student_transport_assignments" USING "btree" ("assigned_by");
-
-
-
 CREATE INDEX "student_transport_assignments_drop_stop_id_fkey_idx" ON "public"."student_transport_assignments" USING "btree" ("drop_stop_id");
-
-
-
 CREATE INDEX "student_transport_assignments_pickup_stop_id_fkey_idx" ON "public"."student_transport_assignments" USING "btree" ("pickup_stop_id");
-
-
-
 CREATE INDEX "student_transport_assignments_route_id_fkey_idx" ON "public"."student_transport_assignments" USING "btree" ("route_id");
-
-
-
 CREATE INDEX "student_transport_assignments_school_id_fkey_idx" ON "public"."student_transport_assignments" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "syllabus_coverage_class_id_fkey_idx" ON "public"."syllabus_coverage" USING "btree" ("class_id");
-
-
-
 CREATE INDEX "syllabus_coverage_curriculum_id_fkey_idx" ON "public"."syllabus_coverage" USING "btree" ("curriculum_id");
-
-
-
 CREATE INDEX "syllabus_coverage_school_id_fkey_idx" ON "public"."syllabus_coverage" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "syllabus_coverage_teacher_id_fkey_idx" ON "public"."syllabus_coverage" USING "btree" ("teacher_id");
-
-
-
 CREATE INDEX "tc_requests_approved_by_fkey_idx" ON "public"."tc_requests" USING "btree" ("approved_by");
-
-
-
 CREATE INDEX "tc_requests_school_id_fkey_idx" ON "public"."tc_requests" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "tc_requests_student_id_fkey_idx" ON "public"."tc_requests" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "teaching_plan_templates_school_id_fkey_idx" ON "public"."teaching_plan_templates" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "teaching_plan_templates_subject_id_fkey_idx" ON "public"."teaching_plan_templates" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "teaching_plans_academic_year_id_fkey_idx" ON "public"."teaching_plans" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "teaching_plans_class_id_fkey_idx" ON "public"."teaching_plans" USING "btree" ("class_id");
-
-
-
 CREATE INDEX "teaching_plans_school_id_fkey_idx" ON "public"."teaching_plans" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "teaching_plans_subject_id_fkey_idx" ON "public"."teaching_plans" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "teaching_plans_supervisor_id_fkey_idx" ON "public"."teaching_plans" USING "btree" ("supervisor_id");
-
-
-
 CREATE INDEX "timetable_academic_year_id_fkey_idx" ON "public"."timetable" USING "btree" ("academic_year_id");
-
-
-
 CREATE INDEX "timetable_period_id_fkey_idx" ON "public"."timetable" USING "btree" ("period_id");
-
-
-
 CREATE INDEX "timetable_subject_id_fkey_idx" ON "public"."timetable" USING "btree" ("subject_id");
-
-
-
 CREATE INDEX "transport_daily_reports_school_id_fkey_idx" ON "public"."transport_daily_reports" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_daily_reports_submitted_by_fkey_idx" ON "public"."transport_daily_reports" USING "btree" ("submitted_by");
-
-
-
 CREATE INDEX "transport_route_changes_changed_by_fkey_idx" ON "public"."transport_route_changes" USING "btree" ("changed_by");
-
-
-
 CREATE INDEX "transport_route_changes_new_route_id_fkey_idx" ON "public"."transport_route_changes" USING "btree" ("new_route_id");
-
-
-
 CREATE INDEX "transport_route_changes_new_stop_id_fkey_idx" ON "public"."transport_route_changes" USING "btree" ("new_stop_id");
-
-
-
 CREATE INDEX "transport_route_changes_old_route_id_fkey_idx" ON "public"."transport_route_changes" USING "btree" ("old_route_id");
-
-
-
 CREATE INDEX "transport_route_changes_old_stop_id_fkey_idx" ON "public"."transport_route_changes" USING "btree" ("old_stop_id");
-
-
-
 CREATE INDEX "transport_route_changes_school_id_fkey_idx" ON "public"."transport_route_changes" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_route_changes_student_id_fkey_idx" ON "public"."transport_route_changes" USING "btree" ("student_id");
-
-
-
 CREATE INDEX "transport_routes_vehicle_id_fkey_idx" ON "public"."transport_routes" USING "btree" ("vehicle_id");
-
-
-
 CREATE INDEX "transport_vehicle_tracking_school_id_fkey_idx" ON ONLY "public"."transport_vehicle_tracking" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_01_school_id_idx" ON "public"."transport_tracking_2026_01" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_01_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_01" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_02_school_id_idx" ON "public"."transport_tracking_2026_02" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_02_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_02" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_03_school_id_idx" ON "public"."transport_tracking_2026_03" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_03_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_03" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_04_school_id_idx" ON "public"."transport_tracking_2026_04" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_04_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_04" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_05_school_id_idx" ON "public"."transport_tracking_2026_05" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_05_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_05" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_06_school_id_idx" ON "public"."transport_tracking_2026_06" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_06_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_06" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_07_school_id_idx" ON "public"."transport_tracking_2026_07" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_07_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_07" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_08_school_id_idx" ON "public"."transport_tracking_2026_08" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_08_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_08" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_09_school_id_idx" ON "public"."transport_tracking_2026_09" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_09_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_09" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_10_school_id_idx" ON "public"."transport_tracking_2026_10" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_10_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_10" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_11_school_id_idx" ON "public"."transport_tracking_2026_11" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_11_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_11" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_tracking_2026_12_school_id_idx" ON "public"."transport_tracking_2026_12" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "transport_tracking_2026_12_vehicle_id_recorded_at_idx" ON "public"."transport_tracking_2026_12" USING "btree" ("vehicle_id", "recorded_at" DESC);
-
-
-
 CREATE INDEX "transport_vehicle_documents_uploaded_by_fkey_idx" ON "public"."transport_vehicle_documents" USING "btree" ("uploaded_by");
-
-
-
 CREATE INDEX "transport_vehicle_documents_vehicle_id_fkey_idx" ON "public"."transport_vehicle_documents" USING "btree" ("vehicle_id");
-
-
-
 CREATE INDEX "transport_vehicle_maintenance_created_by_fkey_idx" ON "public"."transport_vehicle_maintenance" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "transport_vehicle_maintenance_vehicle_id_fkey_idx" ON "public"."transport_vehicle_maintenance" USING "btree" ("vehicle_id");
-
-
-
 CREATE INDEX "transport_vehicles_driver_profile_id_fkey_idx" ON "public"."transport_vehicles" USING "btree" ("driver_profile_id");
-
-
-
 CREATE INDEX "user_roles_assigned_by_fkey_idx" ON "public"."user_roles" USING "btree" ("assigned_by");
-
-
-
 CREATE INDEX "vendor_quotation_items_item_id_fkey_idx" ON "public"."vendor_quotation_items" USING "btree" ("item_id");
-
-
-
 CREATE INDEX "vendor_quotation_items_quotation_id_fkey_idx" ON "public"."vendor_quotation_items" USING "btree" ("quotation_id");
-
-
-
 CREATE INDEX "vendor_quotations_rfq_id_fkey_idx" ON "public"."vendor_quotations" USING "btree" ("rfq_id");
-
-
-
 CREATE INDEX "vendor_quotations_school_id_fkey_idx" ON "public"."vendor_quotations" USING "btree" ("school_id");
-
-
-
 CREATE INDEX "vendor_quotations_vendor_id_fkey_idx" ON "public"."vendor_quotations" USING "btree" ("vendor_id");
-
-
-
 CREATE INDEX "voice_sms_campaigns_created_by_fkey_idx" ON "public"."voice_sms_campaigns" USING "btree" ("created_by");
-
-
-
 CREATE INDEX "voice_sms_campaigns_school_id_fkey_idx" ON "public"."voice_sms_campaigns" USING "btree" ("school_id");
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_01_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_01_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_01_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_01_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_01_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_01_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_02_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_02_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_02_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_02_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_02_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_02_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_03_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_03_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_03_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_03_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_03_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_03_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_04_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_04_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_04_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_04_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_04_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_04_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_05_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_05_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_05_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_05_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_05_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_05_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_06_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_06_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_06_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_06_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_06_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_06_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_07_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_07_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_07_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_07_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_07_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_07_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_08_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_08_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_08_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_08_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_08_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_08_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_09_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_09_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_09_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_09_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_09_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_09_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_10_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_10_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_10_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_10_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_10_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_10_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_11_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_11_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_11_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_11_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_11_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_11_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_12_feature_flag_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_12_feature_status_idx";
-
-
-
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_12_pkey";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_12_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_12_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_12_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_01_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_01_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_01_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_01_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_01_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_01_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_01_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_01_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_02_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_02_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_02_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_02_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_02_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_02_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_02_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_02_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_03_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_03_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_03_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_03_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_03_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_03_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_03_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_03_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_04_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_04_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_04_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_04_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_04_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_04_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_04_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_04_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_05_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_05_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_05_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_05_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_05_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_05_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_05_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_05_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_06_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_06_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_06_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_06_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_06_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_06_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_06_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_06_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_07_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_07_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_07_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_07_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_07_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_07_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_07_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_07_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_08_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_08_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_08_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_08_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_08_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_08_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_08_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_08_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_09_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_09_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_09_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_09_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_09_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_09_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_09_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_09_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_10_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_10_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_10_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_10_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_10_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_10_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_10_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_10_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_11_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_11_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_11_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_11_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_11_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_11_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_11_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_11_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_changes_gin" ATTACH PARTITION "public"."audit_logs_2026_12_changes_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_new_data_gin" ATTACH PARTITION "public"."audit_logs_2026_12_new_data_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_old_data_gin" ATTACH PARTITION "public"."audit_logs_2026_12_old_data_idx";
-
-
-
 ALTER INDEX "public"."audit_logs_pkey" ATTACH PARTITION "public"."audit_logs_2026_12_pkey";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_request" ATTACH PARTITION "public"."audit_logs_2026_12_request_id_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_school_date" ATTACH PARTITION "public"."audit_logs_2026_12_school_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_table_action" ATTACH PARTITION "public"."audit_logs_2026_12_table_name_action_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_audit_logs_user_date" ATTACH PARTITION "public"."audit_logs_2026_12_user_id_created_at_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_01_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_01_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_01_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_01_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_01_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_01_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_01_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_02_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_02_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_02_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_02_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_02_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_02_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_02_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_03_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_03_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_03_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_03_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_03_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_03_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_03_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_04_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_04_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_04_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_04_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_04_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_04_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_04_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_05_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_05_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_05_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_05_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_05_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_05_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_05_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_06_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_06_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_06_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_06_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_06_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_06_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_06_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_07_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_07_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_07_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_07_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_07_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_07_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_07_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_08_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_08_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_08_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_08_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_08_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_08_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_08_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_09_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_09_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_09_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_09_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_09_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_09_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_09_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_10_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_10_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_10_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_10_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_10_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_10_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_10_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_11_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_11_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_11_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_11_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_11_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_11_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_11_student_id_date_key";
-
-
-
 ALTER INDEX "public"."idx_attendance_class_date" ATTACH PARTITION "public"."student_attendance_2026_12_class_id_date_idx";
-
-
-
 ALTER INDEX "public"."student_attendance_pkey" ATTACH PARTITION "public"."student_attendance_2026_12_pkey";
-
-
-
 ALTER INDEX "public"."student_attendance_recorded_by_fkey_idx" ATTACH PARTITION "public"."student_attendance_2026_12_recorded_by_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_date" ATTACH PARTITION "public"."student_attendance_2026_12_school_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_school_student_date" ATTACH PARTITION "public"."student_attendance_2026_12_school_id_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."idx_attendance_student" ATTACH PARTITION "public"."student_attendance_2026_12_student_id_date_idx";
-
-
-
 ALTER INDEX "public"."uq_student_daily_attendance" ATTACH PARTITION "public"."student_attendance_2026_12_student_id_date_key";
-
-
-
 ALTER INDEX "public"."student_objective_answers_pkey" ATTACH PARTITION "public"."student_objective_answers_2026_02_pkey";
-
-
-
 ALTER INDEX "public"."student_objective_answers_pkey" ATTACH PARTITION "public"."student_objective_answers_2026_03_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_01_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_01_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_01_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_02_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_02_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_02_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_03_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_03_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_03_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_04_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_04_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_04_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_05_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_05_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_05_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_06_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_06_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_06_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_07_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_07_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_07_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_08_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_08_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_08_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_09_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_09_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_09_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_10_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_10_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_10_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_11_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_11_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_11_vehicle_id_recorded_at_idx";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_pkey" ATTACH PARTITION "public"."transport_tracking_2026_12_pkey";
-
-
-
 ALTER INDEX "public"."transport_vehicle_tracking_school_id_fkey_idx" ATTACH PARTITION "public"."transport_tracking_2026_12_school_id_idx";
-
-
-
 ALTER INDEX "public"."idx_tracking_vehicle_latest" ATTACH PARTITION "public"."transport_tracking_2026_12_vehicle_id_recorded_at_idx";
-
-
-
 CREATE OR REPLACE TRIGGER "audit_achievements_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."student_achievements" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_announcements_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."announcements" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_approvals_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."communication_approvals" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_assign_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."student_transport_assignments" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_attendance_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."student_attendance" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_campaigns_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."communication_campaigns" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_class_fee_structure_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."class_fee_structure" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_classes_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."classes" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_clubs_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."clubs" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_discounts_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."discounts" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_fee_components_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."fee_components" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_fee_template_components_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."fee_template_components" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_fee_templates_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."fee_templates" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_invoices_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."invoices" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_maintenance_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."transport_vehicle_maintenance" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_members_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."club_memberships" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_payments_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."payments" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_positions_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."club_position_holders" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_profiles_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."profiles" FOR EACH ROW EXECUTE FUNCTION "public"."audit_profile_changes"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_reconciliation_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."payment_reconciliation" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_routes_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."transport_routes" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_streams_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."streams" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_student_diary_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."student_diary_entries" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_student_fee_discounts_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."student_fee_discounts" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_student_fees_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."student_additional_fees" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_students_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."students" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_subjects_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."subjects" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_teachers_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."teachers" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_timetable_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."timetable" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_user_roles_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."user_roles" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_vehicles_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."transport_vehicles" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "audit_voice_campaigns_trigger" AFTER INSERT OR DELETE OR UPDATE ON "public"."voice_sms_campaigns" FOR EACH ROW EXECUTE FUNCTION "public"."audit_trigger"();
-
-
-
 CREATE OR REPLACE TRIGGER "auto_record_class_history" AFTER INSERT OR UPDATE OF "current_class_id" ON "public"."students" FOR EACH ROW WHEN (("new"."current_class_id" IS NOT NULL)) EXECUTE FUNCTION "public"."record_class_history"();
-
-
-
 CREATE OR REPLACE TRIGGER "auto_update_invoice_status_trigger" BEFORE INSERT OR UPDATE OF "amount_paid", "total_amount", "due_date" ON "public"."invoices" FOR EACH ROW EXECUTE FUNCTION "public"."update_invoice_status_logic"();
-
-
-
 CREATE OR REPLACE TRIGGER "check_active_academic_year_trigger" BEFORE UPDATE ON "public"."academic_years" FOR EACH ROW EXECUTE FUNCTION "public"."check_active_academic_year"();
-
-
-
 CREATE OR REPLACE TRIGGER "create_user_preferences_trigger" AFTER INSERT ON "public"."profiles" FOR EACH ROW EXECUTE FUNCTION "public"."create_default_user_preferences"();
-
-
-
 CREATE OR REPLACE TRIGGER "maintain_class_strength" AFTER INSERT OR UPDATE OF "current_class_id" ON "public"."students" FOR EACH ROW WHEN (("new"."is_active" = true)) EXECUTE FUNCTION "public"."update_class_strength"();
-
-
-
 CREATE OR REPLACE TRIGGER "trg_book_barcode" BEFORE INSERT ON "public"."library_book_copies" FOR EACH ROW EXECUTE FUNCTION "public"."generate_book_barcode"();
-
-
-
 CREATE OR REPLACE TRIGGER "trg_process_transfer" AFTER UPDATE ON "public"."inventory_stock_transfers" FOR EACH ROW EXECUTE FUNCTION "public"."process_stock_transfer"();
-
-
-
 CREATE OR REPLACE TRIGGER "trg_stock_damage" AFTER INSERT ON "public"."inventory_damaged_items" FOR EACH ROW EXECUTE FUNCTION "public"."update_stock_on_damage"();
-
-
-
 CREATE OR REPLACE TRIGGER "trg_stock_issue" AFTER INSERT ON "public"."inventory_issue_items" FOR EACH ROW EXECUTE FUNCTION "public"."update_stock_on_issue"();
-
-
-
 CREATE OR REPLACE TRIGGER "trg_stock_receipt" AFTER INSERT ON "public"."goods_receipt_items" FOR EACH ROW EXECUTE FUNCTION "public"."update_stock_on_receipt"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_achievements_updated_at" BEFORE UPDATE ON "public"."student_achievements" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_attendance_updated_at" BEFORE UPDATE ON "public"."student_attendance" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_classes_updated_at" BEFORE UPDATE ON "public"."classes" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_invoices_updated_at" BEFORE UPDATE ON "public"."invoices" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_profiles_updated_at" BEFORE UPDATE ON "public"."profiles" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_school_ai_quotas_updated_at" BEFORE UPDATE ON "public"."school_ai_quotas" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_school_modules_updated_at" BEFORE UPDATE ON "public"."school_modules" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_schools_updated_at" BEFORE UPDATE ON "public"."schools" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_service_api_keys_updated_at" BEFORE UPDATE ON "public"."service_api_keys" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_streams_updated_at" BEFORE UPDATE ON "public"."streams" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_student_contacts_updated_at" BEFORE UPDATE ON "public"."student_contacts" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_students_updated_at" BEFORE UPDATE ON "public"."students" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_subjects_updated_at" BEFORE UPDATE ON "public"."subjects" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_teacher_subjects_updated_at" BEFORE UPDATE ON "public"."teacher_subjects" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_teachers_updated_at" BEFORE UPDATE ON "public"."teachers" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_timetable_updated_at" BEFORE UPDATE ON "public"."timetable" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_user_preferences_updated_at" BEFORE UPDATE ON "public"."user_preferences" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 CREATE OR REPLACE TRIGGER "update_vehicles_updated_at" BEFORE UPDATE ON "public"."transport_vehicles" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
-
-
-
 ALTER TABLE ONLY "public"."academic_years"
     ADD CONSTRAINT "academic_years_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."achievement_categories"
     ADD CONSTRAINT "achievement_categories_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."admin_school_access"
     ADD CONSTRAINT "admin_school_access_granted_by_fkey" FOREIGN KEY ("granted_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."admin_school_access"
     ADD CONSTRAINT "admin_school_access_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."admin_school_access"
     ADD CONSTRAINT "admin_school_access_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."admission_leads"
     ADD CONSTRAINT "admission_leads_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."admission_leads"
     ADD CONSTRAINT "admission_leads_assigned_counselor_id_fkey" FOREIGN KEY ("assigned_counselor_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."admission_leads"
     ADD CONSTRAINT "admission_leads_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE "public"."ai_usage_records"
     ADD CONSTRAINT "ai_usage_records_feature_flag_id_fkey" FOREIGN KEY ("feature_flag_id") REFERENCES "public"."feature_flags"("id");
-
-
-
 ALTER TABLE "public"."ai_usage_records"
     ADD CONSTRAINT "ai_usage_records_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE "public"."ai_usage_records"
     ADD CONSTRAINT "ai_usage_records_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."announcements"
     ADD CONSTRAINT "announcements_approved_by_fkey" FOREIGN KEY ("approved_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."announcements"
     ADD CONSTRAINT "announcements_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."announcements"
     ADD CONSTRAINT "announcements_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE "public"."audit_logs"
     ADD CONSTRAINT "audit_logs_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE "public"."audit_logs"
     ADD CONSTRAINT "audit_logs_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessment_scores"
     ADD CONSTRAINT "baseline_assessment_scores_baseline_id_fkey" FOREIGN KEY ("baseline_id") REFERENCES "public"."baseline_assessments"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessment_scores"
     ADD CONSTRAINT "baseline_assessment_scores_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessment_scores"
     ADD CONSTRAINT "baseline_assessment_scores_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessments"
     ADD CONSTRAINT "baseline_assessments_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessments"
     ADD CONSTRAINT "baseline_assessments_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."baseline_assessments"
     ADD CONSTRAINT "baseline_assessments_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."biometric_devices"
     ADD CONSTRAINT "biometric_devices_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."biometric_logs"
     ADD CONSTRAINT "biometric_logs_device_id_fkey" FOREIGN KEY ("device_id") REFERENCES "public"."biometric_devices"("id");
-
-
-
 ALTER TABLE ONLY "public"."biometric_logs"
     ADD CONSTRAINT "biometric_logs_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."biometric_logs"
     ADD CONSTRAINT "biometric_logs_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."campaign_recipients"
     ADD CONSTRAINT "campaign_recipients_campaign_id_fkey" FOREIGN KEY ("campaign_id") REFERENCES "public"."communication_campaigns"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."campaign_recipients"
     ADD CONSTRAINT "campaign_recipients_recipient_user_id_fkey" FOREIGN KEY ("recipient_user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."certificate_issuance"
     ADD CONSTRAINT "certificate_issuance_issued_by_fkey" FOREIGN KEY ("issued_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."certificate_issuance"
     ADD CONSTRAINT "certificate_issuance_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."certificate_issuance"
     ADD CONSTRAINT "certificate_issuance_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id");
-
-
-
 ALTER TABLE ONLY "public"."certificate_issuance"
     ADD CONSTRAINT "certificate_issuance_template_id_fkey" FOREIGN KEY ("template_id") REFERENCES "public"."certificate_templates"("id");
-
-
-
 ALTER TABLE ONLY "public"."certificate_templates"
     ADD CONSTRAINT "certificate_templates_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."class_diary_entries"
     ADD CONSTRAINT "class_diary_entries_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."class_diary_entries"
     ADD CONSTRAINT "class_diary_entries_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."class_diary_entries"
     ADD CONSTRAINT "class_diary_entries_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."class_diary_entries"
     ADD CONSTRAINT "class_diary_entries_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."class_fee_structure"
     ADD CONSTRAINT "class_fee_structure_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."class_fee_structure"
     ADD CONSTRAINT "class_fee_structure_template_id_fkey" FOREIGN KEY ("template_id") REFERENCES "public"."fee_templates"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."class_history"
     ADD CONSTRAINT "class_history_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."class_history"
     ADD CONSTRAINT "class_history_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."class_history"
     ADD CONSTRAINT "class_history_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."class_history"
     ADD CONSTRAINT "class_history_moved_from_class_id_fkey" FOREIGN KEY ("moved_from_class_id") REFERENCES "public"."classes"("class_id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."class_history"
     ADD CONSTRAINT "class_history_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."class_history"
     ADD CONSTRAINT "class_history_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."class_periods"
     ADD CONSTRAINT "class_periods_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."class_periods"
     ADD CONSTRAINT "class_periods_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."class_subjects"
     ADD CONSTRAINT "class_subjects_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."class_subjects"
     ADD CONSTRAINT "class_subjects_primary_teacher_id_fkey" FOREIGN KEY ("primary_teacher_id") REFERENCES "public"."teachers"("teacher_id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."class_subjects"
     ADD CONSTRAINT "class_subjects_stream_id_fkey" FOREIGN KEY ("stream_id") REFERENCES "public"."streams"("id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."class_subjects"
     ADD CONSTRAINT "class_subjects_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."classes"
     ADD CONSTRAINT "classes_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."classes"
     ADD CONSTRAINT "classes_class_teacher_id_fkey" FOREIGN KEY ("class_teacher_id") REFERENCES "public"."teachers"("teacher_id");
-
-
-
 ALTER TABLE ONLY "public"."classes"
     ADD CONSTRAINT "classes_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."classes"
     ADD CONSTRAINT "classes_stream_id_fkey" FOREIGN KEY ("stream_id") REFERENCES "public"."streams"("id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."club_activities"
     ADD CONSTRAINT "club_activities_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "public"."clubs"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_activities"
     ADD CONSTRAINT "club_activities_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."club_activity_participation"
     ADD CONSTRAINT "club_activity_participation_recorded_by_fkey" FOREIGN KEY ("recorded_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."club_activity_participation"
     ADD CONSTRAINT "club_activity_participation_schedule_id_fkey" FOREIGN KEY ("schedule_id") REFERENCES "public"."club_activity_schedule"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_activity_participation"
     ADD CONSTRAINT "club_activity_participation_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."club_activity_participation"
     ADD CONSTRAINT "club_activity_participation_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_activity_schedule"
     ADD CONSTRAINT "club_activity_schedule_activity_id_fkey" FOREIGN KEY ("activity_id") REFERENCES "public"."club_activities"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_activity_schedule"
     ADD CONSTRAINT "club_activity_schedule_instructor_id_fkey" FOREIGN KEY ("instructor_id") REFERENCES "public"."teachers"("teacher_id");
-
-
-
 ALTER TABLE ONLY "public"."club_activity_schedule"
     ADD CONSTRAINT "club_activity_schedule_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."club_memberships"
     ADD CONSTRAINT "club_memberships_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "public"."clubs"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_memberships"
     ADD CONSTRAINT "club_memberships_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_memberships"
     ADD CONSTRAINT "club_memberships_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_position_holders"
     ADD CONSTRAINT "club_position_holders_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."club_position_holders"
     ADD CONSTRAINT "club_position_holders_appointed_by_fkey" FOREIGN KEY ("appointed_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."club_position_holders"
     ADD CONSTRAINT "club_position_holders_club_position_id_fkey" FOREIGN KEY ("club_position_id") REFERENCES "public"."club_positions"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_position_holders"
     ADD CONSTRAINT "club_position_holders_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."club_position_holders"
     ADD CONSTRAINT "club_position_holders_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_positions"
     ADD CONSTRAINT "club_positions_club_id_fkey" FOREIGN KEY ("club_id") REFERENCES "public"."clubs"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."club_positions"
     ADD CONSTRAINT "club_positions_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."clubs"
     ADD CONSTRAINT "clubs_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."clubs"
     ADD CONSTRAINT "clubs_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."clubs"
     ADD CONSTRAINT "clubs_teacher_in_charge_id_fkey" FOREIGN KEY ("teacher_in_charge_id") REFERENCES "public"."teachers"("teacher_id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_areas"
     ADD CONSTRAINT "co_scholastic_areas_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_areas"
     ADD CONSTRAINT "co_scholastic_areas_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_grades"
     ADD CONSTRAINT "co_scholastic_grades_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_grades"
     ADD CONSTRAINT "co_scholastic_grades_assessed_by_fkey" FOREIGN KEY ("assessed_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_grades"
     ADD CONSTRAINT "co_scholastic_grades_co_scholastic_area_id_fkey" FOREIGN KEY ("co_scholastic_area_id") REFERENCES "public"."co_scholastic_areas"("id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_grades"
     ADD CONSTRAINT "co_scholastic_grades_exam_id_fkey" FOREIGN KEY ("exam_id") REFERENCES "public"."exams"("id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_grades"
     ADD CONSTRAINT "co_scholastic_grades_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."co_scholastic_grades"
     ADD CONSTRAINT "co_scholastic_grades_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id");
-
-
-
 ALTER TABLE ONLY "public"."communication_approvals"
     ADD CONSTRAINT "communication_approvals_approver_role_id_fkey" FOREIGN KEY ("approver_role_id") REFERENCES "public"."roles_definition"("role_id");
-
-
-
 ALTER TABLE ONLY "public"."communication_approvals"
     ADD CONSTRAINT "communication_approvals_approver_user_id_fkey" FOREIGN KEY ("approver_user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."communication_approvals"
     ADD CONSTRAINT "communication_approvals_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."communication_campaigns"
     ADD CONSTRAINT "communication_campaigns_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."communication_campaigns"
     ADD CONSTRAINT "communication_campaigns_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."curriculum_structure"
     ADD CONSTRAINT "curriculum_structure_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."curriculum_structure"
     ADD CONSTRAINT "curriculum_structure_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."curriculum_structure"
     ADD CONSTRAINT "curriculum_structure_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."curriculum_structure"
     ADD CONSTRAINT "curriculum_structure_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."discounts"
     ADD CONSTRAINT "discounts_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."employee_salary_structure"
     ADD CONSTRAINT "employee_salary_structure_component_id_fkey" FOREIGN KEY ("component_id") REFERENCES "public"."payroll_components"("id");
-
-
-
 ALTER TABLE ONLY "public"."employee_salary_structure"
     ADD CONSTRAINT "employee_salary_structure_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."employee_salary_structure"
     ADD CONSTRAINT "employee_salary_structure_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."employment_statuses"
     ADD CONSTRAINT "employment_statuses_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."enquiry_follow_ups"
     ADD CONSTRAINT "enquiry_follow_ups_conducted_by_fkey" FOREIGN KEY ("conducted_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."enquiry_follow_ups"
     ADD CONSTRAINT "enquiry_follow_ups_lead_id_fkey" FOREIGN KEY ("lead_id") REFERENCES "public"."admission_leads"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."exam_class_mapping"
     ADD CONSTRAINT "exam_class_mapping_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id");
-
-
-
 ALTER TABLE ONLY "public"."exam_class_mapping"
     ADD CONSTRAINT "exam_class_mapping_exam_id_fkey" FOREIGN KEY ("exam_id") REFERENCES "public"."exams"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."exam_types"
     ADD CONSTRAINT "exam_types_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."exams"
     ADD CONSTRAINT "exams_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."exams"
     ADD CONSTRAINT "exams_exam_type_id_fkey" FOREIGN KEY ("exam_type_id") REFERENCES "public"."exam_types"("exam_type_id");
-
-
-
 ALTER TABLE ONLY "public"."exams"
     ADD CONSTRAINT "exams_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."feature_flags"
     ADD CONSTRAINT "feature_flags_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "public"."modules"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."fee_components"
     ADD CONSTRAINT "fee_components_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."fee_template_components"
     ADD CONSTRAINT "fee_template_components_component_id_fkey" FOREIGN KEY ("component_id") REFERENCES "public"."fee_components"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."fee_template_components"
     ADD CONSTRAINT "fee_template_components_fee_term_id_fkey" FOREIGN KEY ("fee_term_id") REFERENCES "public"."fee_terms"("id");
-
-
-
 ALTER TABLE ONLY "public"."fee_template_components"
     ADD CONSTRAINT "fee_template_components_template_id_fkey" FOREIGN KEY ("template_id") REFERENCES "public"."fee_templates"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."fee_templates"
     ADD CONSTRAINT "fee_templates_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."fee_templates"
     ADD CONSTRAINT "fee_templates_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."fee_terms"
     ADD CONSTRAINT "fee_terms_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."fee_terms"
     ADD CONSTRAINT "fee_terms_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."gateway_webhook_events"
     ADD CONSTRAINT "gateway_webhook_events_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipt_items"
     ADD CONSTRAINT "goods_receipt_items_grn_id_fkey" FOREIGN KEY ("grn_id") REFERENCES "public"."goods_receipts"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."goods_receipt_items"
     ADD CONSTRAINT "goods_receipt_items_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "public"."inventory_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipt_items"
     ADD CONSTRAINT "goods_receipt_items_location_id_fkey" FOREIGN KEY ("location_id") REFERENCES "public"."inventory_stock_locations"("id");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipt_items"
     ADD CONSTRAINT "goods_receipt_items_po_item_id_fkey" FOREIGN KEY ("po_item_id") REFERENCES "public"."purchase_order_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipts"
     ADD CONSTRAINT "goods_receipts_po_id_fkey" FOREIGN KEY ("po_id") REFERENCES "public"."purchase_orders"("id");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipts"
     ADD CONSTRAINT "goods_receipts_received_by_fkey" FOREIGN KEY ("received_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."goods_receipts"
     ADD CONSTRAINT "goods_receipts_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."grade_definitions"
     ADD CONSTRAINT "grade_definitions_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."grade_definitions"
     ADD CONSTRAINT "grade_definitions_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."grading_scales"
     ADD CONSTRAINT "grading_scales_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."grading_scales"
     ADD CONSTRAINT "grading_scales_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_categories"
     ADD CONSTRAINT "inventory_categories_parent_category_id_fkey" FOREIGN KEY ("parent_category_id") REFERENCES "public"."inventory_categories"("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_categories"
     ADD CONSTRAINT "inventory_categories_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."inventory_damaged_items"
     ADD CONSTRAINT "inventory_damaged_items_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "public"."inventory_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_damaged_items"
     ADD CONSTRAINT "inventory_damaged_items_location_id_fkey" FOREIGN KEY ("location_id") REFERENCES "public"."inventory_stock_locations"("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_damaged_items"
     ADD CONSTRAINT "inventory_damaged_items_reported_by_fkey" FOREIGN KEY ("reported_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_damaged_items"
     ADD CONSTRAINT "inventory_damaged_items_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."inventory_issue_items"
     ADD CONSTRAINT "inventory_issue_items_issue_id_fkey" FOREIGN KEY ("issue_id") REFERENCES "public"."inventory_issues"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."inventory_issue_items"
     ADD CONSTRAINT "inventory_issue_items_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "public"."inventory_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_issue_items"
     ADD CONSTRAINT "inventory_issue_items_location_id_fkey" FOREIGN KEY ("location_id") REFERENCES "public"."inventory_stock_locations"("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_issues"
     ADD CONSTRAINT "inventory_issues_issued_by_fkey" FOREIGN KEY ("issued_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_issues"
     ADD CONSTRAINT "inventory_issues_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."inventory_items"
     ADD CONSTRAINT "inventory_items_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "public"."inventory_categories"("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_items"
     ADD CONSTRAINT "inventory_items_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock"
     ADD CONSTRAINT "inventory_stock_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "public"."inventory_items"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock"
     ADD CONSTRAINT "inventory_stock_location_id_fkey" FOREIGN KEY ("location_id") REFERENCES "public"."inventory_stock_locations"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_locations"
     ADD CONSTRAINT "inventory_stock_locations_in_charge_user_id_fkey" FOREIGN KEY ("in_charge_user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_locations"
     ADD CONSTRAINT "inventory_stock_locations_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock"
     ADD CONSTRAINT "inventory_stock_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfer_items"
     ADD CONSTRAINT "inventory_stock_transfer_items_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "public"."inventory_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfer_items"
     ADD CONSTRAINT "inventory_stock_transfer_items_transfer_id_fkey" FOREIGN KEY ("transfer_id") REFERENCES "public"."inventory_stock_transfers"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfers"
     ADD CONSTRAINT "inventory_stock_transfers_from_location_id_fkey" FOREIGN KEY ("from_location_id") REFERENCES "public"."inventory_stock_locations"("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfers"
     ADD CONSTRAINT "inventory_stock_transfers_initiated_by_fkey" FOREIGN KEY ("initiated_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfers"
     ADD CONSTRAINT "inventory_stock_transfers_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."inventory_stock_transfers"
     ADD CONSTRAINT "inventory_stock_transfers_to_location_id_fkey" FOREIGN KEY ("to_location_id") REFERENCES "public"."inventory_stock_locations"("id");
-
-
-
 ALTER TABLE ONLY "public"."inventory_vendors"
     ADD CONSTRAINT "inventory_vendors_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."invoice_applied_discounts"
     ADD CONSTRAINT "invoice_applied_discounts_discount_id_fkey" FOREIGN KEY ("discount_id") REFERENCES "public"."discounts"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."invoice_applied_discounts"
     ADD CONSTRAINT "invoice_applied_discounts_invoice_id_fkey" FOREIGN KEY ("invoice_id") REFERENCES "public"."invoices"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."invoice_items"
     ADD CONSTRAINT "invoice_items_component_id_fkey" FOREIGN KEY ("component_id") REFERENCES "public"."fee_components"("id");
-
-
-
 ALTER TABLE ONLY "public"."invoice_items"
     ADD CONSTRAINT "invoice_items_invoice_id_fkey" FOREIGN KEY ("invoice_id") REFERENCES "public"."invoices"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."invoices"
     ADD CONSTRAINT "invoices_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."invoices"
     ADD CONSTRAINT "invoices_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."invoices"
     ADD CONSTRAINT "invoices_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."issue_categories"
     ADD CONSTRAINT "issue_categories_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."issue_comments"
     ADD CONSTRAINT "issue_comments_commented_by_fkey" FOREIGN KEY ("commented_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."issue_comments"
     ADD CONSTRAINT "issue_comments_issue_id_fkey" FOREIGN KEY ("issue_id") REFERENCES "public"."issues"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."issues"
     ADD CONSTRAINT "issues_assigned_to_user_id_fkey" FOREIGN KEY ("assigned_to_user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."issues"
     ADD CONSTRAINT "issues_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "public"."issue_categories"("id");
-
-
-
 ALTER TABLE ONLY "public"."issues"
     ADD CONSTRAINT "issues_raised_by_user_id_fkey" FOREIGN KEY ("raised_by_user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."issues"
     ADD CONSTRAINT "issues_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."job_applications"
     ADD CONSTRAINT "job_applications_job_id_fkey" FOREIGN KEY ("job_id") REFERENCES "public"."job_postings"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."job_applications"
     ADD CONSTRAINT "job_applications_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."job_postings"
     ADD CONSTRAINT "job_postings_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."library_book_categories"
     ADD CONSTRAINT "library_book_categories_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "public"."library_book_categories"("id");
-
-
-
 ALTER TABLE ONLY "public"."library_book_categories"
     ADD CONSTRAINT "library_book_categories_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."library_book_copies"
     ADD CONSTRAINT "library_book_copies_book_id_fkey" FOREIGN KEY ("book_id") REFERENCES "public"."library_books"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."library_book_copies"
     ADD CONSTRAINT "library_book_copies_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."library_book_reservations"
     ADD CONSTRAINT "library_book_reservations_book_id_fkey" FOREIGN KEY ("book_id") REFERENCES "public"."library_books"("id");
-
-
-
 ALTER TABLE ONLY "public"."library_book_reservations"
     ADD CONSTRAINT "library_book_reservations_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."library_book_reservations"
     ADD CONSTRAINT "library_book_reservations_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."library_books"
     ADD CONSTRAINT "library_books_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "public"."library_book_categories"("id");
-
-
-
 ALTER TABLE ONLY "public"."library_books"
     ADD CONSTRAINT "library_books_publisher_id_fkey" FOREIGN KEY ("publisher_id") REFERENCES "public"."library_publishers"("id");
-
-
-
 ALTER TABLE ONLY "public"."library_books"
     ADD CONSTRAINT "library_books_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."library_digital_resources"
     ADD CONSTRAINT "library_digital_resources_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "public"."library_book_categories"("id");
-
-
-
 ALTER TABLE ONLY "public"."library_digital_resources"
     ADD CONSTRAINT "library_digital_resources_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."library_fine_settings"
     ADD CONSTRAINT "library_fine_settings_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."library_publishers"
     ADD CONSTRAINT "library_publishers_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."library_transactions"
     ADD CONSTRAINT "library_transactions_copy_id_fkey" FOREIGN KEY ("copy_id") REFERENCES "public"."library_book_copies"("id");
-
-
-
 ALTER TABLE ONLY "public"."library_transactions"
     ADD CONSTRAINT "library_transactions_issued_by_fkey" FOREIGN KEY ("issued_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."library_transactions"
     ADD CONSTRAINT "library_transactions_returned_by_fkey" FOREIGN KEY ("returned_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."library_transactions"
     ADD CONSTRAINT "library_transactions_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."library_transactions"
     ADD CONSTRAINT "library_transactions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."library_vendors"
     ADD CONSTRAINT "library_vendors_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."lms_assessment_attempts"
     ADD CONSTRAINT "lms_assessment_attempts_assessment_id_fkey" FOREIGN KEY ("assessment_id") REFERENCES "public"."lms_online_assessments"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."lms_assessment_attempts"
     ADD CONSTRAINT "lms_assessment_attempts_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."lms_assessment_attempts"
     ADD CONSTRAINT "lms_assessment_attempts_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."lms_assessment_questions"
     ADD CONSTRAINT "lms_assessment_questions_assessment_id_fkey" FOREIGN KEY ("assessment_id") REFERENCES "public"."lms_online_assessments"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."lms_assignment_submissions"
     ADD CONSTRAINT "lms_assignment_submissions_assignment_id_fkey" FOREIGN KEY ("assignment_id") REFERENCES "public"."lms_assignments"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."lms_assignment_submissions"
     ADD CONSTRAINT "lms_assignment_submissions_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."lms_assignment_submissions"
     ADD CONSTRAINT "lms_assignment_submissions_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."lms_assignments"
     ADD CONSTRAINT "lms_assignments_created_by_teacher_id_fkey" FOREIGN KEY ("created_by_teacher_id") REFERENCES "public"."teachers"("teacher_id");
-
-
-
 ALTER TABLE ONLY "public"."lms_assignments"
     ADD CONSTRAINT "lms_assignments_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."lms_assignments"
     ADD CONSTRAINT "lms_assignments_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."lms_online_assessments"
     ADD CONSTRAINT "lms_online_assessments_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."lms_online_assessments"
     ADD CONSTRAINT "lms_online_assessments_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."lms_online_assessments"
     ADD CONSTRAINT "lms_online_assessments_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."marks"
     ADD CONSTRAINT "marks_exam_id_fkey" FOREIGN KEY ("exam_id") REFERENCES "public"."exams"("id");
-
-
-
 ALTER TABLE ONLY "public"."marks"
     ADD CONSTRAINT "marks_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."marks"
     ADD CONSTRAINT "marks_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id");
-
-
-
 ALTER TABLE ONLY "public"."marks"
     ADD CONSTRAINT "marks_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_questions"
     ADD CONSTRAINT "objective_exam_questions_exam_id_fkey" FOREIGN KEY ("exam_id") REFERENCES "public"."objective_exams"("exam_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_questions"
     ADD CONSTRAINT "objective_exam_questions_question_id_fkey" FOREIGN KEY ("question_id") REFERENCES "public"."question_bank"("question_id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_results"
     ADD CONSTRAINT "objective_exam_results_exam_id_fkey" FOREIGN KEY ("exam_id") REFERENCES "public"."objective_exams"("exam_id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_results"
     ADD CONSTRAINT "objective_exam_results_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exam_results"
     ADD CONSTRAINT "objective_exam_results_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exams"
     ADD CONSTRAINT "objective_exams_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exams"
     ADD CONSTRAINT "objective_exams_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."objective_exams"
     ADD CONSTRAINT "objective_exams_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."payment_allocations"
     ADD CONSTRAINT "payment_allocations_invoice_id_fkey" FOREIGN KEY ("invoice_id") REFERENCES "public"."invoices"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."payment_allocations"
     ADD CONSTRAINT "payment_allocations_payment_id_fkey" FOREIGN KEY ("payment_id") REFERENCES "public"."payments"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."payment_reconciliation"
     ADD CONSTRAINT "payment_reconciliation_reconciled_by_fkey" FOREIGN KEY ("reconciled_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."payment_reconciliation"
     ADD CONSTRAINT "payment_reconciliation_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."payments"
     ADD CONSTRAINT "payments_recorded_by_fkey" FOREIGN KEY ("recorded_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."payments"
     ADD CONSTRAINT "payments_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."payments"
     ADD CONSTRAINT "payments_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id");
-
-
-
 ALTER TABLE ONLY "public"."payroll_components"
     ADD CONSTRAINT "payroll_components_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."payroll_entries"
     ADD CONSTRAINT "payroll_entries_run_id_fkey" FOREIGN KEY ("run_id") REFERENCES "public"."payroll_runs"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."payroll_entries"
     ADD CONSTRAINT "payroll_entries_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."payroll_entries"
     ADD CONSTRAINT "payroll_entries_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."payroll_runs"
     ADD CONSTRAINT "payroll_runs_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."pre_admission_exams"
     ADD CONSTRAINT "pre_admission_exams_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."pre_admission_registrations"
     ADD CONSTRAINT "pre_admission_registrations_exam_id_fkey" FOREIGN KEY ("exam_id") REFERENCES "public"."pre_admission_exams"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."pre_admission_registrations"
     ADD CONSTRAINT "pre_admission_registrations_lead_id_fkey" FOREIGN KEY ("lead_id") REFERENCES "public"."admission_leads"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."profiles"
     ADD CONSTRAINT "profiles_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."profiles"
     ADD CONSTRAINT "profiles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."purchase_order_items"
     ADD CONSTRAINT "purchase_order_items_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "public"."inventory_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_order_items"
     ADD CONSTRAINT "purchase_order_items_po_id_fkey" FOREIGN KEY ("po_id") REFERENCES "public"."purchase_orders"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."purchase_orders"
     ADD CONSTRAINT "purchase_orders_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_orders"
     ADD CONSTRAINT "purchase_orders_requisition_id_fkey" FOREIGN KEY ("requisition_id") REFERENCES "public"."purchase_requisitions"("id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_orders"
     ADD CONSTRAINT "purchase_orders_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."purchase_orders"
     ADD CONSTRAINT "purchase_orders_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "public"."inventory_vendors"("id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisition_items"
     ADD CONSTRAINT "purchase_requisition_items_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "public"."inventory_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisition_items"
     ADD CONSTRAINT "purchase_requisition_items_requisition_id_fkey" FOREIGN KEY ("requisition_id") REFERENCES "public"."purchase_requisitions"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisitions"
     ADD CONSTRAINT "purchase_requisitions_approved_by_fkey" FOREIGN KEY ("approved_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisitions"
     ADD CONSTRAINT "purchase_requisitions_requested_by_fkey" FOREIGN KEY ("requested_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_requisitions"
     ADD CONSTRAINT "purchase_requisitions_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."purchase_rfqs"
     ADD CONSTRAINT "purchase_rfqs_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_rfqs"
     ADD CONSTRAINT "purchase_rfqs_requisition_id_fkey" FOREIGN KEY ("requisition_id") REFERENCES "public"."purchase_requisitions"("id");
-
-
-
 ALTER TABLE ONLY "public"."purchase_rfqs"
     ADD CONSTRAINT "purchase_rfqs_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."question_bank"
     ADD CONSTRAINT "question_bank_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."question_bank"
     ADD CONSTRAINT "question_bank_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."refunds"
     ADD CONSTRAINT "refunds_approved_by_fkey" FOREIGN KEY ("approved_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."refunds"
     ADD CONSTRAINT "refunds_payment_id_fkey" FOREIGN KEY ("payment_id") REFERENCES "public"."payments"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."report_card_templates"
     ADD CONSTRAINT "report_card_templates_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."school_ai_quotas"
     ADD CONSTRAINT "school_ai_quotas_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."school_config_cache"
     ADD CONSTRAINT "school_config_cache_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."school_events"
     ADD CONSTRAINT "school_events_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."school_feature_flags"
     ADD CONSTRAINT "school_feature_flags_enabled_by_fkey" FOREIGN KEY ("enabled_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."school_feature_flags"
     ADD CONSTRAINT "school_feature_flags_feature_flag_id_fkey" FOREIGN KEY ("feature_flag_id") REFERENCES "public"."feature_flags"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."school_feature_flags"
     ADD CONSTRAINT "school_feature_flags_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."school_modules"
     ADD CONSTRAINT "school_modules_enabled_by_fkey" FOREIGN KEY ("enabled_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."school_modules"
     ADD CONSTRAINT "school_modules_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "public"."modules"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."school_modules"
     ADD CONSTRAINT "school_modules_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."school_settings"
     ADD CONSTRAINT "school_settings_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."school_settings"
     ADD CONSTRAINT "school_settings_updated_by_fkey" FOREIGN KEY ("updated_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."service_api_keys"
     ADD CONSTRAINT "service_api_keys_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."service_api_keys"
     ADD CONSTRAINT "service_api_keys_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."skill_categories"
     ADD CONSTRAINT "skill_categories_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."skills"
     ADD CONSTRAINT "skills_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."skills"
     ADD CONSTRAINT "skills_skill_category_id_fkey" FOREIGN KEY ("skill_category_id") REFERENCES "public"."skill_categories"("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_attendance"
     ADD CONSTRAINT "staff_attendance_modified_by_fkey" FOREIGN KEY ("modified_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_attendance"
     ADD CONSTRAINT "staff_attendance_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."staff_attendance"
     ADD CONSTRAINT "staff_attendance_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."staff_feedback"
     ADD CONSTRAINT "staff_feedback_cycle_id_fkey" FOREIGN KEY ("cycle_id") REFERENCES "public"."staff_feedback_cycles"("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_feedback_cycles"
     ADD CONSTRAINT "staff_feedback_cycles_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."staff_feedback"
     ADD CONSTRAINT "staff_feedback_reviewee_id_fkey" FOREIGN KEY ("reviewee_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_feedback"
     ADD CONSTRAINT "staff_feedback_reviewer_id_fkey" FOREIGN KEY ("reviewer_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_feedback"
     ADD CONSTRAINT "staff_feedback_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."staff_inventory_assignments"
     ADD CONSTRAINT "staff_inventory_assignments_inventory_item_id_fkey" FOREIGN KEY ("inventory_item_id") REFERENCES "public"."inventory_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_inventory_assignments"
     ADD CONSTRAINT "staff_inventory_assignments_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."staff_inventory_assignments"
     ADD CONSTRAINT "staff_inventory_assignments_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_late_arrivals"
     ADD CONSTRAINT "staff_late_arrivals_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."staff_late_arrivals"
     ADD CONSTRAINT "staff_late_arrivals_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_leaves"
     ADD CONSTRAINT "staff_leaves_approved_by_fkey" FOREIGN KEY ("approved_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_leaves"
     ADD CONSTRAINT "staff_leaves_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."staff_leaves"
     ADD CONSTRAINT "staff_leaves_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_professional_development"
     ADD CONSTRAINT "staff_professional_development_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."staff_professional_development"
     ADD CONSTRAINT "staff_professional_development_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_shift_assignments"
     ADD CONSTRAINT "staff_shift_assignments_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."staff_shift_assignments"
     ADD CONSTRAINT "staff_shift_assignments_shift_id_fkey" FOREIGN KEY ("shift_id") REFERENCES "public"."staff_shifts"("id");
-
-
-
 ALTER TABLE ONLY "public"."staff_shift_assignments"
     ADD CONSTRAINT "staff_shift_assignments_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."staff_shifts"
     ADD CONSTRAINT "staff_shifts_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."staff_tasks"
     ADD CONSTRAINT "staff_tasks_assigned_by_fkey" FOREIGN KEY ("assigned_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_tasks"
     ADD CONSTRAINT "staff_tasks_assigned_to_fkey" FOREIGN KEY ("assigned_to") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_tasks"
     ADD CONSTRAINT "staff_tasks_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_comments"
     ADD CONSTRAINT "staff_wall_comments_commented_by_fkey" FOREIGN KEY ("commented_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_comments"
     ADD CONSTRAINT "staff_wall_comments_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "public"."staff_wall_posts"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_comments"
     ADD CONSTRAINT "staff_wall_comments_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_likes"
     ADD CONSTRAINT "staff_wall_likes_post_id_fkey" FOREIGN KEY ("post_id") REFERENCES "public"."staff_wall_posts"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_likes"
     ADD CONSTRAINT "staff_wall_likes_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_likes"
     ADD CONSTRAINT "staff_wall_likes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_posts"
     ADD CONSTRAINT "staff_wall_posts_posted_by_fkey" FOREIGN KEY ("posted_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."staff_wall_posts"
     ADD CONSTRAINT "staff_wall_posts_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."store_order_items"
     ADD CONSTRAINT "store_order_items_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "public"."inventory_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."store_order_items"
     ADD CONSTRAINT "store_order_items_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "public"."store_orders"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."store_orders"
     ADD CONSTRAINT "store_orders_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."store_orders"
     ADD CONSTRAINT "store_orders_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id");
-
-
-
 ALTER TABLE ONLY "public"."store_size_groups"
     ADD CONSTRAINT "store_size_groups_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."stream_subjects"
     ADD CONSTRAINT "stream_subjects_stream_id_fkey" FOREIGN KEY ("stream_id") REFERENCES "public"."streams"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."stream_subjects"
     ADD CONSTRAINT "stream_subjects_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."streams"
     ADD CONSTRAINT "streams_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."student_achievements"
     ADD CONSTRAINT "student_achievements_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_achievements"
     ADD CONSTRAINT "student_achievements_awarded_by_user_id_fkey" FOREIGN KEY ("awarded_by_user_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_achievements"
     ADD CONSTRAINT "student_achievements_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "public"."achievement_categories"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_achievements"
     ADD CONSTRAINT "student_achievements_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."student_achievements"
     ADD CONSTRAINT "student_achievements_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."student_additional_fees"
     ADD CONSTRAINT "student_additional_fees_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_additional_fees"
     ADD CONSTRAINT "student_additional_fees_assigned_by_fkey" FOREIGN KEY ("assigned_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_additional_fees"
     ADD CONSTRAINT "student_additional_fees_component_id_fkey" FOREIGN KEY ("component_id") REFERENCES "public"."fee_components"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."student_additional_fees"
     ADD CONSTRAINT "student_additional_fees_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."student_additional_fees"
     ADD CONSTRAINT "student_additional_fees_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE "public"."student_attendance"
     ADD CONSTRAINT "student_attendance_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE "public"."student_attendance"
     ADD CONSTRAINT "student_attendance_recorded_by_fkey" FOREIGN KEY ("recorded_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE "public"."student_attendance"
     ADD CONSTRAINT "student_attendance_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE "public"."student_attendance"
     ADD CONSTRAINT "student_attendance_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."student_contacts"
     ADD CONSTRAINT "student_contacts_profile_user_id_fkey" FOREIGN KEY ("profile_user_id") REFERENCES "public"."profiles"("user_id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."student_contacts"
     ADD CONSTRAINT "student_contacts_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."student_diary_entries"
     ADD CONSTRAINT "student_diary_entries_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_diary_entries"
     ADD CONSTRAINT "student_diary_entries_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."student_diary_entries"
     ADD CONSTRAINT "student_diary_entries_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."student_documents"
     ADD CONSTRAINT "student_documents_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."student_documents"
     ADD CONSTRAINT "student_documents_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."student_documents"
     ADD CONSTRAINT "student_documents_uploaded_by_fkey" FOREIGN KEY ("uploaded_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_documents"
     ADD CONSTRAINT "student_documents_verified_by_fkey" FOREIGN KEY ("verified_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_fee_discounts"
     ADD CONSTRAINT "student_fee_discounts_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_fee_discounts"
     ADD CONSTRAINT "student_fee_discounts_approved_by_fkey" FOREIGN KEY ("approved_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_fee_discounts"
     ADD CONSTRAINT "student_fee_discounts_discount_id_fkey" FOREIGN KEY ("discount_id") REFERENCES "public"."discounts"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."student_fee_discounts"
     ADD CONSTRAINT "student_fee_discounts_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."student_measurements"
     ADD CONSTRAINT "student_measurements_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."student_measurements"
     ADD CONSTRAINT "student_measurements_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "student_report_cards_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "student_report_cards_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id");
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "student_report_cards_exam_id_fkey" FOREIGN KEY ("exam_id") REFERENCES "public"."exams"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "student_report_cards_generated_by_fkey" FOREIGN KEY ("generated_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "student_report_cards_published_by_fkey" FOREIGN KEY ("published_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "student_report_cards_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "student_report_cards_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id");
-
-
-
 ALTER TABLE ONLY "public"."student_report_cards"
     ADD CONSTRAINT "student_report_cards_template_id_fkey" FOREIGN KEY ("template_id") REFERENCES "public"."report_card_templates"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_skill_assessments"
     ADD CONSTRAINT "student_skill_assessments_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_skill_assessments"
     ADD CONSTRAINT "student_skill_assessments_assessed_by_fkey" FOREIGN KEY ("assessed_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_skill_assessments"
     ADD CONSTRAINT "student_skill_assessments_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-
-
-
 ALTER TABLE ONLY "public"."student_skill_assessments"
     ADD CONSTRAINT "student_skill_assessments_skill_id_fkey" FOREIGN KEY ("skill_id") REFERENCES "public"."skills"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_skill_assessments"
     ADD CONSTRAINT "student_skill_assessments_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id");
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments"
     ADD CONSTRAINT "student_transport_assignments_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments"
     ADD CONSTRAINT "student_transport_assignments_assigned_by_fkey" FOREIGN KEY ("assigned_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments"
     ADD CONSTRAINT "student_transport_assignments_drop_stop_id_fkey" FOREIGN KEY ("drop_stop_id") REFERENCES "public"."transport_stops"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments"
     ADD CONSTRAINT "student_transport_assignments_pickup_stop_id_fkey" FOREIGN KEY ("pickup_stop_id") REFERENCES "public"."transport_stops"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments"
     ADD CONSTRAINT "student_transport_assignments_route_id_fkey" FOREIGN KEY ("route_id") REFERENCES "public"."transport_routes"("id");
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments"
     ADD CONSTRAINT "student_transport_assignments_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."student_transport_assignments"
     ADD CONSTRAINT "student_transport_assignments_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."students"
     ADD CONSTRAINT "students_current_class_id_fkey" FOREIGN KEY ("current_class_id") REFERENCES "public"."classes"("class_id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."students"
     ADD CONSTRAINT "students_proctor_teacher_id_fkey" FOREIGN KEY ("proctor_teacher_id") REFERENCES "public"."teachers"("teacher_id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."students"
     ADD CONSTRAINT "students_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."students"
     ADD CONSTRAINT "students_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."subjects"
     ADD CONSTRAINT "subjects_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."syllabus_coverage"
     ADD CONSTRAINT "syllabus_coverage_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id");
-
-
-
 ALTER TABLE ONLY "public"."syllabus_coverage"
     ADD CONSTRAINT "syllabus_coverage_curriculum_id_fkey" FOREIGN KEY ("curriculum_id") REFERENCES "public"."curriculum_structure"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."syllabus_coverage"
     ADD CONSTRAINT "syllabus_coverage_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."syllabus_coverage"
     ADD CONSTRAINT "syllabus_coverage_teacher_id_fkey" FOREIGN KEY ("teacher_id") REFERENCES "public"."teachers"("teacher_id");
-
-
-
 ALTER TABLE ONLY "public"."tc_requests"
     ADD CONSTRAINT "tc_requests_approved_by_fkey" FOREIGN KEY ("approved_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."tc_requests"
     ADD CONSTRAINT "tc_requests_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."tc_requests"
     ADD CONSTRAINT "tc_requests_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id");
-
-
-
 ALTER TABLE ONLY "public"."teacher_subjects"
     ADD CONSTRAINT "teacher_subjects_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."teacher_subjects"
     ADD CONSTRAINT "teacher_subjects_teacher_id_fkey" FOREIGN KEY ("teacher_id") REFERENCES "public"."teachers"("teacher_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."teachers"
     ADD CONSTRAINT "teachers_employment_status_id_fkey" FOREIGN KEY ("employment_status_id") REFERENCES "public"."employment_statuses"("status_id");
-
-
-
 ALTER TABLE ONLY "public"."teachers"
     ADD CONSTRAINT "teachers_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."teachers"
     ADD CONSTRAINT "teachers_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."teaching_plan_templates"
     ADD CONSTRAINT "teaching_plan_templates_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."teaching_plan_templates"
     ADD CONSTRAINT "teaching_plan_templates_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."teaching_plans"
     ADD CONSTRAINT "teaching_plans_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id");
-
-
-
 ALTER TABLE ONLY "public"."teaching_plans"
     ADD CONSTRAINT "teaching_plans_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id");
-
-
-
 ALTER TABLE ONLY "public"."teaching_plans"
     ADD CONSTRAINT "teaching_plans_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."teaching_plans"
     ADD CONSTRAINT "teaching_plans_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id");
-
-
-
 ALTER TABLE ONLY "public"."teaching_plans"
     ADD CONSTRAINT "teaching_plans_supervisor_id_fkey" FOREIGN KEY ("supervisor_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."teaching_plans"
     ADD CONSTRAINT "teaching_plans_teacher_id_fkey" FOREIGN KEY ("teacher_id") REFERENCES "public"."teachers"("teacher_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."timetable"
     ADD CONSTRAINT "timetable_academic_year_id_fkey" FOREIGN KEY ("academic_year_id") REFERENCES "public"."academic_years"("id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."timetable"
     ADD CONSTRAINT "timetable_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("class_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."timetable"
     ADD CONSTRAINT "timetable_period_id_fkey" FOREIGN KEY ("period_id") REFERENCES "public"."class_periods"("period_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."timetable"
     ADD CONSTRAINT "timetable_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."timetable"
     ADD CONSTRAINT "timetable_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "public"."subjects"("subject_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."timetable"
     ADD CONSTRAINT "timetable_teacher_id_fkey" FOREIGN KEY ("teacher_id") REFERENCES "public"."teachers"("teacher_id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."transport_daily_reports"
     ADD CONSTRAINT "transport_daily_reports_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."transport_daily_reports"
     ADD CONSTRAINT "transport_daily_reports_submitted_by_fkey" FOREIGN KEY ("submitted_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."transport_daily_reports"
     ADD CONSTRAINT "transport_daily_reports_vehicle_id_fkey" FOREIGN KEY ("vehicle_id") REFERENCES "public"."transport_vehicles"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."transport_route_changes"
     ADD CONSTRAINT "transport_route_changes_changed_by_fkey" FOREIGN KEY ("changed_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."transport_route_changes"
     ADD CONSTRAINT "transport_route_changes_new_route_id_fkey" FOREIGN KEY ("new_route_id") REFERENCES "public"."transport_routes"("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_route_changes"
     ADD CONSTRAINT "transport_route_changes_new_stop_id_fkey" FOREIGN KEY ("new_stop_id") REFERENCES "public"."transport_stops"("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_route_changes"
     ADD CONSTRAINT "transport_route_changes_old_route_id_fkey" FOREIGN KEY ("old_route_id") REFERENCES "public"."transport_routes"("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_route_changes"
     ADD CONSTRAINT "transport_route_changes_old_stop_id_fkey" FOREIGN KEY ("old_stop_id") REFERENCES "public"."transport_stops"("id");
-
-
-
 ALTER TABLE ONLY "public"."transport_route_changes"
     ADD CONSTRAINT "transport_route_changes_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."transport_route_changes"
     ADD CONSTRAINT "transport_route_changes_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."students"("student_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."transport_routes"
     ADD CONSTRAINT "transport_routes_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."transport_routes"
     ADD CONSTRAINT "transport_routes_vehicle_id_fkey" FOREIGN KEY ("vehicle_id") REFERENCES "public"."transport_vehicles"("id") ON DELETE SET NULL;
-
-
-
 ALTER TABLE ONLY "public"."transport_stops"
     ADD CONSTRAINT "transport_stops_route_id_fkey" FOREIGN KEY ("route_id") REFERENCES "public"."transport_routes"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_documents"
     ADD CONSTRAINT "transport_vehicle_documents_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_documents"
     ADD CONSTRAINT "transport_vehicle_documents_uploaded_by_fkey" FOREIGN KEY ("uploaded_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_documents"
     ADD CONSTRAINT "transport_vehicle_documents_vehicle_id_fkey" FOREIGN KEY ("vehicle_id") REFERENCES "public"."transport_vehicles"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_maintenance"
     ADD CONSTRAINT "transport_vehicle_maintenance_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_maintenance"
     ADD CONSTRAINT "transport_vehicle_maintenance_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicle_maintenance"
     ADD CONSTRAINT "transport_vehicle_maintenance_vehicle_id_fkey" FOREIGN KEY ("vehicle_id") REFERENCES "public"."transport_vehicles"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE "public"."transport_vehicle_tracking"
     ADD CONSTRAINT "transport_vehicle_tracking_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE "public"."transport_vehicle_tracking"
     ADD CONSTRAINT "transport_vehicle_tracking_vehicle_id_fkey" FOREIGN KEY ("vehicle_id") REFERENCES "public"."transport_vehicles"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicles"
     ADD CONSTRAINT "transport_vehicles_driver_profile_id_fkey" FOREIGN KEY ("driver_profile_id") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."transport_vehicles"
     ADD CONSTRAINT "transport_vehicles_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."user_preferences"
     ADD CONSTRAINT "user_preferences_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."user_roles"
     ADD CONSTRAINT "user_roles_assigned_by_fkey" FOREIGN KEY ("assigned_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."user_roles"
     ADD CONSTRAINT "user_roles_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "public"."roles_definition"("role_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."user_roles"
     ADD CONSTRAINT "user_roles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."vendor_quotation_items"
     ADD CONSTRAINT "vendor_quotation_items_item_id_fkey" FOREIGN KEY ("item_id") REFERENCES "public"."inventory_items"("id");
-
-
-
 ALTER TABLE ONLY "public"."vendor_quotation_items"
     ADD CONSTRAINT "vendor_quotation_items_quotation_id_fkey" FOREIGN KEY ("quotation_id") REFERENCES "public"."vendor_quotations"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."vendor_quotations"
     ADD CONSTRAINT "vendor_quotations_rfq_id_fkey" FOREIGN KEY ("rfq_id") REFERENCES "public"."purchase_rfqs"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."vendor_quotations"
     ADD CONSTRAINT "vendor_quotations_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 ALTER TABLE ONLY "public"."vendor_quotations"
     ADD CONSTRAINT "vendor_quotations_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "public"."inventory_vendors"("id");
-
-
-
 ALTER TABLE ONLY "public"."voice_announcement_deliveries"
     ADD CONSTRAINT "voice_announcement_deliveries_announcement_id_fkey" FOREIGN KEY ("announcement_id") REFERENCES "public"."voice_announcements"("id") ON DELETE CASCADE;
-
-
-
 ALTER TABLE ONLY "public"."voice_sms_campaigns"
     ADD CONSTRAINT "voice_sms_campaigns_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("user_id");
-
-
-
 ALTER TABLE ONLY "public"."voice_sms_campaigns"
     ADD CONSTRAINT "voice_sms_campaigns_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-
-
-
 CREATE POLICY "Allow authenticated users voice announcements" ON "public"."voice_announcements" USING (("auth"."uid"() IS NOT NULL)) WITH CHECK (("auth"."uid"() IS NOT NULL));
-
-
-
 CREATE POLICY "Users manage own deliveries" ON "public"."voice_announcement_deliveries" USING (("auth"."uid"() IS NOT NULL)) WITH CHECK (("auth"."uid"() IS NOT NULL));
-
-
-
 CREATE POLICY "Users manage own tokens" ON "public"."device_tokens" USING (("auth"."uid"() IS NOT NULL)) WITH CHECK (("auth"."uid"() IS NOT NULL));
-
-
-
 ALTER TABLE "public"."academic_years" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."achievement_categories" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "adm_counselor_view" ON "public"."admission_leads" USING ((("assigned_counselor_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -17224,20 +8786,12 @@ CREATE POLICY "adm_counselor_view" ON "public"."admission_leads" USING ((("assig
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 ALTER TABLE "public"."admin_school_access" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "admin_view_ai_usage" ON "public"."ai_usage_records" FOR SELECT USING ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text", ('accountant'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "ai_usage_records"."school_id"))))));
-
-
-
 CREATE POLICY "admin_view_webhooks" ON "public"."gateway_webhook_events" FOR SELECT USING (((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -17249,99 +8803,36 @@ CREATE POLICY "admin_view_webhooks" ON "public"."gateway_webhook_events" FOR SEL
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text")))))));
-
-
-
 ALTER TABLE "public"."admission_leads" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_01" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_02" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_03" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_04" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_05" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_06" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_07" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_08" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_09" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_10" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_11" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."ai_usage_records_2026_12" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."announcements" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_01" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_02" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_03" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_04" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_05" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_06" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_07" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_08" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_09" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_10" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_11" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."audit_logs_2026_12" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."baseline_assessment_scores" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."baseline_assessments" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "bio_device_manage" ON "public"."biometric_devices" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -17350,27 +8841,15 @@ CREATE POLICY "bio_device_manage" ON "public"."biometric_devices" USING (((("sch
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "bio_log_read" ON "public"."biometric_logs" FOR SELECT USING ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))));
-
-
-
 ALTER TABLE "public"."biometric_devices" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."biometric_logs" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."campaign_recipients" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "cert_temp_manage" ON "public"."certificate_templates" USING ((("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -17379,68 +8858,28 @@ CREATE POLICY "cert_temp_manage" ON "public"."certificate_templates" USING ((("s
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "cert_view_own" ON "public"."certificate_issuance" FOR SELECT USING ((("student_id" IN ( SELECT "student_contacts"."student_id"
    FROM "public"."student_contacts"
   WHERE ("student_contacts"."profile_user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 ALTER TABLE "public"."certificate_issuance" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."certificate_templates" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."class_diary_entries" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."class_fee_structure" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."class_history" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."class_periods" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."class_subjects" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."classes" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."club_activities" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."club_activity_participation" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."club_activity_schedule" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."club_memberships" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."club_position_holders" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."club_positions" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."clubs" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."co_scholastic_areas" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."co_scholastic_grades" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "comment_view" ON "public"."staff_wall_comments" FOR SELECT USING (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid"))
@@ -17448,36 +8887,15 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
-
 ALTER TABLE "public"."communication_approvals" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."communication_campaigns" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."curriculum_structure" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."device_tokens" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."discounts" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."employee_salary_structure" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."employment_statuses" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."enquiry_follow_ups" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."exam_class_mapping" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "exam_manage" ON "public"."pre_admission_exams" USING ((("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -17486,9 +8904,6 @@ CREATE POLICY "exam_manage" ON "public"."pre_admission_exams" USING ((("school_i
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "exam_reg_manage" ON "public"."pre_admission_registrations" USING ((("exam_id" IN ( SELECT "pre_admission_exams"."id"
    FROM "public"."pre_admission_exams"
   WHERE (("pre_admission_exams"."school_id" IN ( SELECT "profiles"."school_id"
@@ -17501,39 +8916,19 @@ CREATE POLICY "exam_reg_manage" ON "public"."pre_admission_registrations" USING 
   WHERE ("pre_admission_exams"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))))));
-
-
-
 ALTER TABLE "public"."exam_types" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."exams" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."feature_flags" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."fee_components" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."fee_template_components" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."fee_templates" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."fee_terms" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "feedback_access" ON "public"."staff_feedback" USING ((("reviewer_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("reviewee_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "followup_manage" ON "public"."enquiry_follow_ups" USING ((("lead_id" IN ( SELECT "admission_leads"."id"
    FROM "public"."admission_leads"
   WHERE ("admission_leads"."school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -17546,18 +8941,9 @@ CREATE POLICY "followup_manage" ON "public"."enquiry_follow_ups" USING ((("lead_
            FROM ("public"."user_roles" "ur"
              JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
           WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"]))))))))));
-
-
-
 ALTER TABLE "public"."gateway_webhook_events" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."goods_receipt_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."goods_receipts" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "gps_view" ON "public"."transport_vehicle_tracking" FOR SELECT USING ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid"))
@@ -17570,15 +8956,8 @@ UNION
   WHERE ("sta"."student_id" IN ( SELECT "student_contacts"."student_id"
            FROM "public"."student_contacts"
           WHERE ("student_contacts"."profile_user_id" = ( SELECT "auth"."uid"() AS "uid"))))))));
-
-
-
 ALTER TABLE "public"."grade_definitions" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."grading_scales" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "grn_access" ON "public"."goods_receipts" USING ((("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -17587,18 +8966,12 @@ CREATE POLICY "grn_access" ON "public"."goods_receipts" USING ((("school_id" IN 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text", ('front_office'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "grn_item_access" ON "public"."goods_receipt_items" USING ((("grn_id" IN ( SELECT "goods_receipts"."id"
    FROM "public"."goods_receipts")) AND (EXISTS ( SELECT 1
    FROM "public"."goods_receipts" "gr"
   WHERE (("gr"."id" = "goods_receipt_items"."grn_id") AND ("gr"."school_id" IN ( SELECT "profiles"."school_id"
            FROM "public"."profiles"
           WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))))));
-
-
-
 CREATE POLICY "inv_issue_access" ON "public"."inventory_issues" USING ((("issued_to_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -17607,53 +8980,21 @@ CREATE POLICY "inv_issue_access" ON "public"."inventory_issues" USING ((("issued
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text", ('accountant'::character varying)::"text", ('store_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "inv_issue_item_access" ON "public"."inventory_issue_items" USING (("issue_id" IN ( SELECT "inventory_issues"."id"
    FROM "public"."inventory_issues")));
-
-
-
 ALTER TABLE "public"."inventory_categories" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."inventory_damaged_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."inventory_issue_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."inventory_issues" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."inventory_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."inventory_stock" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."inventory_stock_locations" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."inventory_stock_transfer_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."inventory_stock_transfers" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."inventory_vendors" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."invoice_applied_discounts" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."invoice_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."invoices" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "iso_class_fee_structure" ON "public"."class_fee_structure" USING (("class_id" IN ( SELECT "classes"."class_id"
    FROM "public"."classes"
   WHERE ("classes"."school_id" IN ( SELECT "profiles"."school_id"
@@ -17663,9 +9004,6 @@ CREATE POLICY "iso_class_fee_structure" ON "public"."class_fee_structure" USING 
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
-
-
-
 CREATE POLICY "iso_class_history" ON "public"."class_history" USING (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid"))
@@ -17673,9 +9011,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
-
 CREATE POLICY "iso_discounts" ON "public"."discounts" USING (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid"))
@@ -17683,9 +9018,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
-
 CREATE POLICY "iso_employment" ON "public"."employment_statuses" USING (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid"))
@@ -17693,9 +9025,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
-
 CREATE POLICY "iso_fee_template_components" ON "public"."fee_template_components" USING (("template_id" IN ( SELECT "fee_templates"."id"
    FROM "public"."fee_templates"
   WHERE ("fee_templates"."school_id" IN ( SELECT "profiles"."school_id"
@@ -17705,9 +9034,6 @@ CREATE POLICY "iso_fee_template_components" ON "public"."fee_template_components
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
-
-
-
 CREATE POLICY "iso_fee_templates" ON "public"."fee_templates" USING (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid"))
@@ -17715,9 +9041,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
-
 CREATE POLICY "iso_fee_terms" ON "public"."fee_terms" USING (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid"))
@@ -17725,9 +9048,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
-
 CREATE POLICY "iso_invoice_items" ON "public"."invoice_items" USING (("invoice_id" IN ( SELECT "invoices"."id"
    FROM "public"."invoices"
   WHERE (("invoices"."school_id" IN ( SELECT "profiles"."school_id"
@@ -17741,9 +9061,6 @@ CREATE POLICY "iso_invoice_items" ON "public"."invoice_items" USING (("invoice_i
           WHERE ("students"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("invoices"."student_id" IN ( SELECT "student_contacts"."student_id"
            FROM "public"."student_contacts"
           WHERE ("student_contacts"."profile_user_id" = ( SELECT "auth"."uid"() AS "uid"))))))));
-
-
-
 CREATE POLICY "iso_payment_allocations" ON "public"."payment_allocations" USING (("payment_id" IN ( SELECT "payments"."id"
    FROM "public"."payments"
   WHERE (("payments"."school_id" IN ( SELECT "profiles"."school_id"
@@ -17757,9 +9074,6 @@ CREATE POLICY "iso_payment_allocations" ON "public"."payment_allocations" USING 
           WHERE ("students"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("payments"."student_id" IN ( SELECT "student_contacts"."student_id"
            FROM "public"."student_contacts"
           WHERE ("student_contacts"."profile_user_id" = ( SELECT "auth"."uid"() AS "uid"))))))));
-
-
-
 CREATE POLICY "iso_refunds" ON "public"."refunds" USING (("payment_id" IN ( SELECT "payments"."id"
    FROM "public"."payments"
   WHERE ("payments"."school_id" IN ( SELECT "profiles"."school_id"
@@ -17769,9 +9083,6 @@ CREATE POLICY "iso_refunds" ON "public"."refunds" USING (("payment_id" IN ( SELE
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
-
-
-
 CREATE POLICY "iso_stream_subjects" ON "public"."stream_subjects" USING (("stream_id" IN ( SELECT "streams"."id"
    FROM "public"."streams"
   WHERE ("streams"."school_id" IN ( SELECT "profiles"."school_id"
@@ -17781,9 +9092,6 @@ CREATE POLICY "iso_stream_subjects" ON "public"."stream_subjects" USING (("strea
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
-
-
-
 CREATE POLICY "iso_student_docs" ON "public"."student_documents" USING (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid"))
@@ -17791,9 +9099,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
-
 CREATE POLICY "iso_student_fee_discounts" ON "public"."student_fee_discounts" USING (("student_id" IN ( SELECT "s"."student_id"
    FROM ("public"."students" "s"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "s"."user_id")))
@@ -17804,9 +9109,6 @@ CREATE POLICY "iso_student_fee_discounts" ON "public"."student_fee_discounts" US
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
-
-
-
 CREATE POLICY "iso_teacher_subjects" ON "public"."teacher_subjects" USING (("teacher_id" IN ( SELECT "teachers"."teacher_id"
    FROM "public"."teachers"
   WHERE ("teachers"."school_id" IN ( SELECT "profiles"."school_id"
@@ -17816,9 +9118,6 @@ CREATE POLICY "iso_teacher_subjects" ON "public"."teacher_subjects" USING (("tea
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
-
-
-
 CREATE POLICY "issue_access" ON "public"."issues" USING ((("raised_by_user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("assigned_to_user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -17827,12 +9126,7 @@ CREATE POLICY "issue_access" ON "public"."issues" USING ((("raised_by_user_id" =
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 ALTER TABLE "public"."issue_categories" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "issue_comment_access" ON "public"."issue_comments" USING ((EXISTS ( SELECT 1
    FROM "public"."issues" "i"
   WHERE (("i"."id" = "issue_comments"."issue_id") AND (("i"."raised_by_user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("i"."assigned_to_user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("i"."school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -17843,30 +9137,16 @@ CREATE POLICY "issue_comment_access" ON "public"."issue_comments" USING ((EXISTS
            FROM ("public"."user_roles" "ur"
              JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
           WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = 'admin'::"text"))))))))));
-
-
-
 ALTER TABLE "public"."issue_comments" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."issues" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."job_applications" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."job_postings" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "late_arrival_read" ON "public"."staff_late_arrivals" FOR SELECT USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "leave_access" ON "public"."staff_leaves" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -17875,33 +9155,14 @@ CREATE POLICY "leave_access" ON "public"."staff_leaves" USING ((("user_id" = ( S
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 ALTER TABLE "public"."library_book_categories" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."library_book_copies" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."library_book_reservations" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."library_books" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."library_digital_resources" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."library_fine_settings" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."library_publishers" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."library_transactions" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "library_tx_policy" ON "public"."library_transactions" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -17910,12 +9171,7 @@ CREATE POLICY "library_tx_policy" ON "public"."library_transactions" USING (((("
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("user_id" = ( SELECT "auth"."uid"() AS "uid"))));
-
-
-
 ALTER TABLE "public"."library_vendors" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "like_view" ON "public"."staff_wall_likes" FOR SELECT USING (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid"))
@@ -17923,27 +9179,12 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
-
 ALTER TABLE "public"."lms_assessment_attempts" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."lms_assessment_questions" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."lms_assignment_submissions" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."lms_assignments" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."lms_online_assessments" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."login_attempts" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "maint_manage" ON "public"."transport_vehicle_maintenance" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -17952,17 +9193,11 @@ CREATE POLICY "maint_manage" ON "public"."transport_vehicle_maintenance" USING (
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_approvals" ON "public"."communication_approvals" USING ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_campaigns" ON "public"."communication_campaigns" USING (((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -17971,9 +9206,6 @@ CREATE POLICY "manage_campaigns" ON "public"."communication_campaigns" USING (((
           WHERE (("roles_definition"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))) AND ("p"."school_id" = "communication_campaigns"."school_id")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_curriculum" ON "public"."curriculum_structure" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -17982,9 +9214,6 @@ CREATE POLICY "manage_curriculum" ON "public"."curriculum_structure" USING (((("
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_damages" ON "public"."inventory_damaged_items" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -17993,9 +9222,6 @@ CREATE POLICY "manage_damages" ON "public"."inventory_damaged_items" USING (((("
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_inventory" ON "public"."inventory_items" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18004,9 +9230,6 @@ CREATE POLICY "manage_inventory" ON "public"."inventory_items" USING (((("school
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_quotes" ON "public"."vendor_quotations" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18015,9 +9238,6 @@ CREATE POLICY "manage_quotes" ON "public"."vendor_quotations" USING (((("school_
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_reconciliation" ON "public"."payment_reconciliation" USING (((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -18029,9 +9249,6 @@ CREATE POLICY "manage_reconciliation" ON "public"."payment_reconciliation" USING
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text")))))));
-
-
-
 CREATE POLICY "manage_rfq_flow" ON "public"."purchase_rfqs" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18040,9 +9257,6 @@ CREATE POLICY "manage_rfq_flow" ON "public"."purchase_rfqs" USING (((("school_id
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_stock" ON "public"."inventory_stock" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18051,9 +9265,6 @@ CREATE POLICY "manage_stock" ON "public"."inventory_stock" USING (((("school_id"
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_submissions" ON "public"."lms_assignment_submissions" USING ((("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18062,9 +9273,6 @@ CREATE POLICY "manage_submissions" ON "public"."lms_assignment_submissions" USIN
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "manage_teaching_plans" ON "public"."teaching_plans" USING ((("teacher_id" IN ( SELECT "teachers"."teacher_id"
    FROM "public"."teachers"
   WHERE ("teachers"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18075,32 +9283,16 @@ CREATE POLICY "manage_teaching_plans" ON "public"."teaching_plans" USING ((("tea
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "manage_voice" ON "public"."voice_sms_campaigns" USING ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 ALTER TABLE "public"."marks" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."modules" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."objective_exam_questions" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."objective_exam_results" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."objective_exams" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "ops_manage" ON "public"."transport_vehicle_documents" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18109,21 +9301,10 @@ CREATE POLICY "ops_manage" ON "public"."transport_vehicle_documents" USING (((("
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 ALTER TABLE "public"."payment_allocations" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."payment_reconciliation" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."payments" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."payroll_components" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "payroll_config_manage" ON "public"."payroll_components" USING ((("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18132,15 +9313,8 @@ CREATE POLICY "payroll_config_manage" ON "public"."payroll_components" USING (((
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"]))))))));
-
-
-
 ALTER TABLE "public"."payroll_entries" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."payroll_runs" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "po_access" ON "public"."purchase_orders" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18149,68 +9323,28 @@ CREATE POLICY "po_access" ON "public"."purchase_orders" USING (((("school_id" IN
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text", ('front_office'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "po_item_access" ON "public"."purchase_order_items" USING (("po_id" IN ( SELECT "purchase_orders"."id"
    FROM "public"."purchase_orders")));
-
-
-
 ALTER TABLE "public"."pre_admission_exams" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."pre_admission_registrations" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."profiles" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "public_view_feature_flags" ON "public"."feature_flags" FOR SELECT USING (true);
-
-
-
 CREATE POLICY "public_view_modules" ON "public"."modules" FOR SELECT USING (true);
-
-
-
 ALTER TABLE "public"."purchase_order_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."purchase_orders" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."purchase_requisition_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."purchase_requisitions" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."purchase_rfqs" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "question_access" ON "public"."lms_assessment_questions" USING (("assessment_id" IN ( SELECT "lms_online_assessments"."id"
    FROM "public"."lms_online_assessments")));
-
-
-
 ALTER TABLE "public"."question_bank" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "quote_item_access" ON "public"."vendor_quotation_items" USING (("quotation_id" IN ( SELECT "vendor_quotations"."id"
    FROM "public"."vendor_quotations"
   WHERE ("vendor_quotations"."school_id" IN ( SELECT "profiles"."school_id"
            FROM "public"."profiles"
           WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
-
-
-
 ALTER TABLE "public"."refunds" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."report_card_templates" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "report_manage" ON "public"."transport_daily_reports" USING ((("submitted_by" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18219,19 +9353,11 @@ CREATE POLICY "report_manage" ON "public"."transport_daily_reports" USING ((("su
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "req_items_access" ON "public"."purchase_requisition_items" USING ((("requisition_id" IN ( SELECT "purchase_requisitions"."id"
    FROM "public"."purchase_requisitions")) AND (EXISTS ( SELECT 1
    FROM "public"."purchase_requisitions" "pr"
   WHERE ("pr"."id" = "purchase_requisition_items"."requisition_id")))));
-
-
-
 ALTER TABLE "public"."roles_definition" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "route_change_manage" ON "public"."transport_route_changes" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18240,9 +9366,6 @@ CREATE POLICY "route_change_manage" ON "public"."transport_route_changes" USING 
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "run_manage" ON "public"."payroll_runs" USING ((("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18251,126 +9374,50 @@ CREATE POLICY "run_manage" ON "public"."payroll_runs" USING ((("school_id" IN ( 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"]))))))));
-
-
-
 ALTER TABLE "public"."school_ai_quotas" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."school_config_cache" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."school_events" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."school_feature_flags" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "school_isolation_co_areas" ON "public"."co_scholastic_areas" USING (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer));
-
-
-
 CREATE POLICY "school_isolation_exam_mapping" ON "public"."exam_class_mapping" USING ((EXISTS ( SELECT 1
    FROM "public"."exams" "e"
   WHERE (("e"."id" = "exam_class_mapping"."exam_id") AND ("e"."school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)))));
-
-
-
 CREATE POLICY "school_isolation_obj_exams" ON "public"."objective_exams" USING (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer));
-
-
-
 CREATE POLICY "school_isolation_skill_cats" ON "public"."skill_categories" USING (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer));
-
-
-
 CREATE POLICY "school_isolation_skills" ON "public"."skills" USING (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer));
-
-
-
 CREATE POLICY "school_isolation_templates" ON "public"."report_card_templates" USING (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer));
-
-
-
 ALTER TABLE "public"."school_modules" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."school_settings" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."schools" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."service_api_keys" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "service_role_manage_logins" ON "public"."login_attempts" TO "service_role" USING (true) WITH CHECK (true);
-
-
-
 CREATE POLICY "shift_read" ON "public"."staff_shift_assignments" FOR SELECT USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"]))))))));
-
-
-
 ALTER TABLE "public"."skill_categories" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."skills" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "staff_asset_read" ON "public"."staff_inventory_assignments" FOR SELECT USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"]))))))));
-
-
-
 ALTER TABLE "public"."staff_attendance" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_feedback" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_feedback_cycles" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_inventory_assignments" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_late_arrivals" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_leaves" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_professional_development" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_shift_assignments" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_shifts" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_tasks" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_wall_comments" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_wall_likes" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."staff_wall_posts" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "stop_iso" ON "public"."transport_stops" USING (("route_id" IN ( SELECT "transport_routes"."id"
    FROM "public"."transport_routes"
   WHERE ("transport_routes"."school_id" IN ( SELECT "profiles"."school_id"
@@ -18380,9 +9427,6 @@ CREATE POLICY "stop_iso" ON "public"."transport_stops" USING (("route_id" IN ( S
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid")))))));
-
-
-
 CREATE POLICY "store_items_access" ON "public"."store_order_items" USING (("order_id" IN ( SELECT "store_orders"."id"
    FROM "public"."store_orders"
   WHERE (("store_orders"."student_id" IN ( SELECT "students"."student_id"
@@ -18397,126 +9441,49 @@ CREATE POLICY "store_items_access" ON "public"."store_order_items" USING (("orde
           WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text", ('accountant'::character varying)::"text"])))))) OR ("store_orders"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))))));
-
-
-
 ALTER TABLE "public"."store_order_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."store_orders" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."store_size_groups" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."stream_subjects" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."streams" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "streams_isolation" ON "public"."streams" USING (((EXISTS ( SELECT 1
    FROM "public"."profiles" "p"
   WHERE (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("p"."school_id" = "streams"."school_id")))) OR (EXISTS ( SELECT 1
    FROM "public"."admin_school_access" "asa"
   WHERE (("asa"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("asa"."school_id" = "streams"."school_id"))))));
-
-
-
 ALTER TABLE "public"."student_achievements" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_additional_fees" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_01" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_02" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_03" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_04" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_05" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_06" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_07" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_08" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_09" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_10" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_11" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_attendance_2026_12" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_contacts" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_diary_entries" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_documents" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_fee_discounts" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_measurements" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_objective_answers" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_objective_answers_2026_02" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_objective_answers_2026_03" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_report_cards" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_skill_assessments" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."student_transport_assignments" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."students" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."subjects" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "super_admin_manage_keys" ON "public"."service_api_keys" USING ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text")))));
-
-
-
 ALTER TABLE "public"."syllabus_coverage" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "task_access" ON "public"."staff_tasks" USING ((("assigned_to" = ( SELECT "auth"."uid"() AS "uid")) OR ("assigned_by" = ( SELECT "auth"."uid"() AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18525,27 +9492,12 @@ CREATE POLICY "task_access" ON "public"."staff_tasks" USING ((("assigned_to" = (
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 ALTER TABLE "public"."tc_requests" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."teacher_subjects" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."teachers" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."teaching_plan_templates" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."teaching_plans" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."timetable" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "transfer_access" ON "public"."inventory_stock_transfers" USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18554,74 +9506,28 @@ CREATE POLICY "transfer_access" ON "public"."inventory_stock_transfers" USING ((
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text", ('accountant'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "transfer_item_access" ON "public"."inventory_stock_transfer_items" USING (("transfer_id" IN ( SELECT "inventory_stock_transfers"."id"
    FROM "public"."inventory_stock_transfers")));
-
-
-
 ALTER TABLE "public"."transport_daily_reports" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_route_changes" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_routes" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_stops" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_01" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_02" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_03" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_04" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_05" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_06" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_07" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_08" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_09" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_10" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_11" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_tracking_2026_12" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_vehicle_documents" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_vehicle_maintenance" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_vehicle_tracking" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."transport_vehicles" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "unified_academic_years_DELETE" ON "public"."academic_years" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -18632,9 +9538,6 @@ CREATE POLICY "unified_academic_years_DELETE" ON "public"."academic_years" FOR D
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_academic_years_INSERT" ON "public"."academic_years" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -18645,9 +9548,6 @@ CREATE POLICY "unified_academic_years_INSERT" ON "public"."academic_years" FOR I
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_academic_years_SELECT" ON "public"."academic_years" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -18660,9 +9560,6 @@ CREATE POLICY "unified_academic_years_SELECT" ON "public"."academic_years" FOR S
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_academic_years_UPDATE" ON "public"."academic_years" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -18682,9 +9579,6 @@ CREATE POLICY "unified_academic_years_UPDATE" ON "public"."academic_years" FOR U
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_achievement_categories_DELETE" ON "public"."achievement_categories" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18693,9 +9587,6 @@ CREATE POLICY "unified_achievement_categories_DELETE" ON "public"."achievement_c
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_achievement_categories_INSERT" ON "public"."achievement_categories" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18704,9 +9595,6 @@ CREATE POLICY "unified_achievement_categories_INSERT" ON "public"."achievement_c
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_achievement_categories_SELECT" ON "public"."achievement_categories" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18717,9 +9605,6 @@ CREATE POLICY "unified_achievement_categories_SELECT" ON "public"."achievement_c
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_achievement_categories_UPDATE" ON "public"."achievement_categories" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -18735,13 +9620,7 @@ CREATE POLICY "unified_achievement_categories_UPDATE" ON "public"."achievement_c
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_audit_logs_INSERT" ON "public"."audit_logs" FOR INSERT WITH CHECK ((true AND false));
-
-
-
 CREATE POLICY "unified_audit_logs_SELECT" ON "public"."audit_logs" FOR SELECT USING ((true AND ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -18752,9 +9631,6 @@ CREATE POLICY "unified_audit_logs_SELECT" ON "public"."audit_logs" FOR SELECT US
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_baseline_assessment_scores_DELETE" ON "public"."baseline_assessment_scores" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18763,9 +9639,6 @@ CREATE POLICY "unified_baseline_assessment_scores_DELETE" ON "public"."baseline_
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_baseline_assessment_scores_INSERT" ON "public"."baseline_assessment_scores" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18774,9 +9647,6 @@ CREATE POLICY "unified_baseline_assessment_scores_INSERT" ON "public"."baseline_
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_baseline_assessment_scores_SELECT" ON "public"."baseline_assessment_scores" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18796,9 +9666,6 @@ CREATE POLICY "unified_baseline_assessment_scores_SELECT" ON "public"."baseline_
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_baseline_assessment_scores_UPDATE" ON "public"."baseline_assessment_scores" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18814,9 +9681,6 @@ CREATE POLICY "unified_baseline_assessment_scores_UPDATE" ON "public"."baseline_
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_baseline_assessments_DELETE" ON "public"."baseline_assessments" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18825,9 +9689,6 @@ CREATE POLICY "unified_baseline_assessments_DELETE" ON "public"."baseline_assess
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_baseline_assessments_INSERT" ON "public"."baseline_assessments" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18836,9 +9697,6 @@ CREATE POLICY "unified_baseline_assessments_INSERT" ON "public"."baseline_assess
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_baseline_assessments_SELECT" ON "public"."baseline_assessments" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18851,9 +9709,6 @@ CREATE POLICY "unified_baseline_assessments_SELECT" ON "public"."baseline_assess
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_baseline_assessments_UPDATE" ON "public"."baseline_assessments" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -18869,9 +9724,6 @@ CREATE POLICY "unified_baseline_assessments_UPDATE" ON "public"."baseline_assess
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_class_periods_DELETE" ON "public"."class_periods" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -18883,9 +9735,6 @@ CREATE POLICY "unified_class_periods_DELETE" ON "public"."class_periods" FOR DEL
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_class_periods_INSERT" ON "public"."class_periods" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -18897,9 +9746,6 @@ CREATE POLICY "unified_class_periods_INSERT" ON "public"."class_periods" FOR INS
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_class_periods_SELECT" ON "public"."class_periods" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -18915,9 +9761,6 @@ CREATE POLICY "unified_class_periods_SELECT" ON "public"."class_periods" FOR SEL
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text")))))))));
-
-
-
 CREATE POLICY "unified_class_periods_UPDATE" ON "public"."class_periods" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -18939,9 +9782,6 @@ CREATE POLICY "unified_class_periods_UPDATE" ON "public"."class_periods" FOR UPD
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_class_subjects_DELETE" ON "public"."class_subjects" FOR DELETE USING ((true AND ("class_id" IN ( SELECT "classes"."class_id"
    FROM "public"."classes"
   WHERE ("classes"."school_id" IN ( SELECT "profiles"."school_id"
@@ -18951,9 +9791,6 @@ CREATE POLICY "unified_class_subjects_DELETE" ON "public"."class_subjects" FOR D
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_class_subjects_INSERT" ON "public"."class_subjects" FOR INSERT WITH CHECK ((true AND ("class_id" IN ( SELECT "classes"."class_id"
    FROM "public"."classes"
   WHERE ("classes"."school_id" IN ( SELECT "profiles"."school_id"
@@ -18963,9 +9800,6 @@ CREATE POLICY "unified_class_subjects_INSERT" ON "public"."class_subjects" FOR I
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_class_subjects_SELECT" ON "public"."class_subjects" FOR SELECT USING (((true AND ("class_id" IN ( SELECT "classes"."class_id"
    FROM "public"."classes"
   WHERE ("classes"."school_id" IN ( SELECT "profiles"."school_id"
@@ -18989,9 +9823,6 @@ CREATE POLICY "unified_class_subjects_SELECT" ON "public"."class_subjects" FOR S
   WHERE (("t"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("t"."teacher_id" = "class_subjects"."primary_teacher_id") OR (EXISTS ( SELECT 1
            FROM "public"."classes" "c"
           WHERE (("c"."class_id" = "class_subjects"."class_id") AND ("c"."class_teacher_id" = "t"."teacher_id"))))))))))));
-
-
-
 CREATE POLICY "unified_class_subjects_UPDATE" ON "public"."class_subjects" FOR UPDATE USING ((true AND ("class_id" IN ( SELECT "classes"."class_id"
    FROM "public"."classes"
   WHERE ("classes"."school_id" IN ( SELECT "profiles"."school_id"
@@ -19009,9 +9840,6 @@ CREATE POLICY "unified_class_subjects_UPDATE" ON "public"."class_subjects" FOR U
          SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_classes_DELETE" ON "public"."classes" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19023,9 +9851,6 @@ CREATE POLICY "unified_classes_DELETE" ON "public"."classes" FOR DELETE USING ((
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_classes_INSERT" ON "public"."classes" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19037,9 +9862,6 @@ CREATE POLICY "unified_classes_INSERT" ON "public"."classes" FOR INSERT WITH CHE
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_classes_SELECT" ON "public"."classes" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -19068,9 +9890,6 @@ CREATE POLICY "unified_classes_SELECT" ON "public"."classes" FOR SELECT USING ((
           WHERE (("tt"."class_id" = "classes"."class_id") AND ("tt"."teacher_id" = "t"."teacher_id")))) OR (EXISTS ( SELECT 1
            FROM "public"."class_subjects" "cs"
           WHERE (("cs"."class_id" = "classes"."class_id") AND ("cs"."primary_teacher_id" = "t"."teacher_id"))))))))))));
-
-
-
 CREATE POLICY "unified_classes_UPDATE" ON "public"."classes" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19092,9 +9911,6 @@ CREATE POLICY "unified_classes_UPDATE" ON "public"."classes" FOR UPDATE USING ((
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_club_activities_DELETE" ON "public"."club_activities" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19103,9 +9919,6 @@ CREATE POLICY "unified_club_activities_DELETE" ON "public"."club_activities" FOR
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_activities_INSERT" ON "public"."club_activities" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19114,9 +9927,6 @@ CREATE POLICY "unified_club_activities_INSERT" ON "public"."club_activities" FOR
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_activities_SELECT" ON "public"."club_activities" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19127,9 +9937,6 @@ CREATE POLICY "unified_club_activities_SELECT" ON "public"."club_activities" FOR
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_activities_UPDATE" ON "public"."club_activities" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19145,9 +9952,6 @@ CREATE POLICY "unified_club_activities_UPDATE" ON "public"."club_activities" FOR
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_activity_schedule_DELETE" ON "public"."club_activity_schedule" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19156,9 +9960,6 @@ CREATE POLICY "unified_club_activity_schedule_DELETE" ON "public"."club_activity
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_activity_schedule_INSERT" ON "public"."club_activity_schedule" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19167,9 +9968,6 @@ CREATE POLICY "unified_club_activity_schedule_INSERT" ON "public"."club_activity
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_activity_schedule_SELECT" ON "public"."club_activity_schedule" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19180,9 +9978,6 @@ CREATE POLICY "unified_club_activity_schedule_SELECT" ON "public"."club_activity
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_activity_schedule_UPDATE" ON "public"."club_activity_schedule" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19198,9 +9993,6 @@ CREATE POLICY "unified_club_activity_schedule_UPDATE" ON "public"."club_activity
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_memberships_DELETE" ON "public"."club_memberships" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19209,9 +10001,6 @@ CREATE POLICY "unified_club_memberships_DELETE" ON "public"."club_memberships" F
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_memberships_INSERT" ON "public"."club_memberships" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19220,9 +10009,6 @@ CREATE POLICY "unified_club_memberships_INSERT" ON "public"."club_memberships" F
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_memberships_SELECT" ON "public"."club_memberships" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19238,9 +10024,6 @@ CREATE POLICY "unified_club_memberships_SELECT" ON "public"."club_memberships" F
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))))));
-
-
-
 CREATE POLICY "unified_club_memberships_UPDATE" ON "public"."club_memberships" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19256,9 +10039,6 @@ CREATE POLICY "unified_club_memberships_UPDATE" ON "public"."club_memberships" F
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_position_holders_DELETE" ON "public"."club_position_holders" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19267,9 +10047,6 @@ CREATE POLICY "unified_club_position_holders_DELETE" ON "public"."club_position_
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_position_holders_INSERT" ON "public"."club_position_holders" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19278,9 +10055,6 @@ CREATE POLICY "unified_club_position_holders_INSERT" ON "public"."club_position_
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_position_holders_SELECT" ON "public"."club_position_holders" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19289,9 +10063,6 @@ CREATE POLICY "unified_club_position_holders_SELECT" ON "public"."club_position_
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND true)));
-
-
-
 CREATE POLICY "unified_club_position_holders_UPDATE" ON "public"."club_position_holders" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19307,9 +10078,6 @@ CREATE POLICY "unified_club_position_holders_UPDATE" ON "public"."club_position_
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_positions_DELETE" ON "public"."club_positions" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19318,9 +10086,6 @@ CREATE POLICY "unified_club_positions_DELETE" ON "public"."club_positions" FOR D
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_positions_INSERT" ON "public"."club_positions" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19329,9 +10094,6 @@ CREATE POLICY "unified_club_positions_INSERT" ON "public"."club_positions" FOR I
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_positions_SELECT" ON "public"."club_positions" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19342,9 +10104,6 @@ CREATE POLICY "unified_club_positions_SELECT" ON "public"."club_positions" FOR S
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_club_positions_UPDATE" ON "public"."club_positions" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -19360,9 +10119,6 @@ CREATE POLICY "unified_club_positions_UPDATE" ON "public"."club_positions" FOR U
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_clubs_DELETE" ON "public"."clubs" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19371,9 +10127,6 @@ CREATE POLICY "unified_clubs_DELETE" ON "public"."clubs" FOR DELETE USING ((true
           WHERE (("roles_definition"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))) AND ("p"."school_id" = "clubs"."school_id")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_clubs_INSERT" ON "public"."clubs" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19382,9 +10135,6 @@ CREATE POLICY "unified_clubs_INSERT" ON "public"."clubs" FOR INSERT WITH CHECK (
           WHERE (("roles_definition"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))) AND ("p"."school_id" = "clubs"."school_id")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_clubs_SELECT" ON "public"."clubs" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19399,9 +10149,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_clubs_UPDATE" ON "public"."clubs" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19417,32 +10164,20 @@ CREATE POLICY "unified_clubs_UPDATE" ON "public"."clubs" FOR UPDATE USING ((true
           WHERE (("roles_definition"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))) AND ("p"."school_id" = "clubs"."school_id")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_co_scholastic_grades_DELETE" ON "public"."co_scholastic_grades" FOR DELETE USING (((true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_co_scholastic_grades_INSERT" ON "public"."co_scholastic_grades" FOR INSERT WITH CHECK (((true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_co_scholastic_grades_SELECT" ON "public"."co_scholastic_grades" FOR SELECT USING (((true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND ("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_co_scholastic_grades_UPDATE" ON "public"."co_scholastic_grades" FOR UPDATE USING (((true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -19450,9 +10185,6 @@ CREATE POLICY "unified_co_scholastic_grades_UPDATE" ON "public"."co_scholastic_g
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_employee_salary_structure_DELETE" ON "public"."employee_salary_structure" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19461,9 +10193,6 @@ CREATE POLICY "unified_employee_salary_structure_DELETE" ON "public"."employee_s
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_employee_salary_structure_INSERT" ON "public"."employee_salary_structure" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19472,9 +10201,6 @@ CREATE POLICY "unified_employee_salary_structure_INSERT" ON "public"."employee_s
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_employee_salary_structure_SELECT" ON "public"."employee_salary_structure" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19483,9 +10209,6 @@ CREATE POLICY "unified_employee_salary_structure_SELECT" ON "public"."employee_s
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))))) OR (true AND ("user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))));
-
-
-
 CREATE POLICY "unified_employee_salary_structure_UPDATE" ON "public"."employee_salary_structure" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19501,47 +10224,20 @@ CREATE POLICY "unified_employee_salary_structure_UPDATE" ON "public"."employee_s
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_exam_types_DELETE" ON "public"."exam_types" FOR DELETE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_exam_types_INSERT" ON "public"."exam_types" FOR INSERT WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_exam_types_SELECT" ON "public"."exam_types" FOR SELECT USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'teacher'::"text"))))))));
-
-
-
 CREATE POLICY "unified_exam_types_UPDATE" ON "public"."exam_types" FOR UPDATE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)))) WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_exams_DELETE" ON "public"."exams" FOR DELETE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_exams_INSERT" ON "public"."exams" FOR INSERT WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_exams_SELECT" ON "public"."exams" FOR SELECT USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'teacher'::"text"))))))));
-
-
-
 CREATE POLICY "unified_exams_UPDATE" ON "public"."exams" FOR UPDATE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)))) WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_fee_components_DELETE" ON "public"."fee_components" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19553,9 +10249,6 @@ CREATE POLICY "unified_fee_components_DELETE" ON "public"."fee_components" FOR D
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_fee_components_INSERT" ON "public"."fee_components" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19567,9 +10260,6 @@ CREATE POLICY "unified_fee_components_INSERT" ON "public"."fee_components" FOR I
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_fee_components_SELECT" ON "public"."fee_components" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19585,9 +10275,6 @@ CREATE POLICY "unified_fee_components_SELECT" ON "public"."fee_components" FOR S
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_fee_components_UPDATE" ON "public"."fee_components" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19609,49 +10296,25 @@ CREATE POLICY "unified_fee_components_UPDATE" ON "public"."fee_components" FOR U
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_grade_definitions_DELETE" ON "public"."grade_definitions" FOR DELETE USING (((true AND ("school_id" = "public"."get_current_school_id"())) OR (true AND "public"."has_school_access"("school_id"))));
-
-
-
 CREATE POLICY "unified_grade_definitions_INSERT" ON "public"."grade_definitions" FOR INSERT WITH CHECK (((true AND ("school_id" = "public"."get_current_school_id"())) OR (true AND "public"."has_school_access"("school_id"))));
-
-
-
 CREATE POLICY "unified_grade_definitions_SELECT" ON "public"."grade_definitions" FOR SELECT USING (((true AND ("school_id" = "public"."get_current_school_id"())) OR (true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'teacher'::"text"))))))));
-
-
-
 CREATE POLICY "unified_grade_definitions_UPDATE" ON "public"."grade_definitions" FOR UPDATE USING (((true AND ("school_id" = "public"."get_current_school_id"())) OR (true AND "public"."has_school_access"("school_id")))) WITH CHECK (((true AND ("school_id" = "public"."get_current_school_id"())) OR (true AND "public"."has_school_access"("school_id"))));
-
-
-
 CREATE POLICY "unified_grading_scales_DELETE" ON "public"."grading_scales" FOR DELETE USING ((true AND (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_grading_scales_INSERT" ON "public"."grading_scales" FOR INSERT WITH CHECK ((true AND (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_grading_scales_SELECT" ON "public"."grading_scales" FOR SELECT USING (((true AND (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('principal'::character varying)::"text"]))))))) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_grading_scales_UPDATE" ON "public"."grading_scales" FOR UPDATE USING ((true AND (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -19659,9 +10322,6 @@ CREATE POLICY "unified_grading_scales_UPDATE" ON "public"."grading_scales" FOR U
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_inventory_categories_DELETE" ON "public"."inventory_categories" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19670,9 +10330,6 @@ CREATE POLICY "unified_inventory_categories_DELETE" ON "public"."inventory_categ
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_inventory_categories_INSERT" ON "public"."inventory_categories" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19681,9 +10338,6 @@ CREATE POLICY "unified_inventory_categories_INSERT" ON "public"."inventory_categ
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_inventory_categories_SELECT" ON "public"."inventory_categories" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19696,9 +10350,6 @@ CREATE POLICY "unified_inventory_categories_SELECT" ON "public"."inventory_categ
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_inventory_categories_UPDATE" ON "public"."inventory_categories" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19714,9 +10365,6 @@ CREATE POLICY "unified_inventory_categories_UPDATE" ON "public"."inventory_categ
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_inventory_stock_locations_DELETE" ON "public"."inventory_stock_locations" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19725,9 +10373,6 @@ CREATE POLICY "unified_inventory_stock_locations_DELETE" ON "public"."inventory_
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_inventory_stock_locations_INSERT" ON "public"."inventory_stock_locations" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19736,9 +10381,6 @@ CREATE POLICY "unified_inventory_stock_locations_INSERT" ON "public"."inventory_
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_inventory_stock_locations_SELECT" ON "public"."inventory_stock_locations" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19751,9 +10393,6 @@ CREATE POLICY "unified_inventory_stock_locations_SELECT" ON "public"."inventory_
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_inventory_stock_locations_UPDATE" ON "public"."inventory_stock_locations" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19769,9 +10408,6 @@ CREATE POLICY "unified_inventory_stock_locations_UPDATE" ON "public"."inventory_
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_inventory_vendors_DELETE" ON "public"."inventory_vendors" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19780,9 +10416,6 @@ CREATE POLICY "unified_inventory_vendors_DELETE" ON "public"."inventory_vendors"
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_inventory_vendors_INSERT" ON "public"."inventory_vendors" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19791,9 +10424,6 @@ CREATE POLICY "unified_inventory_vendors_INSERT" ON "public"."inventory_vendors"
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_inventory_vendors_SELECT" ON "public"."inventory_vendors" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19806,9 +10436,6 @@ CREATE POLICY "unified_inventory_vendors_SELECT" ON "public"."inventory_vendors"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_inventory_vendors_UPDATE" ON "public"."inventory_vendors" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19824,9 +10451,6 @@ CREATE POLICY "unified_inventory_vendors_UPDATE" ON "public"."inventory_vendors"
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_invoices_DELETE" ON "public"."invoices" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19838,9 +10462,6 @@ CREATE POLICY "unified_invoices_DELETE" ON "public"."invoices" FOR DELETE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_invoices_INSERT" ON "public"."invoices" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19852,9 +10473,6 @@ CREATE POLICY "unified_invoices_INSERT" ON "public"."invoices" FOR INSERT WITH C
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_invoices_SELECT" ON "public"."invoices" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19874,9 +10492,6 @@ CREATE POLICY "unified_invoices_SELECT" ON "public"."invoices" FOR SELECT USING 
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_invoices_UPDATE" ON "public"."invoices" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -19898,9 +10513,6 @@ CREATE POLICY "unified_invoices_UPDATE" ON "public"."invoices" FOR UPDATE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_issue_categories_DELETE" ON "public"."issue_categories" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19909,9 +10521,6 @@ CREATE POLICY "unified_issue_categories_DELETE" ON "public"."issue_categories" F
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_issue_categories_INSERT" ON "public"."issue_categories" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19920,9 +10529,6 @@ CREATE POLICY "unified_issue_categories_INSERT" ON "public"."issue_categories" F
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_issue_categories_SELECT" ON "public"."issue_categories" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19935,9 +10541,6 @@ CREATE POLICY "unified_issue_categories_SELECT" ON "public"."issue_categories" F
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_issue_categories_UPDATE" ON "public"."issue_categories" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19953,13 +10556,7 @@ CREATE POLICY "unified_issue_categories_UPDATE" ON "public"."issue_categories" F
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_job_applications_INSERT" ON "public"."job_applications" FOR INSERT WITH CHECK ((true AND true));
-
-
-
 CREATE POLICY "unified_job_applications_SELECT" ON "public"."job_applications" FOR SELECT USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19968,9 +10565,6 @@ CREATE POLICY "unified_job_applications_SELECT" ON "public"."job_applications" F
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('hr'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_job_postings_DELETE" ON "public"."job_postings" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19979,9 +10573,6 @@ CREATE POLICY "unified_job_postings_DELETE" ON "public"."job_postings" FOR DELET
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('hr'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_job_postings_INSERT" ON "public"."job_postings" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -19990,9 +10581,6 @@ CREATE POLICY "unified_job_postings_INSERT" ON "public"."job_postings" FOR INSER
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('hr'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_job_postings_SELECT" ON "public"."job_postings" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20003,9 +10591,6 @@ CREATE POLICY "unified_job_postings_SELECT" ON "public"."job_postings" FOR SELEC
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('hr'::character varying)::"text", ('front_office'::character varying)::"text"])))))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))) OR (true AND (("status")::"text" = 'open'::"text"))));
-
-
-
 CREATE POLICY "unified_job_postings_UPDATE" ON "public"."job_postings" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20021,9 +10606,6 @@ CREATE POLICY "unified_job_postings_UPDATE" ON "public"."job_postings" FOR UPDAT
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('hr'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_book_categories_DELETE" ON "public"."library_book_categories" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20032,9 +10614,6 @@ CREATE POLICY "unified_library_book_categories_DELETE" ON "public"."library_book
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_book_categories_INSERT" ON "public"."library_book_categories" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20043,9 +10622,6 @@ CREATE POLICY "unified_library_book_categories_INSERT" ON "public"."library_book
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_book_categories_SELECT" ON "public"."library_book_categories" FOR SELECT USING (((true AND true) OR (true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -20058,9 +10634,6 @@ CREATE POLICY "unified_library_book_categories_SELECT" ON "public"."library_book
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"]))))))))));
-
-
-
 CREATE POLICY "unified_library_book_categories_UPDATE" ON "public"."library_book_categories" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20076,9 +10649,6 @@ CREATE POLICY "unified_library_book_categories_UPDATE" ON "public"."library_book
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_book_copies_DELETE" ON "public"."library_book_copies" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20087,9 +10657,6 @@ CREATE POLICY "unified_library_book_copies_DELETE" ON "public"."library_book_cop
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_book_copies_INSERT" ON "public"."library_book_copies" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20098,9 +10665,6 @@ CREATE POLICY "unified_library_book_copies_INSERT" ON "public"."library_book_cop
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_book_copies_SELECT" ON "public"."library_book_copies" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20111,9 +10675,6 @@ CREATE POLICY "unified_library_book_copies_SELECT" ON "public"."library_book_cop
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_book_copies_UPDATE" ON "public"."library_book_copies" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20129,22 +10690,13 @@ CREATE POLICY "unified_library_book_copies_UPDATE" ON "public"."library_book_cop
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_book_reservations_INSERT" ON "public"."library_book_reservations" FOR INSERT WITH CHECK ((true AND ("user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))));
-
-
-
 CREATE POLICY "unified_library_book_reservations_SELECT" ON "public"."library_book_reservations" FOR SELECT USING ((true AND (("user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_book_reservations_UPDATE" ON "public"."library_book_reservations" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20156,9 +10708,6 @@ CREATE POLICY "unified_library_book_reservations_UPDATE" ON "public"."library_bo
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_library_books_DELETE" ON "public"."library_books" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20167,9 +10716,6 @@ CREATE POLICY "unified_library_books_DELETE" ON "public"."library_books" FOR DEL
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_books_INSERT" ON "public"."library_books" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20178,9 +10724,6 @@ CREATE POLICY "unified_library_books_INSERT" ON "public"."library_books" FOR INS
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_books_SELECT" ON "public"."library_books" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20195,9 +10738,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_books_UPDATE" ON "public"."library_books" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20213,9 +10753,6 @@ CREATE POLICY "unified_library_books_UPDATE" ON "public"."library_books" FOR UPD
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_digital_resources_DELETE" ON "public"."library_digital_resources" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20224,9 +10761,6 @@ CREATE POLICY "unified_library_digital_resources_DELETE" ON "public"."library_di
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_digital_resources_INSERT" ON "public"."library_digital_resources" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20235,9 +10769,6 @@ CREATE POLICY "unified_library_digital_resources_INSERT" ON "public"."library_di
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_digital_resources_SELECT" ON "public"."library_digital_resources" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20252,9 +10783,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_digital_resources_UPDATE" ON "public"."library_digital_resources" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20270,9 +10798,6 @@ CREATE POLICY "unified_library_digital_resources_UPDATE" ON "public"."library_di
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_library_fine_settings_DELETE" ON "public"."library_fine_settings" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20281,9 +10806,6 @@ CREATE POLICY "unified_library_fine_settings_DELETE" ON "public"."library_fine_s
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_fine_settings_INSERT" ON "public"."library_fine_settings" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20292,9 +10814,6 @@ CREATE POLICY "unified_library_fine_settings_INSERT" ON "public"."library_fine_s
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_fine_settings_SELECT" ON "public"."library_fine_settings" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -20307,9 +10826,6 @@ CREATE POLICY "unified_library_fine_settings_SELECT" ON "public"."library_fine_s
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"]))))))))));
-
-
-
 CREATE POLICY "unified_library_fine_settings_UPDATE" ON "public"."library_fine_settings" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20325,9 +10841,6 @@ CREATE POLICY "unified_library_fine_settings_UPDATE" ON "public"."library_fine_s
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_publishers_DELETE" ON "public"."library_publishers" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20336,9 +10849,6 @@ CREATE POLICY "unified_library_publishers_DELETE" ON "public"."library_publisher
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_publishers_INSERT" ON "public"."library_publishers" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20347,9 +10857,6 @@ CREATE POLICY "unified_library_publishers_INSERT" ON "public"."library_publisher
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_publishers_SELECT" ON "public"."library_publishers" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -20362,9 +10869,6 @@ CREATE POLICY "unified_library_publishers_SELECT" ON "public"."library_publisher
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"]))))))))));
-
-
-
 CREATE POLICY "unified_library_publishers_UPDATE" ON "public"."library_publishers" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20380,9 +10884,6 @@ CREATE POLICY "unified_library_publishers_UPDATE" ON "public"."library_publisher
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_vendors_DELETE" ON "public"."library_vendors" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20391,9 +10892,6 @@ CREATE POLICY "unified_library_vendors_DELETE" ON "public"."library_vendors" FOR
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_vendors_INSERT" ON "public"."library_vendors" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20402,9 +10900,6 @@ CREATE POLICY "unified_library_vendors_INSERT" ON "public"."library_vendors" FOR
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_library_vendors_SELECT" ON "public"."library_vendors" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -20417,9 +10912,6 @@ CREATE POLICY "unified_library_vendors_SELECT" ON "public"."library_vendors" FOR
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"]))))))))));
-
-
-
 CREATE POLICY "unified_library_vendors_UPDATE" ON "public"."library_vendors" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20435,15 +10927,9 @@ CREATE POLICY "unified_library_vendors_UPDATE" ON "public"."library_vendors" FOR
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('librarian'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_lms_assessment_attempts_INSERT" ON "public"."lms_assessment_attempts" FOR INSERT WITH CHECK ((true AND ("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))));
-
-
-
 CREATE POLICY "unified_lms_assessment_attempts_SELECT" ON "public"."lms_assessment_attempts" FOR SELECT USING (((true AND ("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))) OR (true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -20454,9 +10940,6 @@ CREATE POLICY "unified_lms_assessment_attempts_SELECT" ON "public"."lms_assessme
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))))));
-
-
-
 CREATE POLICY "unified_lms_online_assessments_DELETE" ON "public"."lms_online_assessments" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20465,9 +10948,6 @@ CREATE POLICY "unified_lms_online_assessments_DELETE" ON "public"."lms_online_as
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_lms_online_assessments_INSERT" ON "public"."lms_online_assessments" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20476,9 +10956,6 @@ CREATE POLICY "unified_lms_online_assessments_INSERT" ON "public"."lms_online_as
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_lms_online_assessments_SELECT" ON "public"."lms_online_assessments" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20489,9 +10966,6 @@ CREATE POLICY "unified_lms_online_assessments_SELECT" ON "public"."lms_online_as
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))))) OR (true AND (EXISTS ( SELECT 1
    FROM "public"."students" "s"
   WHERE (("s"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND ("s"."current_class_id" = ANY ("lms_online_assessments"."class_ids")) AND ("lms_online_assessments"."is_published" = true)))))));
-
-
-
 CREATE POLICY "unified_lms_online_assessments_UPDATE" ON "public"."lms_online_assessments" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20507,32 +10981,20 @@ CREATE POLICY "unified_lms_online_assessments_UPDATE" ON "public"."lms_online_as
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_marks_DELETE" ON "public"."marks" FOR DELETE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_marks_INSERT" ON "public"."marks" FOR INSERT WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_marks_SELECT" ON "public"."marks" FOR SELECT USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND ("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_marks_UPDATE" ON "public"."marks" FOR UPDATE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -20540,9 +11002,6 @@ CREATE POLICY "unified_marks_UPDATE" ON "public"."marks" FOR UPDATE USING (((tru
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_objective_exam_questions_DELETE" ON "public"."objective_exam_questions" FOR DELETE USING (((true AND (EXISTS ( SELECT 1
    FROM "public"."objective_exams" "e"
   WHERE (("e"."exam_id" = "objective_exam_questions"."exam_id") AND "public"."has_school_access"("e"."school_id"))))) OR (true AND (EXISTS ( SELECT 1
@@ -20558,9 +11017,6 @@ CREATE POLICY "unified_objective_exam_questions_DELETE" ON "public"."objective_e
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'teacher'::"text"))))))));
-
-
-
 CREATE POLICY "unified_objective_exam_questions_INSERT" ON "public"."objective_exam_questions" FOR INSERT WITH CHECK (((true AND (EXISTS ( SELECT 1
    FROM "public"."objective_exams" "e"
   WHERE (("e"."exam_id" = "objective_exam_questions"."exam_id") AND "public"."has_school_access"("e"."school_id"))))) OR (true AND (EXISTS ( SELECT 1
@@ -20576,9 +11032,6 @@ CREATE POLICY "unified_objective_exam_questions_INSERT" ON "public"."objective_e
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'teacher'::"text"))))))));
-
-
-
 CREATE POLICY "unified_objective_exam_questions_SELECT" ON "public"."objective_exam_questions" FOR SELECT USING (((true AND (EXISTS ( SELECT 1
    FROM "public"."objective_exams" "e"
   WHERE (("e"."exam_id" = "objective_exam_questions"."exam_id") AND "public"."has_school_access"("e"."school_id"))))) OR (true AND (EXISTS ( SELECT 1
@@ -20594,9 +11047,6 @@ CREATE POLICY "unified_objective_exam_questions_SELECT" ON "public"."objective_e
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'teacher'::"text"))))))));
-
-
-
 CREATE POLICY "unified_objective_exam_questions_UPDATE" ON "public"."objective_exam_questions" FOR UPDATE USING (((true AND (EXISTS ( SELECT 1
    FROM "public"."objective_exams" "e"
   WHERE (("e"."exam_id" = "objective_exam_questions"."exam_id") AND "public"."has_school_access"("e"."school_id"))))) OR (true AND (EXISTS ( SELECT 1
@@ -20626,27 +11076,12 @@ CREATE POLICY "unified_objective_exam_questions_UPDATE" ON "public"."objective_e
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'teacher'::"text"))))))));
-
-
-
 CREATE POLICY "unified_objective_exam_results_DELETE" ON "public"."objective_exam_results" FOR DELETE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_objective_exam_results_INSERT" ON "public"."objective_exam_results" FOR INSERT WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_objective_exam_results_SELECT" ON "public"."objective_exam_results" FOR SELECT USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND ("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_objective_exam_results_UPDATE" ON "public"."objective_exam_results" FOR UPDATE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)))) WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_payments_DELETE" ON "public"."payments" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -20658,9 +11093,6 @@ CREATE POLICY "unified_payments_DELETE" ON "public"."payments" FOR DELETE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_payments_INSERT" ON "public"."payments" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -20672,9 +11104,6 @@ CREATE POLICY "unified_payments_INSERT" ON "public"."payments" FOR INSERT WITH C
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_payments_SELECT" ON "public"."payments" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -20694,9 +11123,6 @@ CREATE POLICY "unified_payments_SELECT" ON "public"."payments" FOR SELECT USING 
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_payments_UPDATE" ON "public"."payments" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -20718,9 +11144,6 @@ CREATE POLICY "unified_payments_UPDATE" ON "public"."payments" FOR UPDATE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_payroll_entries_DELETE" ON "public"."payroll_entries" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20729,9 +11152,6 @@ CREATE POLICY "unified_payroll_entries_DELETE" ON "public"."payroll_entries" FOR
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_payroll_entries_INSERT" ON "public"."payroll_entries" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20740,9 +11160,6 @@ CREATE POLICY "unified_payroll_entries_INSERT" ON "public"."payroll_entries" FOR
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_payroll_entries_SELECT" ON "public"."payroll_entries" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20751,9 +11168,6 @@ CREATE POLICY "unified_payroll_entries_SELECT" ON "public"."payroll_entries" FOR
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))));
-
-
-
 CREATE POLICY "unified_payroll_entries_UPDATE" ON "public"."payroll_entries" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20769,9 +11183,6 @@ CREATE POLICY "unified_payroll_entries_UPDATE" ON "public"."payroll_entries" FOR
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_profiles_DELETE" ON "public"."profiles" FOR DELETE USING (((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -20782,9 +11193,6 @@ CREATE POLICY "unified_profiles_DELETE" ON "public"."profiles" FOR DELETE USING 
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text") AND ("profiles"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))))));
-
-
-
 CREATE POLICY "unified_profiles_INSERT" ON "public"."profiles" FOR INSERT WITH CHECK (((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -20795,9 +11203,6 @@ CREATE POLICY "unified_profiles_INSERT" ON "public"."profiles" FOR INSERT WITH C
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text") AND ("profiles"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))))));
-
-
-
 CREATE POLICY "unified_profiles_SELECT" ON "public"."profiles" FOR SELECT USING (((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -20810,9 +11215,6 @@ CREATE POLICY "unified_profiles_SELECT" ON "public"."profiles" FOR SELECT USING 
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))))) OR (true AND ("user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))) OR (true AND (("school_id" IN ( SELECT "profiles_1"."school_id"
    FROM "public"."profiles" "profiles_1"
   WHERE ("profiles_1"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND ("is_active" = true)))));
-
-
-
 CREATE POLICY "unified_profiles_UPDATE" ON "public"."profiles" FOR UPDATE USING (((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -20832,15 +11234,9 @@ CREATE POLICY "unified_profiles_UPDATE" ON "public"."profiles" FOR UPDATE USING 
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text") AND ("profiles"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))))));
-
-
-
 CREATE POLICY "unified_purchase_requisitions_INSERT" ON "public"."purchase_requisitions" FOR INSERT WITH CHECK ((true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))));
-
-
-
 CREATE POLICY "unified_purchase_requisitions_SELECT" ON "public"."purchase_requisitions" FOR SELECT USING ((true AND (("requested_by" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20849,9 +11245,6 @@ CREATE POLICY "unified_purchase_requisitions_SELECT" ON "public"."purchase_requi
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_purchase_requisitions_UPDATE" ON "public"."purchase_requisitions" FOR UPDATE USING ((true AND ((("requested_by" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("status")::"text" = 'draft'::"text")) OR (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -20867,49 +11260,25 @@ CREATE POLICY "unified_purchase_requisitions_UPDATE" ON "public"."purchase_requi
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('accountant'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_question_bank_DELETE" ON "public"."question_bank" FOR DELETE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_question_bank_INSERT" ON "public"."question_bank" FOR INSERT WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_question_bank_SELECT" ON "public"."question_bank" FOR SELECT USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'teacher'::"text"))))))));
-
-
-
 CREATE POLICY "unified_question_bank_UPDATE" ON "public"."question_bank" FOR UPDATE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)))) WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_roles_definition_DELETE" ON "public"."roles_definition" FOR DELETE USING ((true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))));
-
-
-
 CREATE POLICY "unified_roles_definition_INSERT" ON "public"."roles_definition" FOR INSERT WITH CHECK ((true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))));
-
-
-
 CREATE POLICY "unified_roles_definition_SELECT" ON "public"."roles_definition" FOR SELECT USING (((true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))) OR ((( SELECT "auth"."role"() AS "role") = ANY (ARRAY['authenticated'::"text"])) AND true)));
-
-
-
 CREATE POLICY "unified_roles_definition_UPDATE" ON "public"."roles_definition" FOR UPDATE USING ((true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -20917,25 +11286,16 @@ CREATE POLICY "unified_roles_definition_UPDATE" ON "public"."roles_definition" F
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))));
-
-
-
 CREATE POLICY "unified_school_ai_quotas_DELETE" ON "public"."school_ai_quotas" FOR DELETE USING ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text", ('accountant'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_ai_quotas"."school_id")))))));
-
-
-
 CREATE POLICY "unified_school_ai_quotas_INSERT" ON "public"."school_ai_quotas" FOR INSERT WITH CHECK ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text", ('accountant'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_ai_quotas"."school_id")))))));
-
-
-
 CREATE POLICY "unified_school_ai_quotas_SELECT" ON "public"."school_ai_quotas" FOR SELECT USING (((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -20943,9 +11303,6 @@ CREATE POLICY "unified_school_ai_quotas_SELECT" ON "public"."school_ai_quotas" F
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text", ('accountant'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_ai_quotas"."school_id")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_school_ai_quotas_UPDATE" ON "public"."school_ai_quotas" FOR UPDATE USING ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -20955,9 +11312,6 @@ CREATE POLICY "unified_school_ai_quotas_UPDATE" ON "public"."school_ai_quotas" F
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text", ('accountant'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_ai_quotas"."school_id")))))));
-
-
-
 CREATE POLICY "unified_school_events_DELETE" ON "public"."school_events" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20966,9 +11320,6 @@ CREATE POLICY "unified_school_events_DELETE" ON "public"."school_events" FOR DEL
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_school_events_INSERT" ON "public"."school_events" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20977,9 +11328,6 @@ CREATE POLICY "unified_school_events_INSERT" ON "public"."school_events" FOR INS
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_school_events_SELECT" ON "public"."school_events" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -20992,9 +11340,6 @@ CREATE POLICY "unified_school_events_SELECT" ON "public"."school_events" FOR SEL
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_school_events_UPDATE" ON "public"."school_events" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -21010,25 +11355,16 @@ CREATE POLICY "unified_school_events_UPDATE" ON "public"."school_events" FOR UPD
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_school_feature_flags_DELETE" ON "public"."school_feature_flags" FOR DELETE USING ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_feature_flags"."school_id")))))));
-
-
-
 CREATE POLICY "unified_school_feature_flags_INSERT" ON "public"."school_feature_flags" FOR INSERT WITH CHECK ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_feature_flags"."school_id")))))));
-
-
-
 CREATE POLICY "unified_school_feature_flags_SELECT" ON "public"."school_feature_flags" FOR SELECT USING (((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -21036,9 +11372,6 @@ CREATE POLICY "unified_school_feature_flags_SELECT" ON "public"."school_feature_
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_feature_flags"."school_id")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_school_feature_flags_UPDATE" ON "public"."school_feature_flags" FOR UPDATE USING ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -21048,25 +11381,16 @@ CREATE POLICY "unified_school_feature_flags_UPDATE" ON "public"."school_feature_
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_feature_flags"."school_id")))))));
-
-
-
 CREATE POLICY "unified_school_modules_DELETE" ON "public"."school_modules" FOR DELETE USING ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_modules"."school_id")))))));
-
-
-
 CREATE POLICY "unified_school_modules_INSERT" ON "public"."school_modules" FOR INSERT WITH CHECK ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_modules"."school_id")))))));
-
-
-
 CREATE POLICY "unified_school_modules_SELECT" ON "public"."school_modules" FOR SELECT USING (((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -21074,9 +11398,6 @@ CREATE POLICY "unified_school_modules_SELECT" ON "public"."school_modules" FOR S
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_modules"."school_id")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_school_modules_UPDATE" ON "public"."school_modules" FOR UPDATE USING ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -21086,9 +11407,6 @@ CREATE POLICY "unified_school_modules_UPDATE" ON "public"."school_modules" FOR U
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_modules"."school_id")))))));
-
-
-
 CREATE POLICY "unified_school_settings_DELETE" ON "public"."school_settings" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -21099,9 +11417,6 @@ CREATE POLICY "unified_school_settings_DELETE" ON "public"."school_settings" FOR
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_school_settings_INSERT" ON "public"."school_settings" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -21112,9 +11427,6 @@ CREATE POLICY "unified_school_settings_INSERT" ON "public"."school_settings" FOR
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_school_settings_SELECT" ON "public"."school_settings" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -21127,9 +11439,6 @@ CREATE POLICY "unified_school_settings_SELECT" ON "public"."school_settings" FOR
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_school_settings_UPDATE" ON "public"."school_settings" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -21149,27 +11458,18 @@ CREATE POLICY "unified_school_settings_UPDATE" ON "public"."school_settings" FOR
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_schools_DELETE" ON "public"."schools" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text")))))));
-
-
-
 CREATE POLICY "unified_schools_INSERT" ON "public"."schools" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text")))))));
-
-
-
 CREATE POLICY "unified_schools_SELECT" ON "public"."schools" FOR SELECT USING (((true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))) OR (true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -21178,9 +11478,6 @@ CREATE POLICY "unified_schools_SELECT" ON "public"."schools" FOR SELECT USING ((
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_schools_UPDATE" ON "public"."schools" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21192,9 +11489,6 @@ CREATE POLICY "unified_schools_UPDATE" ON "public"."schools" FOR UPDATE USING ((
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text")))))));
-
-
-
 CREATE POLICY "unified_staff_attendance_DELETE" ON "public"."staff_attendance" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21203,9 +11497,6 @@ CREATE POLICY "unified_staff_attendance_DELETE" ON "public"."staff_attendance" F
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('hr'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_attendance_INSERT" ON "public"."staff_attendance" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21214,9 +11505,6 @@ CREATE POLICY "unified_staff_attendance_INSERT" ON "public"."staff_attendance" F
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('hr'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_attendance_SELECT" ON "public"."staff_attendance" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21225,9 +11513,6 @@ CREATE POLICY "unified_staff_attendance_SELECT" ON "public"."staff_attendance" F
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('hr'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))));
-
-
-
 CREATE POLICY "unified_staff_attendance_UPDATE" ON "public"."staff_attendance" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21243,27 +11528,18 @@ CREATE POLICY "unified_staff_attendance_UPDATE" ON "public"."staff_attendance" F
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('hr'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_feedback_cycles_DELETE" ON "public"."staff_feedback_cycles" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_staff_feedback_cycles_INSERT" ON "public"."staff_feedback_cycles" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_staff_feedback_cycles_SELECT" ON "public"."staff_feedback_cycles" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21272,9 +11548,6 @@ CREATE POLICY "unified_staff_feedback_cycles_SELECT" ON "public"."staff_feedback
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"]))))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_feedback_cycles_UPDATE" ON "public"."staff_feedback_cycles" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21286,9 +11559,6 @@ CREATE POLICY "unified_staff_feedback_cycles_UPDATE" ON "public"."staff_feedback
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_staff_professional_development_DELETE" ON "public"."staff_professional_development" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21297,9 +11567,6 @@ CREATE POLICY "unified_staff_professional_development_DELETE" ON "public"."staff
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_professional_development_INSERT" ON "public"."staff_professional_development" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21308,9 +11575,6 @@ CREATE POLICY "unified_staff_professional_development_INSERT" ON "public"."staff
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_professional_development_SELECT" ON "public"."staff_professional_development" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21319,9 +11583,6 @@ CREATE POLICY "unified_staff_professional_development_SELECT" ON "public"."staff
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))));
-
-
-
 CREATE POLICY "unified_staff_professional_development_UPDATE" ON "public"."staff_professional_development" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21337,9 +11598,6 @@ CREATE POLICY "unified_staff_professional_development_UPDATE" ON "public"."staff
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_shifts_DELETE" ON "public"."staff_shifts" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21348,9 +11606,6 @@ CREATE POLICY "unified_staff_shifts_DELETE" ON "public"."staff_shifts" FOR DELET
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_shifts_INSERT" ON "public"."staff_shifts" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21359,9 +11614,6 @@ CREATE POLICY "unified_staff_shifts_INSERT" ON "public"."staff_shifts" FOR INSER
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_shifts_SELECT" ON "public"."staff_shifts" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21372,9 +11624,6 @@ CREATE POLICY "unified_staff_shifts_SELECT" ON "public"."staff_shifts" FOR SELEC
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_shifts_UPDATE" ON "public"."staff_shifts" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21390,13 +11639,7 @@ CREATE POLICY "unified_staff_shifts_UPDATE" ON "public"."staff_shifts" FOR UPDAT
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_staff_wall_posts_INSERT" ON "public"."staff_wall_posts" FOR INSERT WITH CHECK ((true AND (( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid") = "posted_by")));
-
-
-
 CREATE POLICY "unified_staff_wall_posts_SELECT" ON "public"."staff_wall_posts" FOR SELECT USING ((true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))
@@ -21404,9 +11647,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))));
-
-
-
 CREATE POLICY "unified_store_orders_DELETE" ON "public"."store_orders" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21415,9 +11655,6 @@ CREATE POLICY "unified_store_orders_DELETE" ON "public"."store_orders" FOR DELET
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('store_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_store_orders_INSERT" ON "public"."store_orders" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21426,9 +11663,6 @@ CREATE POLICY "unified_store_orders_INSERT" ON "public"."store_orders" FOR INSER
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('store_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_store_orders_SELECT" ON "public"."store_orders" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21439,9 +11673,6 @@ CREATE POLICY "unified_store_orders_SELECT" ON "public"."store_orders" FOR SELEC
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))) OR (true AND ("student_id" IN ( SELECT "student_contacts"."student_id"
    FROM "public"."student_contacts"
   WHERE ("student_contacts"."profile_user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_store_orders_UPDATE" ON "public"."store_orders" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21457,9 +11688,6 @@ CREATE POLICY "unified_store_orders_UPDATE" ON "public"."store_orders" FOR UPDAT
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('store_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_store_size_groups_DELETE" ON "public"."store_size_groups" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -21468,9 +11696,6 @@ CREATE POLICY "unified_store_size_groups_DELETE" ON "public"."store_size_groups"
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_store_size_groups_INSERT" ON "public"."store_size_groups" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -21479,9 +11704,6 @@ CREATE POLICY "unified_store_size_groups_INSERT" ON "public"."store_size_groups"
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_store_size_groups_SELECT" ON "public"."store_size_groups" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -21494,9 +11716,6 @@ CREATE POLICY "unified_store_size_groups_SELECT" ON "public"."store_size_groups"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_store_size_groups_UPDATE" ON "public"."store_size_groups" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -21512,9 +11731,6 @@ CREATE POLICY "unified_store_size_groups_UPDATE" ON "public"."store_size_groups"
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_student_achievements_DELETE" ON "public"."student_achievements" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21523,9 +11739,6 @@ CREATE POLICY "unified_student_achievements_DELETE" ON "public"."student_achieve
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_student_achievements_INSERT" ON "public"."student_achievements" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21534,9 +11747,6 @@ CREATE POLICY "unified_student_achievements_INSERT" ON "public"."student_achieve
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_student_achievements_SELECT" ON "public"."student_achievements" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21554,9 +11764,6 @@ CREATE POLICY "unified_student_achievements_SELECT" ON "public"."student_achieve
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("student_id" IN ( SELECT "student_contacts"."student_id"
    FROM "public"."student_contacts"
   WHERE ("student_contacts"."profile_user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_student_achievements_UPDATE" ON "public"."student_achievements" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21572,9 +11779,6 @@ CREATE POLICY "unified_student_achievements_UPDATE" ON "public"."student_achieve
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_student_additional_fees_DELETE" ON "public"."student_additional_fees" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -21586,9 +11790,6 @@ CREATE POLICY "unified_student_additional_fees_DELETE" ON "public"."student_addi
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_student_additional_fees_INSERT" ON "public"."student_additional_fees" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -21600,9 +11801,6 @@ CREATE POLICY "unified_student_additional_fees_INSERT" ON "public"."student_addi
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_student_additional_fees_SELECT" ON "public"."student_additional_fees" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -21622,9 +11820,6 @@ CREATE POLICY "unified_student_additional_fees_SELECT" ON "public"."student_addi
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_student_additional_fees_UPDATE" ON "public"."student_additional_fees" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -21646,9 +11841,6 @@ CREATE POLICY "unified_student_additional_fees_UPDATE" ON "public"."student_addi
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_student_attendance_DELETE" ON "public"."student_attendance" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -21660,9 +11852,6 @@ CREATE POLICY "unified_student_attendance_DELETE" ON "public"."student_attendanc
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_student_attendance_INSERT" ON "public"."student_attendance" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -21674,9 +11863,6 @@ CREATE POLICY "unified_student_attendance_INSERT" ON "public"."student_attendanc
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_student_attendance_SELECT" ON "public"."student_attendance" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -21704,9 +11890,6 @@ CREATE POLICY "unified_student_attendance_SELECT" ON "public"."student_attendanc
           WHERE (("roles_definition"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"])))) AND ("p"."school_id" = "student_attendance"."school_id")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_student_attendance_UPDATE" ON "public"."student_attendance" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -21728,9 +11911,6 @@ CREATE POLICY "unified_student_attendance_UPDATE" ON "public"."student_attendanc
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_student_contacts_DELETE" ON "public"."student_contacts" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."students" "s"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "s"."user_id")))
@@ -21749,9 +11929,6 @@ CREATE POLICY "unified_student_contacts_DELETE" ON "public"."student_contacts" F
            FROM ("public"."user_roles" "ur"
              JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
           WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))))));
-
-
-
 CREATE POLICY "unified_student_contacts_INSERT" ON "public"."student_contacts" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."students" "s"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "s"."user_id")))
@@ -21770,9 +11947,6 @@ CREATE POLICY "unified_student_contacts_INSERT" ON "public"."student_contacts" F
            FROM ("public"."user_roles" "ur"
              JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
           WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))))));
-
-
-
 CREATE POLICY "unified_student_contacts_SELECT" ON "public"."student_contacts" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."students" "s"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "s"."user_id")))
@@ -21795,9 +11969,6 @@ CREATE POLICY "unified_student_contacts_SELECT" ON "public"."student_contacts" F
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("student_id" IN ( SELECT "student_contacts_1"."student_id"
    FROM "public"."student_contacts" "student_contacts_1"
   WHERE ("student_contacts_1"."profile_user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_student_contacts_UPDATE" ON "public"."student_contacts" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."students" "s"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "s"."user_id")))
@@ -21833,27 +12004,18 @@ CREATE POLICY "unified_student_contacts_UPDATE" ON "public"."student_contacts" F
            FROM ("public"."user_roles" "ur"
              JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
           WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))))));
-
-
-
 CREATE POLICY "unified_student_measurements_DELETE" ON "public"."student_measurements" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_student_measurements_INSERT" ON "public"."student_measurements" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_student_measurements_SELECT" ON "public"."student_measurements" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21864,9 +12026,6 @@ CREATE POLICY "unified_student_measurements_SELECT" ON "public"."student_measure
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("student_id" IN ( SELECT "student_contacts"."student_id"
    FROM "public"."student_contacts"
   WHERE ("student_contacts"."profile_user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_student_measurements_UPDATE" ON "public"."student_measurements" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21878,53 +12037,29 @@ CREATE POLICY "unified_student_measurements_UPDATE" ON "public"."student_measure
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_student_report_cards_DELETE" ON "public"."student_report_cards" FOR DELETE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_student_report_cards_INSERT" ON "public"."student_report_cards" FOR INSERT WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_student_report_cards_SELECT" ON "public"."student_report_cards" FOR SELECT USING (((true AND "public"."has_school_access"("school_id")) OR (true AND (("is_published" = true) AND (EXISTS ( SELECT 1
    FROM ("public"."students" "s"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))
   WHERE ("s"."student_id" = "student_report_cards"."student_id"))))) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND ("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_student_report_cards_UPDATE" ON "public"."student_report_cards" FOR UPDATE USING (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)))) WITH CHECK (((true AND "public"."has_school_access"("school_id")) OR (true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer))));
-
-
-
 CREATE POLICY "unified_student_skill_assessments_DELETE" ON "public"."student_skill_assessments" FOR DELETE USING (((true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_student_skill_assessments_INSERT" ON "public"."student_skill_assessments" FOR INSERT WITH CHECK (((true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_student_skill_assessments_SELECT" ON "public"."student_skill_assessments" FOR SELECT USING (((true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND ("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_student_skill_assessments_UPDATE" ON "public"."student_skill_assessments" FOR UPDATE USING (((true AND ("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer)) OR (true AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -21932,9 +12067,6 @@ CREATE POLICY "unified_student_skill_assessments_UPDATE" ON "public"."student_sk
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('principal'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_student_transport_assignments_DELETE" ON "public"."student_transport_assignments" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21943,9 +12075,6 @@ CREATE POLICY "unified_student_transport_assignments_DELETE" ON "public"."studen
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_student_transport_assignments_INSERT" ON "public"."student_transport_assignments" FOR INSERT WITH CHECK ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21954,9 +12083,6 @@ CREATE POLICY "unified_student_transport_assignments_INSERT" ON "public"."studen
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_student_transport_assignments_SELECT" ON "public"."student_transport_assignments" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21973,9 +12099,6 @@ UNION
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("student_id" IN ( SELECT "student_contacts"."student_id"
    FROM "public"."student_contacts"
   WHERE ("student_contacts"."profile_user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_student_transport_assignments_UPDATE" ON "public"."student_transport_assignments" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -21991,9 +12114,6 @@ CREATE POLICY "unified_student_transport_assignments_UPDATE" ON "public"."studen
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_manager'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_students_DELETE" ON "public"."students" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22009,9 +12129,6 @@ CREATE POLICY "unified_students_DELETE" ON "public"."students" FOR DELETE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_students_INSERT" ON "public"."students" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22027,9 +12144,6 @@ CREATE POLICY "unified_students_INSERT" ON "public"."students" FOR INSERT WITH C
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_students_SELECT" ON "public"."students" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22053,9 +12167,6 @@ CREATE POLICY "unified_students_SELECT" ON "public"."students" FOR SELECT USING 
   WHERE ("profiles"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))))));
-
-
-
 CREATE POLICY "unified_students_UPDATE" ON "public"."students" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22085,9 +12196,6 @@ CREATE POLICY "unified_students_UPDATE" ON "public"."students" FOR UPDATE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_subjects_DELETE" ON "public"."subjects" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22099,9 +12207,6 @@ CREATE POLICY "unified_subjects_DELETE" ON "public"."subjects" FOR DELETE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_subjects_INSERT" ON "public"."subjects" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22113,9 +12218,6 @@ CREATE POLICY "unified_subjects_INSERT" ON "public"."subjects" FOR INSERT WITH C
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_subjects_SELECT" ON "public"."subjects" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -22131,9 +12233,6 @@ CREATE POLICY "unified_subjects_SELECT" ON "public"."subjects" FOR SELECT USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text")))))))));
-
-
-
 CREATE POLICY "unified_subjects_UPDATE" ON "public"."subjects" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22155,27 +12254,18 @@ CREATE POLICY "unified_subjects_UPDATE" ON "public"."subjects" FOR UPDATE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_syllabus_coverage_DELETE" ON "public"."syllabus_coverage" FOR DELETE USING ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_syllabus_coverage_INSERT" ON "public"."syllabus_coverage" FOR INSERT WITH CHECK ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_syllabus_coverage_SELECT" ON "public"."syllabus_coverage" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -22184,9 +12274,6 @@ CREATE POLICY "unified_syllabus_coverage_SELECT" ON "public"."syllabus_coverage"
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_syllabus_coverage_UPDATE" ON "public"."syllabus_coverage" FOR UPDATE USING ((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -22198,9 +12285,6 @@ CREATE POLICY "unified_syllabus_coverage_UPDATE" ON "public"."syllabus_coverage"
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))));
-
-
-
 CREATE POLICY "unified_tc_requests_DELETE" ON "public"."tc_requests" FOR DELETE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -22209,9 +12293,6 @@ CREATE POLICY "unified_tc_requests_DELETE" ON "public"."tc_requests" FOR DELETE 
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_tc_requests_INSERT" ON "public"."tc_requests" FOR INSERT WITH CHECK (((true AND (("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("student_id" IN ( SELECT "student_contacts"."student_id"
@@ -22224,9 +12305,6 @@ CREATE POLICY "unified_tc_requests_INSERT" ON "public"."tc_requests" FOR INSERT 
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_tc_requests_SELECT" ON "public"."tc_requests" FOR SELECT USING (((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -22239,9 +12317,6 @@ CREATE POLICY "unified_tc_requests_SELECT" ON "public"."tc_requests" FOR SELECT 
   WHERE ("students"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("student_id" IN ( SELECT "student_contacts"."student_id"
    FROM "public"."student_contacts"
   WHERE ("student_contacts"."profile_user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_tc_requests_UPDATE" ON "public"."tc_requests" FOR UPDATE USING ((true AND ((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) AND (EXISTS ( SELECT 1
@@ -22257,9 +12332,6 @@ CREATE POLICY "unified_tc_requests_UPDATE" ON "public"."tc_requests" FOR UPDATE 
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('front_office'::character varying)::"text"])))))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_teachers_DELETE" ON "public"."teachers" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22271,9 +12343,6 @@ CREATE POLICY "unified_teachers_DELETE" ON "public"."teachers" FOR DELETE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_teachers_INSERT" ON "public"."teachers" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22285,9 +12354,6 @@ CREATE POLICY "unified_teachers_INSERT" ON "public"."teachers" FOR INSERT WITH C
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_teachers_SELECT" ON "public"."teachers" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22303,9 +12369,6 @@ CREATE POLICY "unified_teachers_SELECT" ON "public"."teachers" FOR SELECT USING 
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))));
-
-
-
 CREATE POLICY "unified_teachers_UPDATE" ON "public"."teachers" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22327,9 +12390,6 @@ CREATE POLICY "unified_teachers_UPDATE" ON "public"."teachers" FOR UPDATE USING 
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_teaching_plan_templates_DELETE" ON "public"."teaching_plan_templates" FOR DELETE USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -22343,9 +12403,6 @@ CREATE POLICY "unified_teaching_plan_templates_DELETE" ON "public"."teaching_pla
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_teaching_plan_templates_INSERT" ON "public"."teaching_plan_templates" FOR INSERT WITH CHECK (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -22359,9 +12416,6 @@ CREATE POLICY "unified_teaching_plan_templates_INSERT" ON "public"."teaching_pla
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_teaching_plan_templates_SELECT" ON "public"."teaching_plan_templates" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -22381,9 +12435,6 @@ CREATE POLICY "unified_teaching_plan_templates_SELECT" ON "public"."teaching_pla
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"]))))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_teaching_plan_templates_UPDATE" ON "public"."teaching_plan_templates" FOR UPDATE USING (((true AND (("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR (("school_id" IN ( SELECT "profiles"."school_id"
@@ -22409,9 +12460,6 @@ CREATE POLICY "unified_teaching_plan_templates_UPDATE" ON "public"."teaching_pla
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))))));
-
-
-
 CREATE POLICY "unified_timetable_DELETE" ON "public"."timetable" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22423,9 +12471,6 @@ CREATE POLICY "unified_timetable_DELETE" ON "public"."timetable" FOR DELETE USIN
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_timetable_INSERT" ON "public"."timetable" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22437,9 +12482,6 @@ CREATE POLICY "unified_timetable_INSERT" ON "public"."timetable" FOR INSERT WITH
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_timetable_SELECT" ON "public"."timetable" FOR SELECT USING (((true AND (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -22455,9 +12497,6 @@ CREATE POLICY "unified_timetable_SELECT" ON "public"."timetable" FOR SELECT USIN
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text")))))))));
-
-
-
 CREATE POLICY "unified_timetable_UPDATE" ON "public"."timetable" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22479,9 +12518,6 @@ CREATE POLICY "unified_timetable_UPDATE" ON "public"."timetable" FOR UPDATE USIN
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_transport_routes_DELETE" ON "public"."transport_routes" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22490,9 +12526,6 @@ CREATE POLICY "unified_transport_routes_DELETE" ON "public"."transport_routes" F
           WHERE (("roles_definition"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_manager'::character varying)::"text"])))) AND ("p"."school_id" = "transport_routes"."school_id")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_transport_routes_INSERT" ON "public"."transport_routes" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22501,9 +12534,6 @@ CREATE POLICY "unified_transport_routes_INSERT" ON "public"."transport_routes" F
           WHERE (("roles_definition"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_manager'::character varying)::"text"])))) AND ("p"."school_id" = "transport_routes"."school_id")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_transport_routes_SELECT" ON "public"."transport_routes" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22518,9 +12548,6 @@ UNION
  SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_transport_routes_UPDATE" ON "public"."transport_routes" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22536,9 +12563,6 @@ CREATE POLICY "unified_transport_routes_UPDATE" ON "public"."transport_routes" F
           WHERE (("roles_definition"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('transport_manager'::character varying)::"text"])))) AND ("p"."school_id" = "transport_routes"."school_id")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-
-
-
 CREATE POLICY "unified_transport_vehicles_DELETE" ON "public"."transport_vehicles" FOR DELETE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22550,9 +12574,6 @@ CREATE POLICY "unified_transport_vehicles_DELETE" ON "public"."transport_vehicle
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_transport_vehicles_INSERT" ON "public"."transport_vehicles" FOR INSERT WITH CHECK ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22564,9 +12585,6 @@ CREATE POLICY "unified_transport_vehicles_INSERT" ON "public"."transport_vehicle
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_transport_vehicles_SELECT" ON "public"."transport_vehicles" FOR SELECT USING (((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22587,9 +12605,6 @@ CREATE POLICY "unified_transport_vehicles_SELECT" ON "public"."transport_vehicle
   WHERE ("sta"."student_id" IN ( SELECT "student_contacts"."student_id"
            FROM "public"."student_contacts"
           WHERE ("student_contacts"."profile_user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid"))))))))));
-
-
-
 CREATE POLICY "unified_transport_vehicles_UPDATE" ON "public"."transport_vehicles" FOR UPDATE USING ((true AND ((EXISTS ( SELECT 1
    FROM ("public"."user_roles" "ur"
      JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
@@ -22611,9 +12626,6 @@ CREATE POLICY "unified_transport_vehicles_UPDATE" ON "public"."transport_vehicle
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = 'super_admin'::"text"))))))));
-
-
-
 CREATE POLICY "unified_user_roles_DELETE" ON "public"."user_roles" FOR DELETE USING ((true AND (EXISTS ( SELECT 1
    FROM ((("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -22622,9 +12634,6 @@ CREATE POLICY "unified_user_roles_DELETE" ON "public"."user_roles" FOR DELETE US
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (((("rd"."role_name")::"text" = 'admin'::"text") AND ("viewer"."school_id" = "target"."school_id")) OR ((("rd"."role_name")::"text" = 'super_admin'::"text") AND ("target"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))))))));
-
-
-
 CREATE POLICY "unified_user_roles_INSERT" ON "public"."user_roles" FOR INSERT WITH CHECK ((true AND (EXISTS ( SELECT 1
    FROM ((("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -22633,9 +12642,6 @@ CREATE POLICY "unified_user_roles_INSERT" ON "public"."user_roles" FOR INSERT WI
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (((("rd"."role_name")::"text" = 'admin'::"text") AND ("viewer"."school_id" = "target"."school_id")) OR ((("rd"."role_name")::"text" = 'super_admin'::"text") AND ("target"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))))))));
-
-
-
 CREATE POLICY "unified_user_roles_SELECT" ON "public"."user_roles" FOR SELECT USING (((true AND (EXISTS ( SELECT 1
    FROM ((("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -22651,9 +12657,6 @@ CREATE POLICY "unified_user_roles_SELECT" ON "public"."user_roles" FOR SELECT US
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (((("rd"."role_name")::"text" = 'admin'::"text") AND ("viewer"."school_id" = "target"."school_id")) OR ((("rd"."role_name")::"text" = 'super_admin'::"text") AND ("target"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))))))) OR (true AND ("user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))));
-
-
-
 CREATE POLICY "unified_user_roles_UPDATE" ON "public"."user_roles" FOR UPDATE USING ((true AND (EXISTS ( SELECT 1
    FROM ((("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -22669,30 +12672,13 @@ CREATE POLICY "unified_user_roles_UPDATE" ON "public"."user_roles" FOR UPDATE US
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (((("rd"."role_name")::"text" = 'admin'::"text") AND ("viewer"."school_id" = "target"."school_id")) OR ((("rd"."role_name")::"text" = 'super_admin'::"text") AND ("target"."school_id" IN ( SELECT "admin_school_access"."school_id"
            FROM "public"."admin_school_access"
           WHERE ("admin_school_access"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))))))));
-
-
-
 ALTER TABLE "public"."user_preferences" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."user_roles" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "users_own_preferences" ON "public"."user_preferences" USING (( SELECT ("user_preferences"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) WITH CHECK (( SELECT ("user_preferences"."user_id" = ( SELECT "auth"."uid"() AS "uid"))));
-
-
-
 ALTER TABLE "public"."vendor_quotation_items" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."vendor_quotations" ENABLE ROW LEVEL SECURITY;
-
-
 CREATE POLICY "view_applied_discounts" ON "public"."invoice_applied_discounts" FOR SELECT USING (("invoice_id" IN ( SELECT "invoices"."id"
    FROM "public"."invoices")));
-
-
-
 CREATE POLICY "view_assignments" ON "public"."lms_assignments" FOR SELECT USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -22701,9 +12687,6 @@ CREATE POLICY "view_assignments" ON "public"."lms_assignments" FOR SELECT USING 
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR (EXISTS ( SELECT 1
    FROM "public"."students" "s"
   WHERE (("s"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("s"."current_class_id" = ANY ("lms_assignments"."class_ids")))))));
-
-
-
 CREATE POLICY "view_class_diary" ON "public"."class_diary_entries" FOR SELECT USING ((((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -22715,27 +12698,15 @@ CREATE POLICY "view_class_diary" ON "public"."class_diary_entries" FOR SELECT US
    FROM ("public"."students" "s"
      JOIN "public"."student_contacts" "sc" ON (("sc"."student_id" = "s"."student_id")))
   WHERE ("sc"."profile_user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "view_notices" ON "public"."announcements" FOR SELECT USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (("approval_status")::"text" = 'published'::"text") AND ("is_active" = true)) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
    FROM "public"."admin_school_access"
   WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "view_own_access" ON "public"."admin_school_access" FOR SELECT USING (( SELECT ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))));
-
-
-
 CREATE POLICY "view_own_config_cache" ON "public"."school_config_cache" FOR SELECT USING (("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
-
 CREATE POLICY "view_participation" ON "public"."club_activity_participation" FOR SELECT USING (((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
@@ -22744,9 +12715,6 @@ CREATE POLICY "view_participation" ON "public"."club_activity_participation" FOR
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text"])))))) OR ("student_id" IN ( SELECT "students"."student_id"
    FROM "public"."students"
   WHERE ("students"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 CREATE POLICY "view_recipients" ON "public"."campaign_recipients" FOR SELECT USING ((((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -22755,9 +12723,6 @@ CREATE POLICY "view_recipients" ON "public"."campaign_recipients" FOR SELECT USI
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])))))) OR ("recipient_user_id" = ( SELECT "auth"."uid"() AS "uid"))));
-
-
-
 CREATE POLICY "view_student_diary" ON "public"."student_diary_entries" FOR SELECT USING ((((("school_id" IN ( SELECT "profiles"."school_id"
    FROM "public"."profiles"
   WHERE ("profiles"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("school_id" IN ( SELECT "admin_school_access"."school_id"
@@ -22770,3230 +12735,1307 @@ CREATE POLICY "view_student_diary" ON "public"."student_diary_entries" FOR SELEC
   WHERE ("students"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("student_id" IN ( SELECT "student_contacts"."student_id"
    FROM "public"."student_contacts"
   WHERE ("student_contacts"."profile_user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
-
-
 ALTER TABLE "public"."voice_announcement_deliveries" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."voice_announcements" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."voice_sms_campaigns" ENABLE ROW LEVEL SECURITY;
-
-
-
-
 ALTER PUBLICATION "supabase_realtime" OWNER TO "postgres";
-
-
 GRANT USAGE ON SCHEMA "public" TO "postgres";
 GRANT USAGE ON SCHEMA "public" TO "anon";
 GRANT USAGE ON SCHEMA "public" TO "authenticated";
 GRANT USAGE ON SCHEMA "public" TO "service_role";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 GRANT ALL ON FUNCTION "public"."assign_franchise_access"("target_admin_uuid" "uuid", "target_school_id" integer) TO "anon";
 GRANT ALL ON FUNCTION "public"."assign_franchise_access"("target_admin_uuid" "uuid", "target_school_id" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."assign_franchise_access"("target_admin_uuid" "uuid", "target_school_id" integer) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."audit_profile_changes"() TO "anon";
 GRANT ALL ON FUNCTION "public"."audit_profile_changes"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."audit_profile_changes"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."audit_trigger"() TO "anon";
 GRANT ALL ON FUNCTION "public"."audit_trigger"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."audit_trigger"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."bulk_init_class_attendance"("p_class_id" integer, "p_date" "date", "p_recorded_by" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."bulk_init_class_attendance"("p_class_id" integer, "p_date" "date", "p_recorded_by" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."bulk_init_class_attendance"("p_class_id" integer, "p_date" "date", "p_recorded_by" "uuid") TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."check_active_academic_year"() TO "anon";
 GRANT ALL ON FUNCTION "public"."check_active_academic_year"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."check_active_academic_year"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."check_ai_quota"("estimated_credits" integer, "estimated_cost_usd" numeric) TO "anon";
 GRANT ALL ON FUNCTION "public"."check_ai_quota"("estimated_credits" integer, "estimated_cost_usd" numeric) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."check_ai_quota"("estimated_credits" integer, "estimated_cost_usd" numeric) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."check_rate_limit"("check_email" "text", "check_ip" "text", "window_minutes" integer, "max_attempts" integer) TO "anon";
 GRANT ALL ON FUNCTION "public"."check_rate_limit"("check_email" "text", "check_ip" "text", "window_minutes" integer, "max_attempts" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."check_rate_limit"("check_email" "text", "check_ip" "text", "window_minutes" integer, "max_attempts" integer) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."check_vehicle_document_expiry"() TO "anon";
 GRANT ALL ON FUNCTION "public"."check_vehicle_document_expiry"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."check_vehicle_document_expiry"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."cleanup_old_login_attempts"() TO "anon";
 GRANT ALL ON FUNCTION "public"."cleanup_old_login_attempts"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."cleanup_old_login_attempts"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."compute_jsonb_diff"("old_data" "jsonb", "new_data" "jsonb") TO "anon";
 GRANT ALL ON FUNCTION "public"."compute_jsonb_diff"("old_data" "jsonb", "new_data" "jsonb") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."compute_jsonb_diff"("old_data" "jsonb", "new_data" "jsonb") TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."consume_ai_quota"("credits_to_consume" integer, "cost_usd" numeric) TO "anon";
 GRANT ALL ON FUNCTION "public"."consume_ai_quota"("credits_to_consume" integer, "cost_usd" numeric) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."consume_ai_quota"("credits_to_consume" integer, "cost_usd" numeric) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."create_default_user_preferences"() TO "anon";
 GRANT ALL ON FUNCTION "public"."create_default_user_preferences"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."create_default_user_preferences"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."evaluate_objective_exam"("p_exam_id" bigint, "p_student_id" integer) TO "anon";
 GRANT ALL ON FUNCTION "public"."evaluate_objective_exam"("p_exam_id" bigint, "p_student_id" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."evaluate_objective_exam"("p_exam_id" bigint, "p_student_id" integer) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."evaluate_online_assessment"("p_attempt_id" bigint) TO "anon";
 GRANT ALL ON FUNCTION "public"."evaluate_online_assessment"("p_attempt_id" bigint) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."evaluate_online_assessment"("p_attempt_id" bigint) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."generate_book_barcode"() TO "anon";
 GRANT ALL ON FUNCTION "public"."generate_book_barcode"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."generate_book_barcode"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."get_current_school_id"() TO "anon";
 GRANT ALL ON FUNCTION "public"."get_current_school_id"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."get_current_school_id"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."get_current_user_role"() TO "anon";
 GRANT ALL ON FUNCTION "public"."get_current_user_role"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."get_current_user_role"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."get_student_school_id"("p_student_id" integer) TO "anon";
 GRANT ALL ON FUNCTION "public"."get_student_school_id"("p_student_id" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."get_student_school_id"("p_student_id" integer) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."has_school_access"("target_school_id" integer) TO "anon";
 GRANT ALL ON FUNCTION "public"."has_school_access"("target_school_id" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."has_school_access"("target_school_id" integer) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."is_admin"() TO "anon";
 GRANT ALL ON FUNCTION "public"."is_admin"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_admin"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) TO "anon";
 GRANT ALL ON FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) TO "anon";
 GRANT ALL ON FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."is_valid_aadhaar_last4"("aadhaar_last4" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."is_valid_aadhaar_last4"("aadhaar_last4" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_valid_aadhaar_last4"("aadhaar_last4" "text") TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."is_valid_email"("email" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."is_valid_email"("email" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_valid_email"("email" "text") TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."is_valid_phone"("phone" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."is_valid_phone"("phone" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_valid_phone"("phone" "text") TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."log_login_attempt"("attempt_email" "text", "attempt_ip" "inet", "attempt_success" boolean, "attempt_user_agent" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."log_login_attempt"("attempt_email" "text", "attempt_ip" "inet", "attempt_success" boolean, "attempt_user_agent" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."log_login_attempt"("attempt_email" "text", "attempt_ip" "inet", "attempt_success" boolean, "attempt_user_agent" "text") TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."process_biometric_log"() TO "anon";
 GRANT ALL ON FUNCTION "public"."process_biometric_log"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."process_biometric_log"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."process_stock_transfer"() TO "anon";
 GRANT ALL ON FUNCTION "public"."process_stock_transfer"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."process_stock_transfer"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."record_class_history"() TO "anon";
 GRANT ALL ON FUNCTION "public"."record_class_history"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."record_class_history"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."reset_monthly_ai_quotas"("reset_day" integer) TO "anon";
 GRANT ALL ON FUNCTION "public"."reset_monthly_ai_quotas"("reset_day" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."reset_monthly_ai_quotas"("reset_day" integer) TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."update_class_strength"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_class_strength"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_class_strength"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."update_invoice_status_logic"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_invoice_status_logic"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_invoice_status_logic"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."update_last_login"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_last_login"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_last_login"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."update_stock_on_damage"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_stock_on_damage"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_stock_on_damage"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."update_stock_on_issue"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_stock_on_issue"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_stock_on_issue"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."update_stock_on_receipt"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_stock_on_receipt"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_stock_on_receipt"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."update_updated_at_column"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_updated_at_column"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_updated_at_column"() TO "service_role";
-
-
-
 GRANT ALL ON FUNCTION "public"."user_belongs_to_school"("check_school_id" integer) TO "anon";
 GRANT ALL ON FUNCTION "public"."user_belongs_to_school"("check_school_id" integer) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."user_belongs_to_school"("check_school_id" integer) TO "service_role";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 GRANT ALL ON TABLE "public"."academic_years" TO "anon";
 GRANT ALL ON TABLE "public"."academic_years" TO "authenticated";
 GRANT ALL ON TABLE "public"."academic_years" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."academic_years_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."academic_years_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."academic_years_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."achievement_categories" TO "anon";
 GRANT ALL ON TABLE "public"."achievement_categories" TO "authenticated";
 GRANT ALL ON TABLE "public"."achievement_categories" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."achievement_categories_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."achievement_categories_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."achievement_categories_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."admin_school_access" TO "anon";
 GRANT ALL ON TABLE "public"."admin_school_access" TO "authenticated";
 GRANT ALL ON TABLE "public"."admin_school_access" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."admin_school_access_access_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."admin_school_access_access_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."admin_school_access_access_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."admission_leads" TO "anon";
 GRANT ALL ON TABLE "public"."admission_leads" TO "authenticated";
 GRANT ALL ON TABLE "public"."admission_leads" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."admission_leads_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."admission_leads_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."admission_leads_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."mv_admissions_analysis" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."profiles" TO "anon";
 GRANT ALL ON TABLE "public"."profiles" TO "authenticated";
 GRANT ALL ON TABLE "public"."profiles" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."admissions_analysis_secure" TO "anon";
 GRANT ALL ON TABLE "public"."admissions_analysis_secure" TO "authenticated";
 GRANT ALL ON TABLE "public"."admissions_analysis_secure" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."ai_usage_records_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."ai_usage_records_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."ai_usage_records_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_01" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_01" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_01" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_02" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_02" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_02" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_03" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_03" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_03" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_04" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_04" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_04" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_05" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_05" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_05" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_06" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_06" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_06" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_07" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_07" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_07" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_08" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_08" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_08" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_09" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_09" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_09" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_10" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_10" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_10" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_11" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_11" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_11" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_12" TO "anon";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_12" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_usage_records_2026_12" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."announcements" TO "anon";
 GRANT ALL ON TABLE "public"."announcements" TO "authenticated";
 GRANT ALL ON TABLE "public"."announcements" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."announcements_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."announcements_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."announcements_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."audit_logs_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."audit_logs_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."audit_logs_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_01" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_01" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_01" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_02" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_02" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_02" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_03" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_03" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_03" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_04" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_04" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_04" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_05" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_05" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_05" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_06" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_06" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_06" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_07" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_07" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_07" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_08" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_08" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_08" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_09" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_09" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_09" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_10" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_10" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_10" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_11" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_11" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_11" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."audit_logs_2026_12" TO "anon";
 GRANT ALL ON TABLE "public"."audit_logs_2026_12" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_logs_2026_12" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."baseline_assessment_scores" TO "anon";
 GRANT ALL ON TABLE "public"."baseline_assessment_scores" TO "authenticated";
 GRANT ALL ON TABLE "public"."baseline_assessment_scores" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."baseline_assessment_scores_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."baseline_assessment_scores_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."baseline_assessment_scores_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."baseline_assessments" TO "anon";
 GRANT ALL ON TABLE "public"."baseline_assessments" TO "authenticated";
 GRANT ALL ON TABLE "public"."baseline_assessments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."baseline_assessments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."baseline_assessments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."baseline_assessments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."biometric_devices" TO "anon";
 GRANT ALL ON TABLE "public"."biometric_devices" TO "authenticated";
 GRANT ALL ON TABLE "public"."biometric_devices" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."biometric_devices_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."biometric_devices_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."biometric_devices_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."biometric_logs" TO "anon";
 GRANT ALL ON TABLE "public"."biometric_logs" TO "authenticated";
 GRANT ALL ON TABLE "public"."biometric_logs" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."biometric_logs_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."biometric_logs_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."biometric_logs_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."campaign_recipients" TO "anon";
 GRANT ALL ON TABLE "public"."campaign_recipients" TO "authenticated";
 GRANT ALL ON TABLE "public"."campaign_recipients" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."campaign_recipients_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."campaign_recipients_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."campaign_recipients_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."certificate_issuance" TO "anon";
 GRANT ALL ON TABLE "public"."certificate_issuance" TO "authenticated";
 GRANT ALL ON TABLE "public"."certificate_issuance" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."certificate_issuance_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."certificate_issuance_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."certificate_issuance_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."certificate_templates" TO "anon";
 GRANT ALL ON TABLE "public"."certificate_templates" TO "authenticated";
 GRANT ALL ON TABLE "public"."certificate_templates" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."certificate_templates_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."certificate_templates_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."certificate_templates_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."class_diary_entries" TO "anon";
 GRANT ALL ON TABLE "public"."class_diary_entries" TO "authenticated";
 GRANT ALL ON TABLE "public"."class_diary_entries" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."class_diary_entries_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."class_diary_entries_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."class_diary_entries_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."class_fee_structure" TO "anon";
 GRANT ALL ON TABLE "public"."class_fee_structure" TO "authenticated";
 GRANT ALL ON TABLE "public"."class_fee_structure" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."class_fee_structure_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."class_fee_structure_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."class_fee_structure_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."class_history" TO "anon";
 GRANT ALL ON TABLE "public"."class_history" TO "authenticated";
 GRANT ALL ON TABLE "public"."class_history" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."class_history_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."class_history_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."class_history_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."class_periods" TO "anon";
 GRANT ALL ON TABLE "public"."class_periods" TO "authenticated";
 GRANT ALL ON TABLE "public"."class_periods" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."class_periods_period_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."class_periods_period_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."class_periods_period_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."class_subjects" TO "anon";
 GRANT ALL ON TABLE "public"."class_subjects" TO "authenticated";
 GRANT ALL ON TABLE "public"."class_subjects" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."class_subjects_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."class_subjects_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."class_subjects_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."classes" TO "anon";
 GRANT ALL ON TABLE "public"."classes" TO "authenticated";
 GRANT ALL ON TABLE "public"."classes" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."classes_class_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."classes_class_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."classes_class_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."club_activities" TO "anon";
 GRANT ALL ON TABLE "public"."club_activities" TO "authenticated";
 GRANT ALL ON TABLE "public"."club_activities" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."club_activities_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."club_activities_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."club_activities_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."club_activity_participation" TO "anon";
 GRANT ALL ON TABLE "public"."club_activity_participation" TO "authenticated";
 GRANT ALL ON TABLE "public"."club_activity_participation" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."club_activity_participation_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."club_activity_participation_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."club_activity_participation_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."club_activity_schedule" TO "anon";
 GRANT ALL ON TABLE "public"."club_activity_schedule" TO "authenticated";
 GRANT ALL ON TABLE "public"."club_activity_schedule" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."club_activity_schedule_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."club_activity_schedule_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."club_activity_schedule_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."club_memberships" TO "anon";
 GRANT ALL ON TABLE "public"."club_memberships" TO "authenticated";
 GRANT ALL ON TABLE "public"."club_memberships" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."club_memberships_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."club_memberships_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."club_memberships_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."club_position_holders" TO "anon";
 GRANT ALL ON TABLE "public"."club_position_holders" TO "authenticated";
 GRANT ALL ON TABLE "public"."club_position_holders" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."club_position_holders_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."club_position_holders_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."club_position_holders_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."club_positions" TO "anon";
 GRANT ALL ON TABLE "public"."club_positions" TO "authenticated";
 GRANT ALL ON TABLE "public"."club_positions" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."club_positions_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."club_positions_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."club_positions_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."clubs" TO "anon";
 GRANT ALL ON TABLE "public"."clubs" TO "authenticated";
 GRANT ALL ON TABLE "public"."clubs" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."clubs_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."clubs_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."clubs_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."co_scholastic_areas" TO "anon";
 GRANT ALL ON TABLE "public"."co_scholastic_areas" TO "authenticated";
 GRANT ALL ON TABLE "public"."co_scholastic_areas" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."co_scholastic_areas_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."co_scholastic_areas_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."co_scholastic_areas_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."co_scholastic_grades" TO "anon";
 GRANT ALL ON TABLE "public"."co_scholastic_grades" TO "authenticated";
 GRANT ALL ON TABLE "public"."co_scholastic_grades" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."co_scholastic_grades_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."co_scholastic_grades_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."co_scholastic_grades_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."communication_approvals" TO "anon";
 GRANT ALL ON TABLE "public"."communication_approvals" TO "authenticated";
 GRANT ALL ON TABLE "public"."communication_approvals" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."communication_approvals_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."communication_approvals_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."communication_approvals_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."communication_campaigns" TO "anon";
 GRANT ALL ON TABLE "public"."communication_campaigns" TO "authenticated";
 GRANT ALL ON TABLE "public"."communication_campaigns" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."communication_campaigns_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."communication_campaigns_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."communication_campaigns_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."curriculum_structure" TO "anon";
 GRANT ALL ON TABLE "public"."curriculum_structure" TO "authenticated";
 GRANT ALL ON TABLE "public"."curriculum_structure" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."curriculum_structure_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."curriculum_structure_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."curriculum_structure_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."device_tokens" TO "anon";
 GRANT ALL ON TABLE "public"."device_tokens" TO "authenticated";
 GRANT ALL ON TABLE "public"."device_tokens" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."discounts" TO "anon";
 GRANT ALL ON TABLE "public"."discounts" TO "authenticated";
 GRANT ALL ON TABLE "public"."discounts" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."discounts_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."discounts_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."discounts_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."employee_salary_structure" TO "anon";
 GRANT ALL ON TABLE "public"."employee_salary_structure" TO "authenticated";
 GRANT ALL ON TABLE "public"."employee_salary_structure" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."employee_salary_structure_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."employee_salary_structure_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."employee_salary_structure_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."employment_statuses" TO "anon";
 GRANT ALL ON TABLE "public"."employment_statuses" TO "authenticated";
 GRANT ALL ON TABLE "public"."employment_statuses" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."employment_statuses_status_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."employment_statuses_status_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."employment_statuses_status_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."enquiry_follow_ups" TO "anon";
 GRANT ALL ON TABLE "public"."enquiry_follow_ups" TO "authenticated";
 GRANT ALL ON TABLE "public"."enquiry_follow_ups" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."enquiry_follow_ups_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."enquiry_follow_ups_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."enquiry_follow_ups_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."exam_class_mapping" TO "anon";
 GRANT ALL ON TABLE "public"."exam_class_mapping" TO "authenticated";
 GRANT ALL ON TABLE "public"."exam_class_mapping" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."exam_class_mapping_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."exam_class_mapping_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."exam_class_mapping_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."exam_types" TO "anon";
 GRANT ALL ON TABLE "public"."exam_types" TO "authenticated";
 GRANT ALL ON TABLE "public"."exam_types" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."exam_types_exam_type_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."exam_types_exam_type_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."exam_types_exam_type_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."exams" TO "anon";
 GRANT ALL ON TABLE "public"."exams" TO "authenticated";
 GRANT ALL ON TABLE "public"."exams" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."exams_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."exams_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."exams_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."feature_flags" TO "anon";
 GRANT ALL ON TABLE "public"."feature_flags" TO "authenticated";
 GRANT ALL ON TABLE "public"."feature_flags" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."feature_flags_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."feature_flags_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."feature_flags_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."fee_components" TO "anon";
 GRANT ALL ON TABLE "public"."fee_components" TO "authenticated";
 GRANT ALL ON TABLE "public"."fee_components" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."fee_components_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."fee_components_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."fee_components_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."fee_template_components" TO "anon";
 GRANT ALL ON TABLE "public"."fee_template_components" TO "authenticated";
 GRANT ALL ON TABLE "public"."fee_template_components" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."fee_template_components_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."fee_template_components_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."fee_template_components_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."fee_templates" TO "anon";
 GRANT ALL ON TABLE "public"."fee_templates" TO "authenticated";
 GRANT ALL ON TABLE "public"."fee_templates" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."fee_templates_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."fee_templates_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."fee_templates_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."fee_terms" TO "anon";
 GRANT ALL ON TABLE "public"."fee_terms" TO "authenticated";
 GRANT ALL ON TABLE "public"."fee_terms" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."fee_terms_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."fee_terms_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."fee_terms_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."gateway_webhook_events" TO "anon";
 GRANT ALL ON TABLE "public"."gateway_webhook_events" TO "authenticated";
 GRANT ALL ON TABLE "public"."gateway_webhook_events" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."gateway_webhook_events_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."gateway_webhook_events_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."gateway_webhook_events_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."goods_receipt_items" TO "anon";
 GRANT ALL ON TABLE "public"."goods_receipt_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."goods_receipt_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."goods_receipt_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."goods_receipt_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."goods_receipt_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."goods_receipts" TO "anon";
 GRANT ALL ON TABLE "public"."goods_receipts" TO "authenticated";
 GRANT ALL ON TABLE "public"."goods_receipts" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."goods_receipts_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."goods_receipts_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."goods_receipts_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."grade_definitions" TO "anon";
 GRANT ALL ON TABLE "public"."grade_definitions" TO "authenticated";
 GRANT ALL ON TABLE "public"."grade_definitions" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."grade_definitions_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."grade_definitions_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."grade_definitions_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."grading_scales" TO "anon";
 GRANT ALL ON TABLE "public"."grading_scales" TO "authenticated";
 GRANT ALL ON TABLE "public"."grading_scales" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."grading_scales_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."grading_scales_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."grading_scales_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_categories" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_categories" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_categories" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_categories_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_categories_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_categories_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_damaged_items" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_damaged_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_damaged_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_damaged_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_damaged_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_damaged_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_issue_items" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_issue_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_issue_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_issue_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_issue_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_issue_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_issues" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_issues" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_issues" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_issues_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_issues_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_issues_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_items" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_stock" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_stock" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_stock" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_stock_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_stock_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_stock_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_stock_locations" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_stock_locations" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_stock_locations" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_stock_locations_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_stock_locations_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_stock_locations_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_stock_transfer_items" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_stock_transfer_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_stock_transfer_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_stock_transfer_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_stock_transfer_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_stock_transfer_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_stock_transfers" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_stock_transfers" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_stock_transfers" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_stock_transfers_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_stock_transfers_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_stock_transfers_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."inventory_vendors" TO "anon";
 GRANT ALL ON TABLE "public"."inventory_vendors" TO "authenticated";
 GRANT ALL ON TABLE "public"."inventory_vendors" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."inventory_vendors_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."inventory_vendors_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."inventory_vendors_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."invoice_applied_discounts" TO "anon";
 GRANT ALL ON TABLE "public"."invoice_applied_discounts" TO "authenticated";
 GRANT ALL ON TABLE "public"."invoice_applied_discounts" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."invoice_applied_discounts_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."invoice_applied_discounts_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."invoice_applied_discounts_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."invoice_items" TO "anon";
 GRANT ALL ON TABLE "public"."invoice_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."invoice_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."invoice_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."invoice_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."invoice_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."invoices" TO "anon";
 GRANT ALL ON TABLE "public"."invoices" TO "authenticated";
 GRANT ALL ON TABLE "public"."invoices" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."invoices_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."invoices_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."invoices_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."issue_categories" TO "anon";
 GRANT ALL ON TABLE "public"."issue_categories" TO "authenticated";
 GRANT ALL ON TABLE "public"."issue_categories" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."issue_categories_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."issue_categories_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."issue_categories_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."issue_comments" TO "anon";
 GRANT ALL ON TABLE "public"."issue_comments" TO "authenticated";
 GRANT ALL ON TABLE "public"."issue_comments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."issue_comments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."issue_comments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."issue_comments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."issues" TO "anon";
 GRANT ALL ON TABLE "public"."issues" TO "authenticated";
 GRANT ALL ON TABLE "public"."issues" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."issues_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."issues_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."issues_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."job_applications" TO "anon";
 GRANT ALL ON TABLE "public"."job_applications" TO "authenticated";
 GRANT ALL ON TABLE "public"."job_applications" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."job_applications_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."job_applications_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."job_applications_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."job_postings" TO "anon";
 GRANT ALL ON TABLE "public"."job_postings" TO "authenticated";
 GRANT ALL ON TABLE "public"."job_postings" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."job_postings_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."job_postings_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."job_postings_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_achievements" TO "anon";
 GRANT ALL ON TABLE "public"."student_achievements" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_achievements" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."students" TO "anon";
 GRANT ALL ON TABLE "public"."students" TO "authenticated";
 GRANT ALL ON TABLE "public"."students" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."mv_student_leaderboard" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."leaderboard_secure" TO "anon";
 GRANT ALL ON TABLE "public"."leaderboard_secure" TO "authenticated";
 GRANT ALL ON TABLE "public"."leaderboard_secure" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_book_categories" TO "anon";
 GRANT ALL ON TABLE "public"."library_book_categories" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_book_categories" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."library_book_categories_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."library_book_categories_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."library_book_categories_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_book_copies" TO "anon";
 GRANT ALL ON TABLE "public"."library_book_copies" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_book_copies" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."library_book_copies_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."library_book_copies_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."library_book_copies_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_book_reservations" TO "anon";
 GRANT ALL ON TABLE "public"."library_book_reservations" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_book_reservations" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."library_book_reservations_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."library_book_reservations_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."library_book_reservations_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_books" TO "anon";
 GRANT ALL ON TABLE "public"."library_books" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_books" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."library_books_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."library_books_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."library_books_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."mv_library_dashboard" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_dashboard_secure" TO "anon";
 GRANT ALL ON TABLE "public"."library_dashboard_secure" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_dashboard_secure" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_digital_resources" TO "anon";
 GRANT ALL ON TABLE "public"."library_digital_resources" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_digital_resources" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."library_digital_resources_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."library_digital_resources_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."library_digital_resources_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_fine_settings" TO "anon";
 GRANT ALL ON TABLE "public"."library_fine_settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_fine_settings" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."library_fine_settings_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."library_fine_settings_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."library_fine_settings_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_publishers" TO "anon";
 GRANT ALL ON TABLE "public"."library_publishers" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_publishers" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."library_publishers_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."library_publishers_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."library_publishers_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_transactions" TO "anon";
 GRANT ALL ON TABLE "public"."library_transactions" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_transactions" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."library_transactions_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."library_transactions_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."library_transactions_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."library_vendors" TO "anon";
 GRANT ALL ON TABLE "public"."library_vendors" TO "authenticated";
 GRANT ALL ON TABLE "public"."library_vendors" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."library_vendors_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."library_vendors_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."library_vendors_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."lms_assessment_attempts" TO "anon";
 GRANT ALL ON TABLE "public"."lms_assessment_attempts" TO "authenticated";
 GRANT ALL ON TABLE "public"."lms_assessment_attempts" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."lms_assessment_attempts_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."lms_assessment_attempts_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."lms_assessment_attempts_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."lms_assessment_questions" TO "anon";
 GRANT ALL ON TABLE "public"."lms_assessment_questions" TO "authenticated";
 GRANT ALL ON TABLE "public"."lms_assessment_questions" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."lms_assessment_questions_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."lms_assessment_questions_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."lms_assessment_questions_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."lms_assignment_submissions" TO "anon";
 GRANT ALL ON TABLE "public"."lms_assignment_submissions" TO "authenticated";
 GRANT ALL ON TABLE "public"."lms_assignment_submissions" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."lms_assignment_submissions_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."lms_assignment_submissions_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."lms_assignment_submissions_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."lms_assignments" TO "anon";
 GRANT ALL ON TABLE "public"."lms_assignments" TO "authenticated";
 GRANT ALL ON TABLE "public"."lms_assignments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."lms_assignments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."lms_assignments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."lms_assignments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."lms_online_assessments" TO "anon";
 GRANT ALL ON TABLE "public"."lms_online_assessments" TO "authenticated";
 GRANT ALL ON TABLE "public"."lms_online_assessments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."lms_online_assessments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."lms_online_assessments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."lms_online_assessments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."login_attempts" TO "anon";
 GRANT ALL ON TABLE "public"."login_attempts" TO "authenticated";
 GRANT ALL ON TABLE "public"."login_attempts" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."login_attempts_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."login_attempts_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."login_attempts_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."marks" TO "anon";
 GRANT ALL ON TABLE "public"."marks" TO "authenticated";
 GRANT ALL ON TABLE "public"."marks" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."marks_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."marks_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."marks_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."modules" TO "anon";
 GRANT ALL ON TABLE "public"."modules" TO "authenticated";
 GRANT ALL ON TABLE "public"."modules" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."modules_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."modules_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."modules_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."mv_student_progress_tracking" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."teachers" TO "anon";
 GRANT ALL ON TABLE "public"."teachers" TO "authenticated";
 GRANT ALL ON TABLE "public"."teachers" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."mv_upcoming_birthdays" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."objective_exam_questions" TO "anon";
 GRANT ALL ON TABLE "public"."objective_exam_questions" TO "authenticated";
 GRANT ALL ON TABLE "public"."objective_exam_questions" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."objective_exam_questions_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."objective_exam_questions_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."objective_exam_questions_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."objective_exam_results" TO "anon";
 GRANT ALL ON TABLE "public"."objective_exam_results" TO "authenticated";
 GRANT ALL ON TABLE "public"."objective_exam_results" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."objective_exam_results_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."objective_exam_results_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."objective_exam_results_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."objective_exams" TO "anon";
 GRANT ALL ON TABLE "public"."objective_exams" TO "authenticated";
 GRANT ALL ON TABLE "public"."objective_exams" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."objective_exams_exam_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."objective_exams_exam_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."objective_exams_exam_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."payment_allocations" TO "anon";
 GRANT ALL ON TABLE "public"."payment_allocations" TO "authenticated";
 GRANT ALL ON TABLE "public"."payment_allocations" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."payment_allocations_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."payment_allocations_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."payment_allocations_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."payment_reconciliation" TO "anon";
 GRANT ALL ON TABLE "public"."payment_reconciliation" TO "authenticated";
 GRANT ALL ON TABLE "public"."payment_reconciliation" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."payment_reconciliation_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."payment_reconciliation_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."payment_reconciliation_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."payments" TO "anon";
 GRANT ALL ON TABLE "public"."payments" TO "authenticated";
 GRANT ALL ON TABLE "public"."payments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."payments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."payments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."payments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."payroll_components" TO "anon";
 GRANT ALL ON TABLE "public"."payroll_components" TO "authenticated";
 GRANT ALL ON TABLE "public"."payroll_components" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."payroll_components_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."payroll_components_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."payroll_components_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."payroll_entries" TO "anon";
 GRANT ALL ON TABLE "public"."payroll_entries" TO "authenticated";
 GRANT ALL ON TABLE "public"."payroll_entries" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."payroll_entries_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."payroll_entries_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."payroll_entries_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."payroll_runs" TO "anon";
 GRANT ALL ON TABLE "public"."payroll_runs" TO "authenticated";
 GRANT ALL ON TABLE "public"."payroll_runs" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."payroll_runs_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."payroll_runs_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."payroll_runs_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."pre_admission_exams" TO "anon";
 GRANT ALL ON TABLE "public"."pre_admission_exams" TO "authenticated";
 GRANT ALL ON TABLE "public"."pre_admission_exams" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."pre_admission_exams_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."pre_admission_exams_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."pre_admission_exams_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."pre_admission_registrations" TO "anon";
 GRANT ALL ON TABLE "public"."pre_admission_registrations" TO "authenticated";
 GRANT ALL ON TABLE "public"."pre_admission_registrations" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."pre_admission_registrations_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."pre_admission_registrations_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."pre_admission_registrations_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."purchase_order_items" TO "anon";
 GRANT ALL ON TABLE "public"."purchase_order_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."purchase_order_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."purchase_order_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."purchase_order_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."purchase_order_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."purchase_orders" TO "anon";
 GRANT ALL ON TABLE "public"."purchase_orders" TO "authenticated";
 GRANT ALL ON TABLE "public"."purchase_orders" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."purchase_orders_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."purchase_orders_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."purchase_orders_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."purchase_requisition_items" TO "anon";
 GRANT ALL ON TABLE "public"."purchase_requisition_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."purchase_requisition_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."purchase_requisition_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."purchase_requisition_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."purchase_requisition_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."purchase_requisitions" TO "anon";
 GRANT ALL ON TABLE "public"."purchase_requisitions" TO "authenticated";
 GRANT ALL ON TABLE "public"."purchase_requisitions" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."purchase_requisitions_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."purchase_requisitions_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."purchase_requisitions_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."purchase_rfqs" TO "anon";
 GRANT ALL ON TABLE "public"."purchase_rfqs" TO "authenticated";
 GRANT ALL ON TABLE "public"."purchase_rfqs" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."purchase_rfqs_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."purchase_rfqs_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."purchase_rfqs_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."question_bank" TO "anon";
 GRANT ALL ON TABLE "public"."question_bank" TO "authenticated";
 GRANT ALL ON TABLE "public"."question_bank" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."question_bank_question_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."question_bank_question_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."question_bank_question_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."refunds" TO "anon";
 GRANT ALL ON TABLE "public"."refunds" TO "authenticated";
 GRANT ALL ON TABLE "public"."refunds" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."refunds_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."refunds_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."refunds_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."report_card_templates" TO "anon";
 GRANT ALL ON TABLE "public"."report_card_templates" TO "authenticated";
 GRANT ALL ON TABLE "public"."report_card_templates" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."report_card_templates_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."report_card_templates_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."report_card_templates_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."roles_definition" TO "anon";
 GRANT ALL ON TABLE "public"."roles_definition" TO "authenticated";
 GRANT ALL ON TABLE "public"."roles_definition" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."roles_definition_role_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."roles_definition_role_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."roles_definition_role_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."schools" TO "anon";
 GRANT ALL ON TABLE "public"."schools" TO "authenticated";
 GRANT ALL ON TABLE "public"."schools" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."user_roles" TO "anon";
 GRANT ALL ON TABLE "public"."user_roles" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_roles" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."school_active_users" TO "anon";
 GRANT ALL ON TABLE "public"."school_active_users" TO "authenticated";
 GRANT ALL ON TABLE "public"."school_active_users" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."school_ai_quotas" TO "anon";
 GRANT ALL ON TABLE "public"."school_ai_quotas" TO "authenticated";
 GRANT ALL ON TABLE "public"."school_ai_quotas" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."school_ai_quotas_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."school_ai_quotas_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."school_ai_quotas_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."school_config_cache" TO "anon";
 GRANT ALL ON TABLE "public"."school_config_cache" TO "authenticated";
 GRANT ALL ON TABLE "public"."school_config_cache" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."school_events" TO "anon";
 GRANT ALL ON TABLE "public"."school_events" TO "authenticated";
 GRANT ALL ON TABLE "public"."school_events" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."school_events_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."school_events_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."school_events_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."school_feature_flags" TO "anon";
 GRANT ALL ON TABLE "public"."school_feature_flags" TO "authenticated";
 GRANT ALL ON TABLE "public"."school_feature_flags" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."school_feature_flags_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."school_feature_flags_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."school_feature_flags_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."school_modules" TO "anon";
 GRANT ALL ON TABLE "public"."school_modules" TO "authenticated";
 GRANT ALL ON TABLE "public"."school_modules" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."school_modules_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."school_modules_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."school_modules_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."school_settings" TO "anon";
 GRANT ALL ON TABLE "public"."school_settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."school_settings" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."school_settings_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."school_settings_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."school_settings_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."schools_school_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."schools_school_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."schools_school_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."service_api_keys" TO "anon";
 GRANT ALL ON TABLE "public"."service_api_keys" TO "authenticated";
 GRANT ALL ON TABLE "public"."service_api_keys" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."service_api_keys_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."service_api_keys_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."service_api_keys_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."skill_categories" TO "anon";
 GRANT ALL ON TABLE "public"."skill_categories" TO "authenticated";
 GRANT ALL ON TABLE "public"."skill_categories" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."skill_categories_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."skill_categories_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."skill_categories_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."skills" TO "anon";
 GRANT ALL ON TABLE "public"."skills" TO "authenticated";
 GRANT ALL ON TABLE "public"."skills" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."skills_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."skills_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."skills_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."slow_queries" TO "anon";
 GRANT ALL ON TABLE "public"."slow_queries" TO "authenticated";
 GRANT ALL ON TABLE "public"."slow_queries" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_attendance" TO "anon";
 GRANT ALL ON TABLE "public"."staff_attendance" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_attendance" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_attendance_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_attendance_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_attendance_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_feedback" TO "anon";
 GRANT ALL ON TABLE "public"."staff_feedback" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_feedback" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_feedback_cycles" TO "anon";
 GRANT ALL ON TABLE "public"."staff_feedback_cycles" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_feedback_cycles" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_feedback_cycles_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_feedback_cycles_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_feedback_cycles_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_feedback_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_feedback_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_feedback_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_inventory_assignments" TO "anon";
 GRANT ALL ON TABLE "public"."staff_inventory_assignments" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_inventory_assignments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_inventory_assignments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_inventory_assignments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_inventory_assignments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_late_arrivals" TO "anon";
 GRANT ALL ON TABLE "public"."staff_late_arrivals" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_late_arrivals" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_late_arrivals_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_late_arrivals_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_late_arrivals_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_leaves" TO "anon";
 GRANT ALL ON TABLE "public"."staff_leaves" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_leaves" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_leaves_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_leaves_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_leaves_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_professional_development" TO "anon";
 GRANT ALL ON TABLE "public"."staff_professional_development" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_professional_development" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_professional_development_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_professional_development_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_professional_development_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_shift_assignments" TO "anon";
 GRANT ALL ON TABLE "public"."staff_shift_assignments" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_shift_assignments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_shift_assignments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_shift_assignments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_shift_assignments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_shifts" TO "anon";
 GRANT ALL ON TABLE "public"."staff_shifts" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_shifts" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_shifts_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_shifts_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_shifts_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_tasks" TO "anon";
 GRANT ALL ON TABLE "public"."staff_tasks" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_tasks" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_tasks_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_tasks_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_tasks_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_wall_comments" TO "anon";
 GRANT ALL ON TABLE "public"."staff_wall_comments" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_wall_comments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_wall_comments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_wall_comments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_wall_comments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_wall_likes" TO "anon";
 GRANT ALL ON TABLE "public"."staff_wall_likes" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_wall_likes" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."staff_wall_posts" TO "anon";
 GRANT ALL ON TABLE "public"."staff_wall_posts" TO "authenticated";
 GRANT ALL ON TABLE "public"."staff_wall_posts" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."staff_wall_posts_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."staff_wall_posts_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."staff_wall_posts_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."store_order_items" TO "anon";
 GRANT ALL ON TABLE "public"."store_order_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."store_order_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."store_order_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."store_order_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."store_order_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."store_orders" TO "anon";
 GRANT ALL ON TABLE "public"."store_orders" TO "authenticated";
 GRANT ALL ON TABLE "public"."store_orders" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."store_orders_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."store_orders_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."store_orders_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."store_size_groups" TO "anon";
 GRANT ALL ON TABLE "public"."store_size_groups" TO "authenticated";
 GRANT ALL ON TABLE "public"."store_size_groups" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."store_size_groups_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."store_size_groups_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."store_size_groups_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."stream_subjects" TO "anon";
 GRANT ALL ON TABLE "public"."stream_subjects" TO "authenticated";
 GRANT ALL ON TABLE "public"."stream_subjects" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."streams" TO "anon";
 GRANT ALL ON TABLE "public"."streams" TO "authenticated";
 GRANT ALL ON TABLE "public"."streams" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."streams_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."streams_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."streams_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_achievements_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_achievements_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_achievements_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_additional_fees" TO "anon";
 GRANT ALL ON TABLE "public"."student_additional_fees" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_additional_fees" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_additional_fees_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_additional_fees_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_additional_fees_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_attendance_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_attendance_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_attendance_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_01" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_01" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_01" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_02" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_02" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_02" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_03" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_03" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_03" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_04" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_04" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_04" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_05" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_05" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_05" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_06" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_06" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_06" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_07" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_07" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_07" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_08" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_08" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_08" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_09" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_09" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_09" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_10" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_10" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_10" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_11" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_11" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_11" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_attendance_2026_12" TO "anon";
 GRANT ALL ON TABLE "public"."student_attendance_2026_12" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_attendance_2026_12" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_contacts" TO "anon";
 GRANT ALL ON TABLE "public"."student_contacts" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_contacts" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_contacts_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_contacts_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_contacts_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_diary_entries" TO "anon";
 GRANT ALL ON TABLE "public"."student_diary_entries" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_diary_entries" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_diary_entries_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_diary_entries_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_diary_entries_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_documents" TO "anon";
 GRANT ALL ON TABLE "public"."student_documents" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_documents" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_documents_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_documents_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_documents_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_fee_discounts" TO "anon";
 GRANT ALL ON TABLE "public"."student_fee_discounts" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_fee_discounts" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_fee_discounts_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_fee_discounts_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_fee_discounts_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_measurements" TO "anon";
 GRANT ALL ON TABLE "public"."student_measurements" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_measurements" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_measurements_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_measurements_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_measurements_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_objective_answers" TO "anon";
 GRANT ALL ON TABLE "public"."student_objective_answers" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_objective_answers" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_objective_answers_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_objective_answers_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_objective_answers_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_objective_answers_2026_02" TO "anon";
 GRANT ALL ON TABLE "public"."student_objective_answers_2026_02" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_objective_answers_2026_02" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_objective_answers_2026_03" TO "anon";
 GRANT ALL ON TABLE "public"."student_objective_answers_2026_03" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_objective_answers_2026_03" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_progress_secure" TO "anon";
 GRANT ALL ON TABLE "public"."student_progress_secure" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_progress_secure" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_report_cards" TO "anon";
 GRANT ALL ON TABLE "public"."student_report_cards" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_report_cards" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_report_cards_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_report_cards_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_report_cards_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_skill_assessments" TO "anon";
 GRANT ALL ON TABLE "public"."student_skill_assessments" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_skill_assessments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_skill_assessments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_skill_assessments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_skill_assessments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."student_transport_assignments" TO "anon";
 GRANT ALL ON TABLE "public"."student_transport_assignments" TO "authenticated";
 GRANT ALL ON TABLE "public"."student_transport_assignments" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."student_transport_assignments_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."student_transport_assignments_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."student_transport_assignments_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."students_student_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."students_student_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."students_student_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."subjects" TO "anon";
 GRANT ALL ON TABLE "public"."subjects" TO "authenticated";
 GRANT ALL ON TABLE "public"."subjects" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."subjects_subject_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."subjects_subject_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."subjects_subject_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."syllabus_coverage" TO "anon";
 GRANT ALL ON TABLE "public"."syllabus_coverage" TO "authenticated";
 GRANT ALL ON TABLE "public"."syllabus_coverage" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."syllabus_coverage_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."syllabus_coverage_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."syllabus_coverage_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."tc_requests" TO "anon";
 GRANT ALL ON TABLE "public"."tc_requests" TO "authenticated";
 GRANT ALL ON TABLE "public"."tc_requests" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."tc_requests_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."tc_requests_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."tc_requests_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."teacher_subjects" TO "anon";
 GRANT ALL ON TABLE "public"."teacher_subjects" TO "authenticated";
 GRANT ALL ON TABLE "public"."teacher_subjects" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."teacher_subjects_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."teacher_subjects_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."teacher_subjects_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."teachers_teacher_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."teachers_teacher_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."teachers_teacher_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."teaching_plan_templates" TO "anon";
 GRANT ALL ON TABLE "public"."teaching_plan_templates" TO "authenticated";
 GRANT ALL ON TABLE "public"."teaching_plan_templates" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."teaching_plan_templates_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."teaching_plan_templates_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."teaching_plan_templates_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."teaching_plans" TO "anon";
 GRANT ALL ON TABLE "public"."teaching_plans" TO "authenticated";
 GRANT ALL ON TABLE "public"."teaching_plans" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."teaching_plans_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."teaching_plans_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."teaching_plans_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."timetable" TO "anon";
 GRANT ALL ON TABLE "public"."timetable" TO "authenticated";
 GRANT ALL ON TABLE "public"."timetable" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."timetable_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."timetable_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."timetable_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_daily_reports" TO "anon";
 GRANT ALL ON TABLE "public"."transport_daily_reports" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_daily_reports" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."transport_daily_reports_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."transport_daily_reports_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."transport_daily_reports_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_route_changes" TO "anon";
 GRANT ALL ON TABLE "public"."transport_route_changes" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_route_changes" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."transport_route_changes_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."transport_route_changes_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."transport_route_changes_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_routes" TO "anon";
 GRANT ALL ON TABLE "public"."transport_routes" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_routes" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."transport_routes_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."transport_routes_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."transport_routes_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_stops" TO "anon";
 GRANT ALL ON TABLE "public"."transport_stops" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_stops" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."transport_stops_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."transport_stops_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."transport_stops_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_vehicle_tracking" TO "anon";
 GRANT ALL ON TABLE "public"."transport_vehicle_tracking" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_vehicle_tracking" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."transport_vehicle_tracking_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."transport_vehicle_tracking_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."transport_vehicle_tracking_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_01" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_01" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_01" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_02" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_02" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_02" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_03" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_03" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_03" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_04" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_04" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_04" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_05" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_05" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_05" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_06" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_06" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_06" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_07" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_07" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_07" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_08" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_08" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_08" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_09" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_09" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_09" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_10" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_10" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_10" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_11" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_11" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_11" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_tracking_2026_12" TO "anon";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_12" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_tracking_2026_12" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_vehicle_documents" TO "anon";
 GRANT ALL ON TABLE "public"."transport_vehicle_documents" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_vehicle_documents" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."transport_vehicle_documents_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."transport_vehicle_documents_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."transport_vehicle_documents_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_vehicle_maintenance" TO "anon";
 GRANT ALL ON TABLE "public"."transport_vehicle_maintenance" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_vehicle_maintenance" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."transport_vehicle_maintenance_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."transport_vehicle_maintenance_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."transport_vehicle_maintenance_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."transport_vehicles" TO "anon";
 GRANT ALL ON TABLE "public"."transport_vehicles" TO "authenticated";
 GRANT ALL ON TABLE "public"."transport_vehicles" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."transport_vehicles_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."transport_vehicles_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."transport_vehicles_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."upcoming_birthdays_secure" TO "anon";
 GRANT ALL ON TABLE "public"."upcoming_birthdays_secure" TO "authenticated";
 GRANT ALL ON TABLE "public"."upcoming_birthdays_secure" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."user_complete_info" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."user_preferences" TO "anon";
 GRANT ALL ON TABLE "public"."user_preferences" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_preferences" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."vendor_quotation_items" TO "anon";
 GRANT ALL ON TABLE "public"."vendor_quotation_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."vendor_quotation_items" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."vendor_quotation_items_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."vendor_quotation_items_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."vendor_quotation_items_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."vendor_quotations" TO "anon";
 GRANT ALL ON TABLE "public"."vendor_quotations" TO "authenticated";
 GRANT ALL ON TABLE "public"."vendor_quotations" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."vendor_quotations_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."vendor_quotations_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."vendor_quotations_id_seq" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."voice_announcement_deliveries" TO "anon";
 GRANT ALL ON TABLE "public"."voice_announcement_deliveries" TO "authenticated";
 GRANT ALL ON TABLE "public"."voice_announcement_deliveries" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."voice_announcements" TO "anon";
 GRANT ALL ON TABLE "public"."voice_announcements" TO "authenticated";
 GRANT ALL ON TABLE "public"."voice_announcements" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."voice_sms_campaigns" TO "anon";
 GRANT ALL ON TABLE "public"."voice_sms_campaigns" TO "authenticated";
 GRANT ALL ON TABLE "public"."voice_sms_campaigns" TO "service_role";
-
-
-
 GRANT ALL ON SEQUENCE "public"."voice_sms_campaigns_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."voice_sms_campaigns_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."voice_sms_campaigns_id_seq" TO "service_role";
-
-
-
-
-
-
-
-
-
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "postgres";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "service_role";
-
-
-
-
-
-
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "postgres";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "service_role";
-
-
-
-
-
-
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "postgres";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
