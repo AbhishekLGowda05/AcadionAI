@@ -1210,7 +1210,7 @@ class ModuleRepository(BaseRepository[Module]):
             existing.enabled = True
             existing.plan = plan
             existing.enabled_by = enabled_by
-            existing.enabled_at = dt.datetime.now(dt.UTC)
+            existing.enabled_at = dt.datetime.now(dt.timezone.utc)
             if settings is not None:
                 existing.settings = settings
             await self.session.flush()
@@ -1223,7 +1223,7 @@ class ModuleRepository(BaseRepository[Module]):
             enabled=True,
             plan=plan,
             enabled_by=enabled_by,
-            enabled_at=dt.datetime.now(dt.UTC),
+            enabled_at=dt.datetime.now(dt.timezone.utc),
             settings=settings or {},
         )
         self.session.add(school_module)
@@ -1266,7 +1266,7 @@ class ModuleRepository(BaseRepository[Module]):
         Returns:
             ``True`` if the module is active and not expired.
         """
-        now = dt.datetime.now(dt.UTC)
+        now = dt.datetime.now(dt.timezone.utc)
         stmt = (
             select(
                 func.count().label("cnt"),
@@ -1911,11 +1911,11 @@ class AIQuotaRepository(BaseRepository[SchoolAIQuota]):
         Returns:
             Aggregated usage summary dict.
         """
-        start = dt.datetime(year, month, 1, tzinfo=dt.UTC)
+        start = dt.datetime(year, month, 1, tzinfo=dt.timezone.utc)
         if month == 12:
-            end = dt.datetime(year + 1, 1, 1, tzinfo=dt.UTC)
+            end = dt.datetime(year + 1, 1, 1, tzinfo=dt.timezone.utc)
         else:
-            end = dt.datetime(year, month + 1, 1, tzinfo=dt.UTC)
+            end = dt.datetime(year, month + 1, 1, tzinfo=dt.timezone.utc)
 
         # Overall aggregates
         stmt_total = select(
@@ -2128,7 +2128,7 @@ class ServiceAPIKeyRepository(BaseRepository[ServiceAPIKey]):
         key.api_key_encrypted = new_encrypted_key
         if new_encrypted_secret is not None:
             key.api_secret_encrypted = new_encrypted_secret
-        key.last_rotated_at = dt.datetime.now(dt.UTC)
+        key.last_rotated_at = dt.datetime.now(dt.timezone.utc)
 
         await self.session.flush()
         await self.session.refresh(key)
@@ -2436,7 +2436,7 @@ class AuditRepository(BaseRepository[AuditLog]):
         Returns:
             List of :class:`LoginAttempt` instances.
         """
-        cutoff = dt.datetime.now(dt.UTC) - dt.timedelta(hours=hours)
+        cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)
         stmt = (
             select(LoginAttempt)
             .where(
@@ -2465,7 +2465,7 @@ class AuditRepository(BaseRepository[AuditLog]):
         Returns:
             Number of failed attempts within the window.
         """
-        cutoff = dt.datetime.now(dt.UTC) - dt.timedelta(minutes=minutes)
+        cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=minutes)
         stmt = (
             select(func.count())
             .select_from(LoginAttempt)
@@ -2757,7 +2757,7 @@ class SettingsRepository(BaseRepository[SchoolSetting]):
         Returns:
             The refreshed :class:`SchoolConfigCache`.
         """
-        version = dt.datetime.now(dt.UTC).isoformat()
+        version = dt.datetime.now(dt.timezone.utc).isoformat()
 
         stmt = select(SchoolConfigCache).where(
             SchoolConfigCache.school_id == school_id,
@@ -2768,7 +2768,7 @@ class SettingsRepository(BaseRepository[SchoolSetting]):
         if existing is not None:
             existing.config_json = config_data
             existing.config_version = version
-            existing.last_updated = dt.datetime.now(dt.UTC)
+            existing.last_updated = dt.datetime.now(dt.timezone.utc)
             existing.cache_invalidated_at = None
             await self.session.flush()
             await self.session.refresh(existing)

@@ -181,4 +181,4 @@ class SoftDeleteMixin:
         import datetime as _dt  # runtime import to satisfy TYPE_CHECKING guard
 
         self.is_deleted = True
-        self.deleted_at = _dt.datetime.now(_dt.UTC)
+        self.deleted_at = _dt.datetime.now(_dt.timezone.utc)

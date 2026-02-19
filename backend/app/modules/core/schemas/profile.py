@@ -76,7 +76,7 @@ class ProfileCreate(BaseModel):
     @field_validator("date_of_birth")
     @classmethod
     def validate_dob(cls, v: dt.date | None) -> dt.date | None:
-        if v is not None and v > dt.datetime.now(tz=dt.UTC).date():
+        if v is not None and v > dt.datetime.now(tz=dt.timezone.utc).date():
             msg = "date_of_birth cannot be in the future"
             raise ValueError(msg)
         return v
@@ -121,7 +121,7 @@ class ProfileUpdate(BaseModel):
     @field_validator("date_of_birth")
     @classmethod
     def validate_dob(cls, v: dt.date | None) -> dt.date | None:
-        if v is not None and v > dt.datetime.now(tz=dt.UTC).date():
+        if v is not None and v > dt.datetime.now(tz=dt.timezone.utc).date():
             msg = "date_of_birth cannot be in the future"
             raise ValueError(msg)
         return v
