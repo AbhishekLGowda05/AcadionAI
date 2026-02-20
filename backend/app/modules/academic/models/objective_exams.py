@@ -9,7 +9,6 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
-
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -23,7 +22,10 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    Date,
+    Computed,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -60,8 +62,8 @@ class QuestionBank(Base):
         nullable=True,
         index=True,
     )
-    topic_tag: Mapped[str | None] = mapped_column(
-        String, nullable=True,
+    topic_tags: Mapped[list[str] | None] = mapped_column(
+        ARRAY(String), nullable=True,
     )
     complexity_level: Mapped[str | None] = mapped_column(
         String, nullable=True,
@@ -84,6 +86,11 @@ class QuestionBank(Base):
         nullable=True,
         server_default=func.now(),
     )
+    correct_answer: Mapped[str | None] = mapped_column(
+        String,
+        nullable=True,
+        comment="Correct option key like A, B, C, D",
+    )   
 
     __table_args__ = (
         CheckConstraint(
@@ -153,6 +160,33 @@ class ObjectiveExam(Base):
         DateTime(timezone=True),
         nullable=True,
         server_default=func.now(),
+    )
+    subject_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("subjects.subject_id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    class_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("classes.class_id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    exam_date: Mapped[datetime.date] = mapped_column(
+        Date,
+        nullable=False,
+    )
+
+    passing_marks: Mapped[Decimal | None] = mapped_column(
+        Numeric,
+        nullable=True,
+    )
+
+    instructions: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
     )
 
     # Relationships
@@ -242,16 +276,27 @@ class StudentObjectiveAnswer(Base):
         primary_key=True,
     )
     school_id: Mapped[int] = mapped_column(
-        Integer, nullable=False,
+        Integer,
+        ForeignKey("schools.school_id"),
+        nullable=False,
+        index=True,
     )
     student_id: Mapped[int] = mapped_column(
-        Integer, nullable=False,
+        Integer,
+        ForeignKey("students.student_id"),
+        nullable=False,
+        index=True,
     )
     exam_id: Mapped[int] = mapped_column(
-        BigInteger, nullable=False,
+        BigInteger,
+        ForeignKey("objective_exams.exam_id"),
+        nullable=False,
     )
     question_id: Mapped[int] = mapped_column(
-        BigInteger, nullable=False,
+        Integer,
+        ForeignKey("question_bank.question_id"),
+        nullable=False,
+        index=True,
     )
     selected_option_id: Mapped[str | None] = mapped_column(
         String, nullable=True,
@@ -270,6 +315,8 @@ class StudentObjectiveAnswer(Base):
     )
 
     __table_args__ = (
+        UniqueConstraint("school_id", "student_id", "exam_id", "question_id"),
+        Index("idx_student_exam", "student_id", "exam_id"),
         {
             "postgresql_partition_by": "RANGE (answered_at)",
         },
@@ -335,8 +382,16 @@ class ObjectiveExamResult(Base):
         Numeric, nullable=True,
     )
     percentage: Mapped[Decimal | None] = mapped_column(
-        Numeric, nullable=True,
-    )
+    Numeric(precision=10, scale=2),
+    Computed(
+        """
+            CASE
+                WHEN (total_max_marks > (0)::numeric) THEN ((marks_obtained / total_max_marks) * (100)::numeric)
+            ELSE (0)::numeric
+            END""",
+        persisted=True
+    ),
+)
     rank_in_class: Mapped[int | None] = mapped_column(
         Integer, nullable=True,
     )

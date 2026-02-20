@@ -35,8 +35,10 @@ import uuid as UUID
 from sqlalchemy import func, select, update, and_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
+from sqlalchemy.dialects.postgresql import array
 
-from app.core.exceptions import DuplicateResourceError
+from app.core.config import settings
+from app.core.exceptions import DuplicateResourceError, ResourceNotFoundError
 from app.db.base_repository import BaseRepository
 from app.modules.academic.models import (
     Class,
@@ -172,10 +174,12 @@ class StreamRepository(BaseRepository[Stream]):
         Raises:
             DuplicateResourceError: If the stream code already exists.
         """
+        print(f"DEBUG: Using DATABASE_URL: {settings.DATABASE_URL[:80]}")
+        print(f"DEBUG: Using SUPABASE_URL: {settings.SUPABASE_URL}")
         return await self.create(
             {**stream_data, "school_id": school_id},
             resource_type="Stream",
-            conflicting_field="code",
+            conflicting_field="code"
         )
 
     async def update_stream(
@@ -1602,6 +1606,23 @@ class ExamTypeRepository(BaseRepository[ExamType]):
     ) -> ExamType | None:
         return await self.get(exam_type_id, school_id=school_id)
 
+    async def get_by_code(
+        self,
+        school_id: int,
+        code: str,
+    ) -> ExamType | None:
+
+        stmt = (
+            select(ExamType)
+            .where(
+                ExamType.school_id == school_id,
+                ExamType.code == code,
+            )
+        )
+
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def get_by_name(
         self, school_id: int, type_name: str,
     ) -> ExamType | None:
@@ -1619,13 +1640,21 @@ class ExamTypeRepository(BaseRepository[ExamType]):
         self,
         school_id: int,
         *,
+        is_active: bool | None = True,
         offset: int = 0,
         limit: int = 50,
     ) -> list[ExamType]:
-        filters: dict[str, Any] = {}
-        return await self.list(
-            school_id=school_id, limit=limit, offset=offset, filters=filters,
-        )
+
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        if is_active is not None:
+            stmt = stmt.where(ExamType.is_active == is_active)
+
+        stmt = stmt.order_by(ExamType.type_name)
+        stmt = self._apply_pagination(stmt, limit, offset)
+
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
 
     async def create_exam_type(
         self, school_id: int, data: dict[str, Any],
@@ -1633,7 +1662,7 @@ class ExamTypeRepository(BaseRepository[ExamType]):
         return await self.create(
             {**data, "school_id": school_id},
             resource_type="ExamType",
-            conflicting_field="type_name",
+            conflicting_field="code",
         )
 
     async def update_exam_type(
@@ -1987,6 +2016,8 @@ class MarkRepository(BaseRepository[Mark]):
         from sqlalchemy import case as sa_case
 
         stmt = select(
+            Mark.exam_id.label("exam_id"),
+            Mark.subject_id.label("subject_id"),
             func.count(Mark.id).label("total_students"),
             func.avg(Mark.marks_obtained).label("average"),
             func.min(Mark.marks_obtained).label("min_marks"),
@@ -1994,19 +2025,65 @@ class MarkRepository(BaseRepository[Mark]):
             func.sum(
                 sa_case((Mark.is_absent == True, 1), else_=0),  # noqa: E712
             ).label("absent_count"),
+            func.sum(
+                sa_case(
+                    (Mark.is_absent == False, 1),else_=0,),
+            ).label("present_count"),
+            func.sum(
+                sa_case(
+                    (
+                        and_(
+                            Mark.is_absent == False,
+                            Mark.marks_obtained >= Exam.passing_marks,
+                        ),
+                        1,
+                    ),
+                    else_=0,
+                )
+            ).label("pass_count"),
+            func.sum(
+                sa_case(
+                    (
+                        and_(
+                            Mark.is_absent == False,
+                            Mark.marks_obtained < Exam.passing_marks,
+                        ),
+                        1,
+                    ),
+                    else_=0,
+                )
+            ).label("fail_count"),
+        ).join(
+            Exam,
+            Exam.id == Mark.exam_id,
         ).where(
             Mark.school_id == school_id,
             Mark.exam_id == exam_id,
             Mark.subject_id == subject_id,
+        ).group_by(
+            Mark.exam_id,
+            Mark.subject_id,
         )
         result = await self.session.execute(stmt)
         row = result.one()
+        pass_percentage = (
+            (row.pass_count / row.present_count) * 100
+            if row.present_count
+            else 0
+        )
+        
         return {
-            "total_students": row.total_students,
+            "exam_id": row.exam_id,
+            "subject_id": row.subject_id,
+            "total_students": row.total_students or 0,
             "average": float(row.average) if row.average else 0.0,
             "min_marks": float(row.min_marks) if row.min_marks else 0.0,
             "max_marks": float(row.max_marks) if row.max_marks else 0.0,
             "absent_count": row.absent_count or 0,
+            "present_count": row.present_count or 0,
+            "pass_count": row.pass_count or 0,
+            "fail_count": row.fail_count or 0,
+            "pass_percentage": round(pass_percentage, 2),
         }
 
     async def bulk_upsert_marks(
@@ -2129,6 +2206,32 @@ class GradingScaleRepository(BaseRepository[GradingScale]):
             filters["is_active"] = is_active
         return await self.count(school_id=school_id, filters=filters)
 
+    async def get_default_scale(
+        self,
+        school_id: int,
+        *,
+        academic_year_id: int | None = None,
+    ) -> GradingScale | None:
+        """
+        Returns the default grading scale for a school.
+
+        Priority:
+        1. academic_year specific scale
+        2. fallback to any active scale
+        """
+        stmt = select(GradingScale).where(
+            GradingScale.school_id == school_id,
+            GradingScale.is_active == True,  # noqa: E712
+        )
+
+        if academic_year_id is not None:
+            stmt = stmt.where(
+                GradingScale.academic_year_id == academic_year_id
+            )
+
+        stmt = stmt.order_by(GradingScale.id).limit(1)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
 
 # ======================================================================
 # 16. GradeDefinitionRepository
@@ -2181,7 +2284,6 @@ class GradeDefinitionRepository(BaseRepository[GradeDefinition]):
         return await self.create(
             {**data, "school_id": school_id},
             resource_type="GradeDefinition",
-            conflicting_field="grade_name",
         )
 
     async def update_definition(
@@ -2198,6 +2300,7 @@ class GradeDefinitionRepository(BaseRepository[GradeDefinition]):
         self,
         school_id: int,
         percentage: float,
+        scale_id: int ,
         *,
         academic_year_id: int | None = None,
     ) -> GradeDefinition | None:
@@ -2206,6 +2309,7 @@ class GradeDefinitionRepository(BaseRepository[GradeDefinition]):
             select(GradeDefinition)
             .where(
                 GradeDefinition.school_id == school_id,
+                GradeDefinition.scale_id == scale_id,
                 GradeDefinition.min_percentage <= percentage,
                 GradeDefinition.max_percentage >= percentage,
             )
@@ -2232,6 +2336,29 @@ class GradeDefinitionRepository(BaseRepository[GradeDefinition]):
         if academic_year_id is not None:
             filters["academic_year_id"] = academic_year_id
         return await self.count(school_id=school_id, filters=filters)
+    
+    async def check_overlap(
+        self,
+        *,
+        school_id: int,
+        scale_id: int,
+        min_percentage: float,
+        max_percentage: float,
+    ) -> bool:
+        """
+        Returns True if percentage range overlaps with existing grade definition.
+        """
+        stmt = select(GradeDefinition.id).where(
+            and_(
+                GradeDefinition.school_id == school_id,
+                GradeDefinition.scale_id == scale_id,
+                # overlap condition
+                GradeDefinition.min_percentage <= max_percentage,
+                GradeDefinition.max_percentage >= min_percentage,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none() is not None
 
 
 # ======================================================================
@@ -2281,7 +2408,8 @@ class QuestionBankRepository(BaseRepository[QuestionBank]):
         if question_type is not None:
             stmt = stmt.where(QuestionBank.question_type == question_type)
         if topic_tag is not None:
-            stmt = stmt.where(QuestionBank.topic_tag == topic_tag)
+            stmt = stmt.where(QuestionBank.topic_tags.any(topic_tag)
+        )
         stmt = stmt.order_by(QuestionBank.created_at.desc(), QuestionBank.question_id)
         stmt = self._apply_pagination(stmt, limit, offset)
         result = await self.session.execute(stmt)
@@ -2332,6 +2460,9 @@ class QuestionBankRepository(BaseRepository[QuestionBank]):
     ) -> list[QuestionBank]:
         for q in questions:
             q["school_id"] = school_id
+            q.setdefault("topic_tags", None)
+            q.setdefault("correct_answer", None)
+
         return await self.bulk_create(questions, resource_type="QuestionBank")
 
 
@@ -2392,7 +2523,7 @@ class ObjectiveExamRepository(BaseRepository[ObjectiveExam]):
         return await self.create(
             {**data, "school_id": school_id},
             resource_type="ObjectiveExam",
-            conflicting_field="title",
+            conflicting_field=None,
         )
 
     async def update_exam(
@@ -2532,17 +2663,16 @@ class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
 
 
 # ======================================================================
-# 20. StudentObjectiveAnswerRepository
+# StudentObjectiveAnswerRepository - FIXED
 # ======================================================================
-
 
 class StudentObjectiveAnswerRepository(BaseRepository[StudentObjectiveAnswer]):
     """
     Data-access layer for :class:`StudentObjectiveAnswer`.
 
     Partitioned table (RANGE on answered_at).
-    No FK constraints — referential integrity enforced at application layer.
-    PK: (id, answered_at) composite.
+    Foreign keys enforced at database level.
+    PK: (id, answered_at)
     """
 
     model = StudentObjectiveAnswer
@@ -2698,9 +2828,8 @@ class StudentObjectiveAnswerRepository(BaseRepository[StudentObjectiveAnswer]):
 
 
 # ======================================================================
-# 21. ObjectiveExamResultRepository
+# ObjectiveExamResultRepository - FIXED
 # ======================================================================
-
 
 class ObjectiveExamResultRepository(BaseRepository[ObjectiveExamResult]):
     """
@@ -2845,8 +2974,6 @@ class ObjectiveExamResultRepository(BaseRepository[ObjectiveExamResult]):
         )
         await self.session.flush()
         return result.rowcount
-
-# ...existing code...
 
 # ======================================================================
 # 22. BaselineAssessmentRepository
@@ -3301,7 +3428,7 @@ class ReportCardTemplateRepository(BaseRepository[ReportCardTemplate]):
         return await self.get(template_id, school_id=school_id)
 
     async def get_default_template(
-        self, school_id: int,
+        self, school_id: int, academic_year_id: int | None = None,
     ) -> ReportCardTemplate | None:
         stmt = (
             select(ReportCardTemplate)
@@ -3311,6 +3438,10 @@ class ReportCardTemplateRepository(BaseRepository[ReportCardTemplate]):
                 ReportCardTemplate.is_active == True,  # noqa: E712
             )
         )
+        if academic_year_id is not None:
+            stmt = stmt.where(
+                ReportCardTemplate.academic_year_id == academic_year_id
+            )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
@@ -3319,11 +3450,16 @@ class ReportCardTemplateRepository(BaseRepository[ReportCardTemplate]):
         school_id: int,
         *,
         is_active: bool | None = None,
+        academic_year_id: int | None = None,
         offset: int = 0,
         limit: int = 50,
     ) -> list[ReportCardTemplate]:
         stmt = self._base_query()
         stmt = self._apply_school_filter(stmt, school_id)
+        if academic_year_id is not None:
+            stmt = stmt.where(
+                ReportCardTemplate.academic_year_id == academic_year_id
+            )
         if is_active is not None:
             stmt = stmt.where(ReportCardTemplate.is_active == is_active)
         stmt = stmt.order_by(
@@ -3359,7 +3495,7 @@ class ReportCardTemplateRepository(BaseRepository[ReportCardTemplate]):
         return await self.exists(template_id, school_id=school_id)
 
     async def set_default(
-        self, template_id: int, school_id: int,
+        self, template_id: int, school_id: int, academic_year_id: int | None = None,
     ) -> ReportCardTemplate | None:
         """Unset any existing default, then set this one."""
         # Unset all
@@ -3371,6 +3507,12 @@ class ReportCardTemplateRepository(BaseRepository[ReportCardTemplate]):
             )
             .values(is_default=False)
         )
+        if academic_year_id is not None:
+            stmt = stmt.where(
+                ReportCardTemplate.academic_year_id == academic_year_id
+            )
+        stmt = stmt.values(is_default=False)
+        
         await self.session.execute(stmt)
         # Set new default
         return await self.update(

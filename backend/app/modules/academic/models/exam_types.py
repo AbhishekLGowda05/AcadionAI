@@ -25,6 +25,11 @@ class ExamType(Base):
         Integer, ForeignKey("schools.school_id"), nullable=False, index=True,
     )
     type_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    code: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    weightage: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_active: Mapped[bool | None] = mapped_column(
+        Boolean, server_default="true",
+    )
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[dt.datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now(),

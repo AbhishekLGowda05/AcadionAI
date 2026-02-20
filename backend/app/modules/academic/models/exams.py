@@ -17,9 +17,10 @@ from sqlalchemy import (
     Integer,
     String,
     func,
+    Numeric,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
+from decimal import Decimal
 from app.db.base import Base
 
 
@@ -57,6 +58,14 @@ class Exam(Base):
     )
     updated_at: Mapped[dt.datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
+    )
+    total_marks: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2),
+        nullable=True,
+    )
+    passing_marks: Mapped[Decimal | None] = mapped_column(
+        Numeric(6, 2),
+        nullable=True,
     )
 
     # ── relationships ──────────────────────────────────────────

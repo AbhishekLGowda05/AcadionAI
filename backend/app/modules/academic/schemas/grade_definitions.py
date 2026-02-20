@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class GradeDefinitionCreate(BaseModel):
+    scale_id: int = Field(...,description="FK to grading_scales.id")
     academic_year_id: int | None = Field(default=None)
     grade_name: str = Field(..., max_length=20)
     min_percentage: Decimal = Field(..., ge=0, le=100)
@@ -34,6 +35,7 @@ class GradeDefinitionResponse(BaseModel):
 
     id: int
     school_id: int
+    scale_id: int
     academic_year_id: int | None
     grade_name: str
     min_percentage: Decimal

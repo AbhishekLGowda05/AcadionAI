@@ -255,6 +255,7 @@ class Settings(BaseSettings):
             return self.R2_ENDPOINT_URL
         return f"https://{self.R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
+    
     @property
     def cors_origins(self) -> list[str]:
         """Parse comma-separated ALLOWED_ORIGINS into a list."""
@@ -312,3 +313,6 @@ class Settings(BaseSettings):
 # Singleton — import `settings` everywhere
 # ------------------------------------------------------------------
 settings = Settings()  # type: ignore[call-arg]
+
+print("SUPABASE URL:", settings.SUPABASE_URL)
+

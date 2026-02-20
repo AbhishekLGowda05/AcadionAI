@@ -27,6 +27,7 @@ from uuid import UUID
 from app.core.exceptions import (
     InvalidDataError,
     ResourceNotFoundError,
+    DuplicateResourceError,
 )
 from app.core.logging import get_logger
 from app.modules.academic.repositories import (
@@ -58,6 +59,10 @@ from app.modules.academic.repositories import (
     ReportCardTemplateRepository,
     StudentReportCardRepository,
 )
+
+from app.modules.academic.models.objective_exams import QuestionBank
+from app.modules.academic.schemas import CoScholasticGradeBulkCreate
+from datetime import datetime
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -943,8 +948,8 @@ class TeachingPlanTemplateService:
 class TeachingPlanService:
     """Business logic for teaching plans."""
 
-    VALID_STATUSES = {"draft", "active", "completed", "archived"}
-    VALID_REVIEW_STATUSES = {"pending", "approved", "rejected", "revision_required"}
+    VALID_STATUSES = {"planned", "in_progress", "completed", "postponed"}
+    VALID_REVIEW_STATUSES = {"pending", "approved", "changes_requested", "rejected"}
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -1204,14 +1209,35 @@ class ExamTypeService:
         )
 
     async def create_exam_type(
-        self, school_id: int, data: dict[str, Any],
+        self,
+        school_id: int,
+        data: dict[str, Any],
     ) -> Any:
-        obj = await self.repo.create_exam_type(school_id, data)
-        await self.session.commit()
-        logger.info(
-            "Created exam_type id=%s school_id=%s name=%s",
-            obj.exam_type_id, school_id, obj.type_name,
+
+        existing = await self.repo.get_by_code(
+            school_id,
+            data["code"],
         )
+        if existing:
+
+            raise DuplicateResourceError(
+                resource_type="ExamType",
+                conflicting_field="code",
+            )
+        obj = await self.repo.create_exam_type(
+            school_id,
+            data,
+        )
+
+        await self.session.commit()
+
+        logger.info(
+            "Created exam_type id=%s school_id=%s code=%s",
+            obj.exam_type_id,
+            school_id,
+            obj.code,
+        )
+
         return obj
 
     async def update_exam_type(
@@ -1325,6 +1351,8 @@ class ExamService:
         *,
         class_ids: list[int] | None = None,
     ) -> Any:
+        
+        class_ids = data.pop("class_ids", None)
         # Validate exam type if provided
         exam_type_id = data.get("exam_type_id")
         if exam_type_id is not None:
@@ -1342,6 +1370,17 @@ class ExamService:
                     "end_date must be >= start_date",
                 )
 
+
+        # Validate marks
+        total = data.get("total_marks")
+        passing = data.get("passing_marks")
+
+        if total is not None and passing is not None:
+            if passing > total:
+                raise InvalidDataError(
+                    "passing_marks cannot be greater than total_marks"
+                )
+            
         # Validate class_ids if provided
         if class_ids:
             for cid in class_ids:
@@ -1351,7 +1390,7 @@ class ExamService:
                         resource_type="Class",
                         resource_id=str(cid),
                     )
-
+                
         exam = await self.repo.create_exam(school_id, data)
 
         # Create class mappings
@@ -1517,6 +1556,7 @@ class MarkService:
         self._exam_repo = ExamRepository(session)
         self._subject_repo = SubjectRepository(session)
         self._grade_def_repo = GradeDefinitionRepository(session)
+        self._grading_scale_repo = GradingScaleRepository(session)
 
     async def get_mark(
         self, mark_id: int, school_id: int,
@@ -1612,7 +1652,10 @@ class MarkService:
             )
 
         obj = await self.repo.create_mark(school_id, data)
+        await self.session.flush()
+        obj = await self.auto_assign_grade(obj.id, school_id)
         await self.session.commit()
+
         logger.info(
             "Created mark id=%s school_id=%s student=%s exam=%s subject=%s",
             obj.id, school_id, obj.student_id, obj.exam_id, obj.subject_id,
@@ -1632,7 +1675,14 @@ class MarkService:
                 resource_type="Mark",
                 resource_id=str(mark_id),
             )
+        await self.session.flush()
+
+        obj = await self.auto_assign_grade(
+            mark_id,
+            school_id,
+        )   
         await self.session.commit()
+
         logger.info("Updated mark id=%s school_id=%s", mark_id, school_id)
         return obj
 
@@ -1682,6 +1732,15 @@ class MarkService:
                 )
 
         count = await self.repo.bulk_upsert_marks(school_id, marks_data)
+        await self.session.flush()
+
+        for entry in marks_data:
+
+            await self.auto_assign_grade(
+                entry["mark_id"],
+                school_id,
+            )
+
         await self.session.commit()
         logger.info(
             "Bulk upserted %d marks school_id=%s", count, school_id,
@@ -1692,31 +1751,46 @@ class MarkService:
         self,
         mark_id: int,
         school_id: int,
-        *,
-        academic_year_id: int | None = None,
     ) -> Any:
-        """Resolve and assign grade based on percentage."""
-        mark = await self.get_mark(mark_id, school_id)
 
-        if mark.max_marks and mark.marks_obtained is not None:
-            pct = float(mark.marks_obtained) / float(mark.max_marks) * 100
-            grade_def = await self._grade_def_repo.resolve_grade(
-                school_id, pct, academic_year_id=academic_year_id,
+        mark = await self.get_mark(mark_id, school_id)
+        if not mark.max_marks or mark.marks_obtained is None:
+            return mark
+
+        # get exam
+        exam = await self._exam_repo.get_exam(mark.exam_id, school_id)
+        if exam is None:
+            return mark
+
+        # get grading scale
+        scale = await self._grading_scale_repo.get_default_scale(
+            school_id,
+            academic_year_id=exam.academic_year_id,
+        )
+
+        if scale is None:
+            return mark
+
+        pct = float(mark.marks_obtained) / float(mark.max_marks) * 100
+        grade_def = await self._grade_def_repo.resolve_grade(
+            school_id=school_id,
+            scale_id=scale.id,
+            percentage=pct,
+        )
+
+        if grade_def:
+            obj = await self.repo.update_mark(
+                mark_id,
+                school_id,
+                {
+                    "grade_obtained": grade_def.grade_name,
+                    "grade_point": grade_def.grade_point,
+                },
             )
-            if grade_def:
-                obj = await self.repo.update_mark(
-                    mark_id, school_id,
-                    {
-                        "grade_obtained": grade_def.grade_name,
-                        "grade_point": grade_def.grade_point,
-                    },
-                )
-                await self.session.commit()
-                logger.info(
-                    "Auto-assigned grade=%s to mark id=%s",
-                    grade_def.grade_name, mark_id,
-                )
-                return obj
+
+            await self.session.commit()
+            return obj
+
         return mark
 
 
@@ -1830,6 +1904,7 @@ class GradeDefinitionService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repo = GradeDefinitionRepository(session)
+        self._scale_repo = GradingScaleRepository(session)
 
     async def get_definition(
         self, definition_id: int, school_id: int,
@@ -1867,6 +1942,30 @@ class GradeDefinitionService:
             raise InvalidDataError(
                 "min_percentage must be <= max_percentage",
             )
+        
+        scale_id = data.get("scale_id")
+        if not scale_id:
+            raise InvalidDataError("scale_id is required")
+
+        scale = await self._scale_repo.get(scale_id, school_id=school_id)
+
+        if scale is None:
+            raise ResourceNotFoundError(
+                resource_type="GradingScale",
+                resource_id=str(scale_id),
+            )
+        
+        overlap = await self.repo.check_overlap(
+            school_id=school_id,
+            scale_id=scale_id,
+            min_percentage=min_pct,
+            max_percentage=max_pct,
+        )
+
+        if overlap:
+            raise InvalidDataError(
+            "Grade percentage range overlaps with existing definition"
+        )
 
         obj = await self.repo.create_definition(school_id, data)
         await self.session.commit()
@@ -1917,12 +2016,13 @@ class GradeDefinitionService:
         self,
         school_id: int,
         percentage: float,
+        scale_id: int ,
         *,
         academic_year_id: int | None = None,
     ) -> Any:
         """Look up the grade for a given percentage."""
         obj = await self.repo.resolve_grade(
-            school_id, percentage, academic_year_id=academic_year_id,
+            school_id, percentage, academic_year_id=academic_year_id, scale_id=scale_id,
         )
         if obj is None:
             raise ResourceNotFoundError(
@@ -2021,6 +2121,26 @@ class QuestionBankService:
             raise InvalidDataError(
                 "MCQ questions must include options",
             )
+
+        if qtype == "mcq":
+            correct = data.get("correct_answer")
+            options = data.get("options")
+            if not correct:
+                raise InvalidDataError(
+                    "MCQ must include correct_answer"
+                )
+            if correct not in options:
+                raise InvalidDataError(
+                    "correct_answer must match option key"
+                )
+            
+        tags = data.get("topic_tags")
+
+        if tags is not None:
+            if not isinstance(tags, list):
+                raise InvalidDataError(
+                    "topic_tags must be list[str]"
+                )
 
         obj = await self.repo.create_question(school_id, data)
         await self.session.commit()
@@ -2152,14 +2272,14 @@ class ObjectiveExamService:
         self,
         school_id: int,
         data: dict[str, Any],
-        *,
-        question_ids: list[int] | None = None,
     ) -> Any:
         # Validate duration
+        question_ids = data.pop("question_ids", [])
         duration = data.get("duration_minutes")
+
         if duration is not None and duration <= 0:
             raise InvalidDataError("duration_minutes must be positive")
-
+        
         # Validate question_ids belong to this school
         if question_ids:
             for qid in question_ids:
@@ -2170,9 +2290,17 @@ class ObjectiveExamService:
                         resource_id=str(qid),
                     )
 
+        if not data.get("subject_id"):
+            raise InvalidDataError("subject_id required")
+
+        if not data.get("class_id"):
+            raise InvalidDataError("class_id required")
+
+        if not data.get("exam_date"):
+            raise InvalidDataError("exam_date required")
+
         exam = await self.repo.create_exam(school_id, data)
 
-        # Link questions
         if question_ids:
             links = [
                 {
@@ -2182,6 +2310,7 @@ class ObjectiveExamService:
                 }
                 for idx, qid in enumerate(question_ids)
             ]
+
             await self._question_link_repo.bulk_create_links(links)
 
         await self.session.commit()
@@ -2318,11 +2447,9 @@ class ObjectiveExamService:
             exam_id, offset=offset, limit=limit,
         )
 
-
 # ======================================================================
-# 19. StudentObjectiveAnswerService
+# StudentObjectiveAnswerService - FIXED
 # ======================================================================
-
 
 class StudentObjectiveAnswerService:
     """Business logic for student objective exam answer submission."""
@@ -2353,6 +2480,9 @@ class StudentObjectiveAnswerService:
     async def submit_answer(
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
+        """
+        Submit a single answer with automatic is_correct and marks_obtained calculation.
+        """
         # Validate exam belongs to school and is published
         exam = await self._exam_repo.get_exam(data["exam_id"], school_id)
         if exam is None:
@@ -2375,11 +2505,33 @@ class StudentObjectiveAnswerService:
                 resource_id=f"exam={data['exam_id']},q={data['question_id']}",
             )
 
+        question = await self.session.get(
+            QuestionBank, data["question_id"]
+        )
+        if question is None:
+            raise ResourceNotFoundError(
+                resource_type="QuestionBank",
+                resource_id=str(data["question_id"]),
+            )
+
+        # Calculate is_correct and marks_obtained
+        selected = data.get("selected_option_id")
+        correct = question.correct_answer
+        is_correct = selected == correct if selected else False
+        marks = link.marks_assigned or question.marks_default or 0
+        marks_obtained = marks if is_correct else 0
+
+        # Update data with calculated fields
+        data["is_correct"] = is_correct
+        data["marks_obtained"] = marks_obtained
+        data["answered_at"] = datetime.utcnow()
+
         obj = await self.repo.create_answer(school_id, data)
         await self.session.commit()
         logger.info(
-            "Student %d answered q=%d in exam=%d",
+            "Student %d answered q=%d in exam=%d (is_correct=%s, marks=%.2f)",
             data["student_id"], data["question_id"], data["exam_id"],
+            is_correct, marks_obtained,
         )
         return obj
 
@@ -2390,7 +2542,10 @@ class StudentObjectiveAnswerService:
         student_id: int,
         answers: list[dict[str, Any]],
     ) -> list:
-        """Submit all answers for a student in one go."""
+        """
+        Submit all answers for a student in one go with auto-calculation.
+        Each answer's is_correct and marks_obtained are computed.
+        """
         # Validate exam
         exam = await self._exam_repo.get_exam(exam_id, school_id)
         if exam is None:
@@ -2403,12 +2558,53 @@ class StudentObjectiveAnswerService:
                 "Cannot submit answers for an unpublished exam",
             )
 
-        # Stamp each answer
-        for a in answers:
-            a["exam_id"] = exam_id
-            a["student_id"] = student_id
+        evaluated_answers = []
+        now = datetime.utcnow()
 
-        result = await self.repo.bulk_create_answers(school_id, answers)
+        for ans in answers:
+            # Validate question link
+            link = await self._question_link_repo.get_by_exam_question(
+                exam_id,
+                ans["question_id"]
+            )
+            if link is None:
+                raise ResourceNotFoundError(
+                    resource_type="ObjectiveExamQuestion",
+                    resource_id=f"exam={exam_id},q={ans['question_id']}",
+                )
+
+            question = await self.session.get(
+                QuestionBank,
+                ans["question_id"]
+            )
+            if question is None:
+                raise ResourceNotFoundError(
+                    resource_type="QuestionBank",
+                    resource_id=str(ans["question_id"]),
+                )
+
+            # Calculate is_correct and marks
+            selected = ans.get("selected_option_id")
+            correct = question.correct_answer
+            is_correct = selected == correct if selected else False
+            marks = link.marks_assigned or question.marks_default or 0
+            marks_obtained = marks if is_correct else 0
+
+            evaluated_answers.append({
+                "school_id": school_id,
+                "exam_id": exam_id,
+                "student_id": student_id,
+                "question_id": ans["question_id"],
+                "selected_option_id": selected,
+                "is_correct": is_correct,
+                "marks_obtained": marks_obtained,
+                "answered_at": now,
+            })
+
+        result = await self.repo.bulk_create_answers(
+            school_id,
+            evaluated_answers
+        )
         await self.session.commit()
         logger.info(
             "Bulk submitted %d answers student=%d exam=%d school=%d",
@@ -2422,16 +2618,27 @@ class StudentObjectiveAnswerService:
         student_id: int,
         exam_id: int,
     ) -> dict[str, int]:
-        """Return correctness summary for a student's exam attempt."""
-        return await self.repo.get_correctness_summary(
-            school_id, student_id, exam_id,
+        """
+        Return correctness summary for a student's exam attempt.
+        ✓ FIXED: Returns fields matching CorrectnessSummaryResponse
+        """
+        # Use repository's get_correctness_summary for accurate DB-level calculation
+        summary = await self.repo.get_correctness_summary(
+            school_id,
+            student_id,
+            exam_id
         )
+        return {
+            "total": summary["total"],
+            "attempted": summary["attempted"],
+            "correct": summary["correct"],
+            "wrong": summary["wrong"],
+        }
 
 
 # ======================================================================
-# 20. ObjectiveExamResultService
+# ObjectiveExamResultService - FIXED
 # ======================================================================
-
 
 class ObjectiveExamResultService:
     """Business logic for objective exam results and ranking."""
@@ -2536,7 +2743,7 @@ class ObjectiveExamResultService:
                 resource_id=str(exam_id),
             )
 
-        # Get answer summary
+        # Get answer summary from DB (already has is_correct and marks_obtained)
         summary = await self._answer_repo.get_correctness_summary(
             school_id, student_id, exam_id,
         )
@@ -2562,7 +2769,6 @@ class ObjectiveExamResultService:
             "wrong_answers": summary["wrong"],
             "marks_obtained": marks_obtained,
             "total_max_marks": total_max,
-            "percentage": round(percentage, 2),
         }
 
         # Upsert
@@ -2615,8 +2821,6 @@ class ObjectiveExamResultService:
         logger.info(
             "Deleted result id=%s school_id=%s", result_id, school_id,
         )
-
-# ...existing code...
 
 # ======================================================================
 # 21. BaselineAssessmentService
@@ -3109,13 +3313,34 @@ class CoScholasticGradeService:
     async def bulk_create_grades(
         self,
         school_id: int,
-        grades: list[dict[str, Any]],
+        payload: CoScholasticGradeBulkCreate,
     ) -> list:
-        result = await self.repo.bulk_create_grades(school_id, grades)
+
+        records = []
+        for g in payload.grades:
+            records.append(
+                {
+                    "student_id": g.student_id,
+                    "co_scholastic_area_id": g.co_scholastic_area_id,
+                    "grade_obtained": g.grade_obtained,
+                    "remarks": g.remarks,
+
+                    # CRITICAL FIX
+                    "academic_year_id": payload.academic_year_id,
+                    "exam_id": payload.exam_id,
+                    "assessed_by": payload.assessed_by,
+                }
+            )
+
+        result = await self.repo.bulk_create_grades(
+            school_id,
+            records,
+        )
         await self.session.commit()
         logger.info(
             "Bulk created %d co_scholastic_grades school=%s",
-            len(result), school_id,
+            len(result),
+            school_id,
         )
         return result
 
@@ -3144,9 +3369,9 @@ class ReportCardTemplateService:
         return obj
 
     async def get_default_template(
-        self, school_id: int,
+        self, school_id: int, academic_year_id: int | None = None,
     ) -> Any:
-        obj = await self.repo.get_default_template(school_id)
+        obj = await self.repo.get_default_template(school_id, academic_year_id=academic_year_id)
         if obj is None:
             raise ResourceNotFoundError(
                 resource_type="ReportCardTemplate",
@@ -3159,11 +3384,13 @@ class ReportCardTemplateService:
         school_id: int,
         *,
         is_active: bool | None = None,
+        academic_year_id: int | None = None,
         offset: int = 0,
         limit: int = 50,
     ) -> list:
         return await self.repo.list_templates(
             school_id, is_active=is_active,
+            academic_year_id=academic_year_id,
             offset=offset, limit=limit,
         )
 

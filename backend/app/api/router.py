@@ -25,16 +25,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.v1 import academic
+from app.api.v1.academic import router as academic_router
 
 api_router = APIRouter()
 
 # -- Academic Structure ------------------------------------------------------
-api_router.include_router(
-    academic.router,
-    prefix="/v1/academic",
-    tags=["Academic"],
-)
+api_router.include_router(academic_router, prefix="/v1", tags=["Academic"])
 
 # -----------------------------------------------------------------------
 # Register sub-routers here as modules are implemented, e.g.:

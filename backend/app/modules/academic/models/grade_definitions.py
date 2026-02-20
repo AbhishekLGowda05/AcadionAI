@@ -32,6 +32,10 @@ class GradeDefinition(Base):
     academic_year_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("academic_years.id"), nullable=True, index=True,
     )
+    scale_id: Mapped[int] = mapped_column(
+        ForeignKey("grading_scales.id", ondelete="CASCADE"),
+        nullable=False,
+    )
     grade_name: Mapped[str] = mapped_column(String(20), nullable=False)
     min_percentage: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
     max_percentage: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
