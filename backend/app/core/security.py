@@ -1,18 +1,10 @@
 """
-Security Utilities — The Fortress Guards
+Security Utilities — UPDATED with ES256 Support
 
-Centralised security functions:
-  • JWT verification using Supabase JWT secret (HS256)
-  • Fernet symmetric encryption / decryption for PII (Aadhaar numbers)
-  • HMAC signature generation & verification (expensive AI operations)
-  • Password hashing helpers (bcrypt, in case Supabase Auth is insufficient)
-  • Secure random key generation
-
-Security best practices:
-  - Never log decrypted values or secrets
-  - Use constant-time comparison for signatures (prevents timing attacks)
-  - Validate timestamps to block replay attacks
-  - Only use cryptographically secure random sources
+Changes:
+- Added ES256 (Elliptic Curve) support for newer Supabase Auth  
+- Fetches JWKS for public key verification
+- Backwards compatible with HS256
 """
 
 from __future__ import annotations
@@ -21,10 +13,15 @@ import hashlib
 import hmac
 import secrets
 import time
+import base64
+import requests
 from typing import Any
+from functools import lru_cache
 
 from cryptography.fernet import Fernet, InvalidToken
-from jose import JWTError, jwt
+from jose import JWTError, jwt as jose_jwt  # Rename for HS256 backward compatibility
+import jwt # PyJWT for ES256
+from jwt import PyJWKClient
 from passlib.context import CryptContext
 
 from app.core.config import settings
@@ -32,7 +29,7 @@ from app.core.constants import HMAC_SIGNATURE_MAX_AGE_SECONDS
 from app.core.exceptions import (
     EncryptionError,
     InvalidTokenError,
-    TokenExpiredError,
+    TokenExpiredError, 
 )
 
 # ======================================================================
@@ -43,113 +40,102 @@ _pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 def hash_password(plain_password: str) -> str:
-    """
-    Hash a plain-text password with bcrypt.
-
-    Args:
-        plain_password: The raw password string.
-
-    Returns:
-        Bcrypt hash string.
-    """
+    """Hash a plain-text password with bcrypt."""
     return _pwd_context.hash(plain_password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """
-    Verify a plain-text password against a bcrypt hash.
-
-    Args:
-        plain_password: The raw password to check.
-        hashed_password: The stored bcrypt hash.
-
-    Returns:
-        True if the password matches.
-    """
+    """Verify a plain-text password against a bcrypt hash."""
     return _pwd_context.verify(plain_password, hashed_password)
 
 
 # ======================================================================
-# JWT Verification (Supabase Auth)
+# JWT Verification (Supabase Auth) - UPDATED FOR ES256
 # ======================================================================
+
+@lru_cache(maxsize=1)
+def get_supabase_jwks():
+    """
+    Fetch Supabase JWKS (JSON Web Key Set) for ES256 verification.
+    Cached so we don't fetch on every request.
+    """
+    try:
+        jwks_url = f"{settings.SUPABASE_URL}/auth/v1/.well-known/jwks.json"
+        response = requests.get(jwks_url, timeout=5)
+        response.raise_for_status()
+        return response.json()
+    except Exception as e:
+        print(f"Warning: Could not fetch JWKS: {e}")
+        return None
+
 
 def verify_supabase_jwt(token: str) -> dict[str, Any]:
     """
     Decode and verify a JWT issued by Supabase Auth.
-
-    Supabase uses HS256 with the project's JWT secret.
-
-    Args:
-        token: Raw JWT string (without "Bearer " prefix).
-
-    Returns:
-        Dictionary of decoded claims::
-
-            {
-                "sub": "<user-uuid>",
-                "email": "user@example.com",
-                "role": "authenticated",
-                "app_metadata": { "school_id": "...", "role": "teacher" },
-                "exp": 1738392847,
-                ...
-            }
-
-    Raises:
-        TokenExpiredError: If the token's ``exp`` claim is in the past.
-        InvalidTokenError: If the signature is invalid or the token is malformed.
+    Supports ES256 (using PyJWT) and HS256 (legacy).
     """
     try:
-        payload: dict[str, Any] = jwt.decode(
-            token,
-            settings.SUPABASE_JWT_SECRET,
-            algorithms=["HS256"],
-            options={"verify_aud": False},  # Supabase may not set audience
-        )
+        print(f"DEBUG: Using Supabase URL: {settings.SUPABASE_URL}")
+        print(f"DEBUG: JWKS URL will be: {settings.SUPABASE_URL}/auth/v1/.well-known/jwks.json")
+        
+        # Get algorithm from token header
+        header = jwt.get_unverified_header(token)  # ✅ jwt is what you imported
+        alg = header.get('alg', 'HS256')
+        
+        if alg == 'ES256':
+            # Use PyJWT's JWKClient for proper ES256 verification
+            jwks_url = f"{settings.SUPABASE_URL}/auth/v1/.well-known/jwks.json"
+            jwks_client = PyJWKClient(jwks_url)
+            
+            # Get the signing key from JWKS (automatically matches kid)
+            signing_key = jwks_client.get_signing_key_from_jwt(token)
+            
+            # Decode and verify
+            payload = jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=["ES256"],
+                options={"verify_aud": False}
+            )
+        
+        elif alg == 'HS256':
+            # Legacy HS256 verification
+            try:
+                decoded_secret = base64.b64decode(settings.SUPABASE_JWT_SECRET)
+            except Exception:
+                decoded_secret = settings.SUPABASE_JWT_SECRET
+            
+            payload = jose_jwt.decode(
+                token,
+                decoded_secret,
+                algorithms=["HS256"],
+                options={"verify_aud": False}
+            )
+        
+        else:
+            raise Exception(f"Unsupported algorithm: {alg}")
+        
         return payload
-    except JWTError as exc:
+        
+    except jwt.ExpiredSignatureError as exc:
+        raise TokenExpiredError(details={"reason": "Token has expired"}) from exc
+    except (jwt.PyJWTError, JWTError, Exception) as exc:
         error_msg = str(exc).lower()
         if "expired" in error_msg:
             raise TokenExpiredError(details={"reason": "Token has expired"}) from exc
         raise InvalidTokenError(details={"reason": str(exc)}) from exc
 
-
 def decode_jwt_unverified(token: str) -> dict[str, Any]:
-    """
-    Decode JWT **without** signature verification.
-
-    Used by middleware to extract school_id / user_id for logging context
-    on ALL requests (including public endpoints where full verification
-    happens later in the dependency layer).
-
-    Args:
-        token: Raw JWT string.
-
-    Returns:
-        Decoded claims dictionary (unverified).
-    """
+    """Decode JWT without signature verification."""
     try:
-        return jwt.get_unverified_claims(token)
+        return jwt.get_unverified_header(token)
     except JWTError:
         return {}
 
 
 def extract_user_claims(payload: dict[str, Any]) -> dict[str, Any]:
     """
-    Normalise Supabase JWT claims into a flat user dict used by the app.
-
-    Args:
-        payload: Decoded JWT payload from :func:`verify_supabase_jwt`.
-
-    Returns:
-        Normalised user dictionary::
-
-            {
-                "user_id": "uuid",
-                "email": "user@school.com",
-                "school_id": "school-uuid",
-                "role": "teacher",
-                "is_active": True,
-            }
+    Normalise Supabase JWT claims into flat user dict.
     """
     app_metadata = payload.get("app_metadata", {})
     user_metadata = payload.get("user_metadata", {})
@@ -165,11 +151,11 @@ def extract_user_claims(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 # ======================================================================
-# Fernet Encryption / Decryption (PII — Aadhaar, etc.)
+# Fernet Encryption / Decryption (PII)
 # ======================================================================
 
 def _get_fernet() -> Fernet:
-    """Return a Fernet instance initialised with the configured encryption key."""
+    """Return Fernet instance with configured key."""
     try:
         return Fernet(settings.ENCRYPTION_KEY.encode())
     except Exception as exc:
@@ -179,18 +165,7 @@ def _get_fernet() -> Fernet:
 
 
 def encrypt_sensitive_data(plain_text: str) -> str:
-    """
-    Encrypt a plain-text string (e.g. Aadhaar number) using Fernet.
-
-    Args:
-        plain_text: The raw string to encrypt.
-
-    Returns:
-        URL-safe base64 encoded cipher text string.
-
-    Raises:
-        EncryptionError: If the encryption key is misconfigured.
-    """
+    """Encrypt plain-text using Fernet."""
     try:
         f = _get_fernet()
         return f.encrypt(plain_text.encode()).decode()
@@ -201,18 +176,7 @@ def encrypt_sensitive_data(plain_text: str) -> str:
 
 
 def decrypt_sensitive_data(cipher_text: str) -> str:
-    """
-    Decrypt a Fernet-encrypted string back to plain text.
-
-    Args:
-        cipher_text: The encrypted string from :func:`encrypt_sensitive_data`.
-
-    Returns:
-        Original plain-text string.
-
-    Raises:
-        EncryptionError: If the key is wrong, data is tampered, or token is invalid.
-    """
+    """Decrypt Fernet-encrypted string."""
     try:
         f = _get_fernet()
         return f.decrypt(cipher_text.encode()).decode()
@@ -225,13 +189,7 @@ def decrypt_sensitive_data(cipher_text: str) -> str:
 
 
 def mask_aadhaar(aadhaar: str) -> str:
-    """
-    Mask an Aadhaar number showing only the last 4 digits.
-
-    Example:
-        >>> mask_aadhaar("123456789012")
-        '****9012'
-    """
+    """Mask Aadhaar showing only last 4 digits."""
     if len(aadhaar) < 4:
         return "****"
     return f"****{aadhaar[-4:]}"
@@ -242,16 +200,7 @@ def mask_aadhaar(aadhaar: str) -> str:
 # ======================================================================
 
 def generate_hmac_signature(data: str, timestamp: int | None = None) -> tuple[str, int]:
-    """
-    Create a tamper-proof HMAC-SHA256 signature for a payload.
-
-    Args:
-        data: The string payload to sign (e.g. serialised request body).
-        timestamp: Unix epoch seconds. If ``None``, uses ``int(time.time())``.
-
-    Returns:
-        Tuple of ``(hex_signature, timestamp)`` — send both to the verifier.
-    """
+    """Create HMAC-SHA256 signature."""
     if timestamp is None:
         timestamp = int(time.time())
 
@@ -270,24 +219,7 @@ def verify_hmac_signature(
     provided_signature: str,
     max_age: int = HMAC_SIGNATURE_MAX_AGE_SECONDS,
 ) -> bool:
-    """
-    Verify that an HMAC signature is valid and fresh.
-
-    Checks:
-        1. Timestamp is not older than ``max_age`` seconds (replay protection).
-        2. Signature matches expected value.
-        3. Uses constant-time comparison (prevents timing attacks).
-
-    Args:
-        data: The original payload that was signed.
-        timestamp: The timestamp that accompanied the signature.
-        provided_signature: The hex signature to verify.
-        max_age: Maximum acceptable age in seconds (default 60).
-
-    Returns:
-        True if the signature is valid and the timestamp is fresh.
-    """
-    # Replay protection
+    """Verify HMAC signature validity and freshness."""
     current_time = int(time.time())
     if abs(current_time - timestamp) > max_age:
         return False
@@ -301,18 +233,10 @@ def verify_hmac_signature(
 # ======================================================================
 
 def generate_secure_key(length: int = 32) -> str:
-    """
-    Generate a cryptographically secure random hex key.
-
-    Args:
-        length: Number of random bytes (output hex string is 2× this).
-
-    Returns:
-        Random hex string.
-    """
+    """Generate cryptographically secure random hex key."""
     return secrets.token_hex(length)
 
 
 def generate_request_id() -> str:
-    """Generate a short, unique request identifier (URL-safe base64, 16 bytes)."""
+    """Generate unique request identifier."""
     return secrets.token_urlsafe(16)

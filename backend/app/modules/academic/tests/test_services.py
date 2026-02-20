@@ -14,6 +14,9 @@ Run: ``pytest app/modules/academic/tests/test_services.py -v``
 
 from __future__ import annotations
 
+import datetime as dt
+from uuid import uuid4
+
 import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,11 +29,35 @@ from app.modules.academic.services import (
     StreamService,
     StreamSubjectService,
     SubjectService,
+    CurriculumStructureService,
+    TeachingPlanTemplateService,
+    TeachingPlanService,
+    SyllabusCoverageService,
+    ExamTypeService,
+    ExamService,
+    ExamClassMappingService,
+    MarkService,
+    GradingScaleService,
+    GradeDefinitionService,
+    QuestionBankService,
+    ObjectiveExamService,
+    StudentObjectiveAnswerService,
+    ObjectiveExamResultService,
+    BaselineAssessmentService,
+    BaselineAssessmentScoreService,
+    CoScholasticAreaService,
+    CoScholasticGradeService,
+    ReportCardTemplateService,
+    StudentReportCardService,
 )
 from app.modules.core.models.academic_year import AcademicYear
 from app.modules.core.models.school import School
 
-
+from app.core.exceptions import (
+    DuplicateResourceError,
+    InvalidDataError,
+    ResourceNotFoundError,
+)
 # ======================================================================
 # 1. StreamService
 # ======================================================================
@@ -698,3 +725,2358 @@ class TestTransactionSafety:
         fetched = await stream_svc.get_stream(stream.id, school_a.school_id)
         assert fetched is not None
         assert fetched.id == stream.id
+
+# ======================================================================
+# 7. CurriculumStructureService
+# ======================================================================
+
+
+class TestCurriculumStructureService:
+    """Tests for CurriculumStructureService business logic."""
+
+    @pytest.mark.asyncio
+    async def test_create_curriculum_validates_subject_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        """Cannot create a curriculum with a subject from another school."""
+        sub_svc = SubjectService(db_session)
+        subject_b = await sub_svc.create_subject(
+            school_b.school_id,
+            {"name": "Physics", "short_code": "PHY", "category": "core"},
+        )
+        svc = CurriculumStructureService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_curriculum(
+                school_a.school_id,
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "grade_level": 10,
+                    "subject_id": subject_b.subject_id,
+                    "curriculum_name": "Test",
+                    "structure_data": {"units": []},
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_and_get_curriculum(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        svc = CurriculumStructureService(db_session)
+        cur = await svc.create_curriculum(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "grade_level": 10,
+                "subject_id": sub.subject_id,
+                "curriculum_name": "CBSE Maths",
+                "structure_data": {"units": [{"title": "Algebra"}]},
+            },
+        )
+        fetched = await svc.get_curriculum(cur.id, school_a.school_id)
+        assert fetched.id == cur.id
+
+    @pytest.mark.asyncio
+    async def test_get_curriculum_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = CurriculumStructureService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_curriculum(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_update_curriculum_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = CurriculumStructureService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.update_curriculum(
+                999999, school_a.school_id, {"curriculum_name": "Ghost"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_update_empty_returns_existing(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        svc = CurriculumStructureService(db_session)
+        cur = await svc.create_curriculum(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "grade_level": 10,
+                "subject_id": sub.subject_id,
+                "curriculum_name": "CBSE Maths",
+                "structure_data": {"units": []},
+            },
+        )
+        result = await svc.update_curriculum(
+            cur.id, school_a.school_id, {"curriculum_name": None},
+        )
+        assert result.curriculum_name == "CBSE Maths"
+
+    @pytest.mark.asyncio
+    async def test_delete_curriculum_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = CurriculumStructureService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_curriculum(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        svc = CurriculumStructureService(db_session)
+        cur = await svc.create_curriculum(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "grade_level": 10,
+                "subject_id": sub.subject_id,
+                "curriculum_name": "Test",
+                "structure_data": {"units": []},
+            },
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_curriculum(cur.id, school_b.school_id)
+
+
+# ======================================================================
+# 8. TeachingPlanTemplateService
+# ======================================================================
+
+
+class TestTeachingPlanTemplateService:
+
+    @pytest.mark.asyncio
+    async def test_create_template_validates_subject_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+    ) -> None:
+        sub_svc = SubjectService(db_session)
+        subject_b = await sub_svc.create_subject(
+            school_b.school_id,
+            {"name": "Physics", "short_code": "PHY", "category": "core"},
+        )
+        svc = TeachingPlanTemplateService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_template(
+                school_a.school_id,
+                {
+                    "template_name": "T1",
+                    "subject_id": subject_b.subject_id,
+                    "template_structure": {"sections": []},
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_template_without_subject(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = TeachingPlanTemplateService(db_session)
+        tpl = await svc.create_template(
+            school_a.school_id,
+            {"template_name": "General", "template_structure": {"sections": []}},
+        )
+        assert tpl.id is not None
+
+    @pytest.mark.asyncio
+    async def test_get_template_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = TeachingPlanTemplateService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_template(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_template_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = TeachingPlanTemplateService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_template(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+    ) -> None:
+        svc = TeachingPlanTemplateService(db_session)
+        tpl = await svc.create_template(
+            school_a.school_id,
+            {"template_name": "T1", "template_structure": {"sections": []}},
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_template(tpl.id, school_b.school_id)
+
+
+# ======================================================================
+# 9. TeachingPlanService
+# ======================================================================
+
+
+class TestTeachingPlanService:
+
+    @pytest.mark.asyncio
+    async def test_create_plan_validates_subject_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_teacher,
+    ) -> None:
+        sub_svc = SubjectService(db_session)
+        subject_b = await sub_svc.create_subject(
+            school_b.school_id,
+            {"name": "Hist", "short_code": "HIS", "category": "core"},
+        )
+        tid = await make_teacher()
+        svc = TeachingPlanService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_plan(
+                school_a.school_id,
+                {
+                    "teacher_id": tid,
+                    "academic_year_id": academic_year_a.id,
+                    "subject_id": subject_b.subject_id,
+                    "plan_title": "T1",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_plan_validates_class_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        academic_year_b: AcademicYear,
+        make_subject,
+        make_class,
+        make_teacher,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        cls_b = await make_class(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_b.id,
+        )
+        tid = await make_teacher()
+        svc = TeachingPlanService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_plan(
+                school_a.school_id,
+                {
+                    "teacher_id": tid,
+                    "academic_year_id": academic_year_a.id,
+                    "subject_id": sub.subject_id,
+                    "plan_title": "T1",
+                    "class_id": cls_b.class_id,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_plan_validates_status(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_teacher,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        tid = await make_teacher()
+        svc = TeachingPlanService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_plan(
+                school_a.school_id,
+                {
+                    "teacher_id": tid,
+                    "academic_year_id": academic_year_a.id,
+                    "subject_id": sub.subject_id,
+                    "plan_title": "T1",
+                    "status": "invalid_status",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_update_plan_validates_status(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_teacher,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        tid = await make_teacher()
+        svc = TeachingPlanService(db_session)
+        plan = await svc.create_plan(
+            school_a.school_id,
+            {
+                "teacher_id": tid,
+                "academic_year_id": academic_year_a.id,
+                "subject_id": sub.subject_id,
+                "plan_title": "T1",
+            },
+        )
+        with pytest.raises(InvalidDataError):
+            await svc.update_plan(
+                plan.id, school_a.school_id, {"status": "bogus"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_update_plan_validates_review_status(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_teacher,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        tid = await make_teacher()
+        svc = TeachingPlanService(db_session)
+        plan = await svc.create_plan(
+            school_a.school_id,
+            {
+                "teacher_id": tid,
+                "academic_year_id": academic_year_a.id,
+                "subject_id": sub.subject_id,
+                "plan_title": "T1",
+            },
+        )
+        with pytest.raises(InvalidDataError):
+            await svc.update_plan(
+                plan.id, school_a.school_id,
+                {"supervisor_review_status": "invalid"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_get_plan_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = TeachingPlanService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_plan(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_plan_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = TeachingPlanService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_plan(999999, school_a.school_id)
+
+
+# ======================================================================
+# 10. SyllabusCoverageService
+# ======================================================================
+
+
+class TestSyllabusCoverageService:
+
+    @pytest.mark.asyncio
+    async def test_create_coverage_validates_curriculum_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_curriculum,
+        make_class,
+        make_teacher,
+    ) -> None:
+        sub = await make_subject(school_id=school_b.school_id, short_code="PHY")
+        cur_b = await make_curriculum(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_a.id,
+            subject_id=sub.subject_id,
+        )
+        cls_a = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        tid = await make_teacher()
+        svc = SyllabusCoverageService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_coverage(
+                school_a.school_id,
+                {
+                    "curriculum_id": cur_b.id,
+                    "class_id": cls_a.class_id,
+                    "teacher_id": tid,
+                    "unit_number": 1,
+                    "chapter_number": 1,
+                    "topic_name": "Test",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_coverage_validates_class_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        academic_year_b: AcademicYear,
+        make_subject,
+        make_curriculum,
+        make_class,
+        make_teacher,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        cur = await make_curriculum(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            subject_id=sub.subject_id,
+        )
+        cls_b = await make_class(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_b.id,
+        )
+        tid = await make_teacher()
+        svc = SyllabusCoverageService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_coverage(
+                school_a.school_id,
+                {
+                    "curriculum_id": cur.id,
+                    "class_id": cls_b.class_id,
+                    "teacher_id": tid,
+                    "unit_number": 1,
+                    "chapter_number": 1,
+                    "topic_name": "Test",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_coverage_validates_status(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_curriculum,
+        make_class,
+        make_teacher,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        cur = await make_curriculum(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            subject_id=sub.subject_id,
+        )
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        tid = await make_teacher()
+        svc = SyllabusCoverageService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_coverage(
+                school_a.school_id,
+                {
+                    "curriculum_id": cur.id,
+                    "class_id": cls.class_id,
+                    "teacher_id": tid,
+                    "unit_number": 1,
+                    "chapter_number": 1,
+                    "topic_name": "Test",
+                    "status": "invalid_status",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_update_coverage_validates_status(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_curriculum,
+        make_class,
+        make_teacher,
+        make_syllabus_coverage,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        cur = await make_curriculum(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            subject_id=sub.subject_id,
+        )
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        tid = await make_teacher()
+        cov = await make_syllabus_coverage(
+            school_id=school_a.school_id,
+            curriculum_id=cur.id,
+            class_id=cls.class_id,
+            teacher_id=tid,
+        )
+        svc = SyllabusCoverageService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.update_coverage(
+                cov.id, school_a.school_id, {"status": "bogus"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_list_by_curriculum_validates_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_curriculum,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        cur = await make_curriculum(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            subject_id=sub.subject_id,
+        )
+        svc = SyllabusCoverageService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.list_by_curriculum(cur.id, school_b.school_id)
+
+    @pytest.mark.asyncio
+    async def test_get_coverage_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = SyllabusCoverageService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_coverage(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_coverage_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = SyllabusCoverageService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_coverage(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_get_coverage_summary(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_curriculum,
+        make_class,
+        make_teacher,
+        make_syllabus_coverage,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        cur = await make_curriculum(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            subject_id=sub.subject_id,
+        )
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        tid = await make_teacher()
+        await make_syllabus_coverage(
+            school_id=school_a.school_id, curriculum_id=cur.id,
+            class_id=cls.class_id, teacher_id=tid,
+            topic_name="T1", status="completed",
+        )
+        await make_syllabus_coverage(
+            school_id=school_a.school_id, curriculum_id=cur.id,
+            class_id=cls.class_id, teacher_id=tid,
+            topic_name="T2", status="not_started", chapter_number=2,
+        )
+        svc = SyllabusCoverageService(db_session)
+        summary = await svc.get_coverage_summary(
+            cur.id, school_a.school_id, cls.class_id,
+        )
+        assert summary["total"] == 2
+        assert summary["completed"] == 1
+        assert summary["completion_rate"] == 50.0
+
+
+# ======================================================================
+# 11. ExamTypeService
+# ======================================================================
+
+
+class TestExamTypeService:
+
+    @pytest.mark.asyncio
+    async def test_create_and_get_exam_type(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ExamTypeService(db_session)
+        et = await svc.create_exam_type(
+            school_a.school_id, {"type_name": "Unit Test"},
+        )
+        fetched = await svc.get_exam_type(et.exam_type_id, school_a.school_id)
+        assert fetched.type_name == "Unit Test"
+
+    @pytest.mark.asyncio
+    async def test_get_exam_type_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ExamTypeService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_exam_type(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_update_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ExamTypeService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.update_exam_type(
+                999999, school_a.school_id, {"type_name": "X"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_delete_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ExamTypeService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_exam_type(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+    ) -> None:
+        svc = ExamTypeService(db_session)
+        et = await svc.create_exam_type(
+            school_a.school_id, {"type_name": "UT"},
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_exam_type(et.exam_type_id, school_b.school_id)
+
+
+# ======================================================================
+# 12. ExamService
+# ======================================================================
+
+
+class TestExamService:
+
+    @pytest.mark.asyncio
+    async def test_create_exam_validates_exam_type_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        et_svc = ExamTypeService(db_session)
+        et_b = await et_svc.create_exam_type(
+            school_b.school_id, {"type_name": "UT"},
+        )
+        svc = ExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_exam(
+                school_a.school_id,
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "exam_type_id": et_b.exam_type_id,
+                    "exam_name": "Test",
+                    "start_date": dt.date(2025, 9, 1),
+                    "end_date": dt.date(2025, 9, 15),
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_exam_validates_date_order(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        svc = ExamService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_exam(
+                school_a.school_id,
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "exam_type_id": et.exam_type_id,
+                    "exam_name": "Test",
+                    "start_date": dt.date(2025, 9, 15),
+                    "end_date": dt.date(2025, 9, 1),
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_exam_validates_class_ids_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        academic_year_b: AcademicYear,
+        make_exam_type,
+        make_class,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        cls_b = await make_class(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_b.id,
+        )
+        svc = ExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_exam(
+                school_a.school_id,
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "exam_type_id": et.exam_type_id,
+                    "exam_name": "Test",
+                    "start_date": dt.date(2025, 9, 1),
+                    "end_date": dt.date(2025, 9, 15),
+                },
+                class_ids=[cls_b.class_id],
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_exam_with_class_ids(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_class,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        svc = ExamService(db_session)
+        exam = await svc.create_exam(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "exam_type_id": et.exam_type_id,
+                "exam_name": "Mid-term",
+                "start_date": dt.date(2025, 9, 1),
+                "end_date": dt.date(2025, 9, 15),
+            },
+            class_ids=[cls.class_id],
+        )
+        assert exam.id is not None
+
+    @pytest.mark.asyncio
+    async def test_publish_exam(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        svc = ExamService(db_session)
+        exam = await svc.create_exam(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "exam_type_id": et.exam_type_id,
+                "exam_name": "Mid-term",
+                "start_date": dt.date(2025, 9, 1),
+                "end_date": dt.date(2025, 9, 15),
+            },
+        )
+        published = await svc.publish_exam(exam.id, school_a.school_id)
+        assert published.is_published is True
+
+    @pytest.mark.asyncio
+    async def test_get_exam_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_exam(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_exam_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_exam(999999, school_a.school_id)
+
+
+# ======================================================================
+# 13. ExamClassMappingService
+# ======================================================================
+
+
+class TestExamClassMappingService:
+
+    @pytest.mark.asyncio
+    async def test_add_mapping_validates_exam_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_class,
+    ) -> None:
+        et = await make_exam_type(school_id=school_b.school_id, type_name="UT")
+        exam_b = await make_exam(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        cls_a = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        svc = ExamClassMappingService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.add_mapping(
+                school_a.school_id,
+                {"exam_id": exam_b.id, "class_id": cls_a.class_id},
+            )
+
+    @pytest.mark.asyncio
+    async def test_add_mapping_validates_class_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        academic_year_b: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_class,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        cls_b = await make_class(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_b.id,
+        )
+        svc = ExamClassMappingService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.add_mapping(
+                school_a.school_id,
+                {"exam_id": exam.id, "class_id": cls_b.class_id},
+            )
+
+    @pytest.mark.asyncio
+    async def test_remove_mapping_validates_exam_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_class,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        ecm_svc = ExamClassMappingService(db_session)
+        await ecm_svc.add_mapping(
+            school_a.school_id,
+            {"exam_id": exam.id, "class_id": cls.class_id},
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await ecm_svc.remove_mapping(
+                exam.id, cls.class_id, school_b.school_id,
+            )
+
+
+# ======================================================================
+# 14. MarkService
+# ======================================================================
+
+
+class TestMarkService:
+
+    @pytest.mark.asyncio
+    async def test_create_mark_validates_exam_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_subject,
+        make_student,
+    ) -> None:
+        et = await make_exam_type(school_id=school_b.school_id, type_name="UT")
+        exam_b = await make_exam(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        sid = await make_student(school_id=school_a.school_id)
+        svc = MarkService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_mark(
+                school_a.school_id,
+                {
+                    "student_id": sid,
+                    "exam_id": exam_b.id,
+                    "subject_id": sub.subject_id,
+                    "marks_obtained": 85.0,
+                    "max_marks": 100.0,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_mark_validates_subject_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_subject,
+        make_student,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        sub_b = await make_subject(school_id=school_b.school_id, short_code="PHY")
+        sid = await make_student(school_id=school_a.school_id)
+        svc = MarkService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_mark(
+                school_a.school_id,
+                {
+                    "student_id": sid,
+                    "exam_id": exam.id,
+                    "subject_id": sub_b.subject_id,
+                    "marks_obtained": 85.0,
+                    "max_marks": 100.0,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_mark_validates_marks_not_exceed_max(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_subject,
+        make_student,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        sid = await make_student(school_id=school_a.school_id)
+        svc = MarkService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_mark(
+                school_a.school_id,
+                {
+                    "student_id": sid,
+                    "exam_id": exam.id,
+                    "subject_id": sub.subject_id,
+                    "marks_obtained": 110.0,
+                    "max_marks": 100.0,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_mark_validates_entry_mode(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_subject,
+        make_student,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        sid = await make_student(school_id=school_a.school_id)
+        svc = MarkService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_mark(
+                school_a.school_id,
+                {
+                    "student_id": sid,
+                    "exam_id": exam.id,
+                    "subject_id": sub.subject_id,
+                    "marks_obtained": 85.0,
+                    "max_marks": 100.0,
+                    "entry_mode": "invalid_mode",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_get_mark_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = MarkService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_mark(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_mark_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = MarkService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_mark(999999, school_a.school_id)
+
+
+# ======================================================================
+# 15. GradingScaleService
+# ======================================================================
+
+
+class TestGradingScaleService:
+
+    @pytest.mark.asyncio
+    async def test_create_scale_validates_scale_type(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradingScaleService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_scale(
+                school_a.school_id,
+                {"name": "Test", "scale_type": "invalid_type"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_valid_scale(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradingScaleService(db_session)
+        scale = await svc.create_scale(
+            school_a.school_id,
+            {"name": "CBSE", "scale_type": "percentage"},
+        )
+        assert scale.id is not None
+
+    @pytest.mark.asyncio
+    async def test_update_scale_validates_scale_type(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradingScaleService(db_session)
+        scale = await svc.create_scale(
+            school_a.school_id, {"name": "CBSE"},
+        )
+        with pytest.raises(InvalidDataError):
+            await svc.update_scale(
+                scale.id, school_a.school_id, {"scale_type": "bogus"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_get_scale_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradingScaleService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_scale(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_scale_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradingScaleService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_scale(999999, school_a.school_id)
+
+
+# ======================================================================
+# 16. GradeDefinitionService
+# ======================================================================
+
+
+class TestGradeDefinitionService:
+
+    @pytest.mark.asyncio
+    async def test_create_validates_min_max(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradeDefinitionService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_definition(
+                school_a.school_id,
+                {
+                    "grade_name": "A1",
+                    "min_percentage": 100.0,
+                    "max_percentage": 90.0,
+                    "grade_point": 10.0,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_valid_definition(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradeDefinitionService(db_session)
+        gd = await svc.create_definition(
+            school_a.school_id,
+            {
+                "grade_name": "A1",
+                "min_percentage": 91.0,
+                "max_percentage": 100.0,
+                "grade_point": 10.0,
+            },
+        )
+        assert gd.id is not None
+
+    @pytest.mark.asyncio
+    async def test_resolve_grade_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradeDefinitionService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.resolve_grade(school_a.school_id, 50.0)
+
+    @pytest.mark.asyncio
+    async def test_resolve_grade_success(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradeDefinitionService(db_session)
+        await svc.create_definition(
+            school_a.school_id,
+            {
+                "grade_name": "A1",
+                "min_percentage": 91.0,
+                "max_percentage": 100.0,
+                "grade_point": 10.0,
+            },
+        )
+        result = await svc.resolve_grade(school_a.school_id, 95.0)
+        assert result.grade_name == "A1"
+
+    @pytest.mark.asyncio
+    async def test_get_definition_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradeDefinitionService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_definition(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_definition_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = GradeDefinitionService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_definition(999999, school_a.school_id)
+
+
+# ======================================================================
+# 17. QuestionBankService
+# ======================================================================
+
+
+class TestQuestionBankService:
+
+    @pytest.mark.asyncio
+    async def test_create_question_validates_subject_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+    ) -> None:
+        sub_svc = SubjectService(db_session)
+        sub_b = await sub_svc.create_subject(
+            school_b.school_id,
+            {"name": "Physics", "short_code": "PHY", "category": "core"},
+        )
+        svc = QuestionBankService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_question(
+                school_a.school_id,
+                {
+                    "subject_id": sub_b.subject_id,
+                    "question_text": "Q?",
+                    "question_type": "mcq",
+                    "complexity_level": "easy",
+                    "options": ["A", "B", "C", "D"],
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_question_validates_complexity(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        make_subject,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        svc = QuestionBankService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_question(
+                school_a.school_id,
+                {
+                    "subject_id": sub.subject_id,
+                    "question_text": "Q?",
+                    "question_type": "mcq",
+                    "complexity_level": "impossible",
+                    "options": ["A", "B"],
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_question_validates_question_type(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        make_subject,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        svc = QuestionBankService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_question(
+                school_a.school_id,
+                {
+                    "subject_id": sub.subject_id,
+                    "question_text": "Q?",
+                    "question_type": "essay",
+                    "complexity_level": "easy",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_mcq_requires_options(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        make_subject,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        svc = QuestionBankService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_question(
+                school_a.school_id,
+                {
+                    "subject_id": sub.subject_id,
+                    "question_text": "Q?",
+                    "question_type": "mcq",
+                    "complexity_level": "easy",
+                    # No options!
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_list_questions_validates_complexity_filter(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = QuestionBankService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.list_questions(
+                school_a.school_id, complexity_level="impossible",
+            )
+
+    @pytest.mark.asyncio
+    async def test_bulk_create_validates_each_question(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        make_subject,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        svc = QuestionBankService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.bulk_create_questions(
+                school_a.school_id,
+                [
+                    {
+                        "subject_id": sub.subject_id,
+                        "question_text": "Q1",
+                        "question_type": "mcq",
+                        "complexity_level": "impossible",
+                    },
+                ],
+            )
+
+    @pytest.mark.asyncio
+    async def test_get_question_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = QuestionBankService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_question(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_question_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = QuestionBankService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_question(999999, school_a.school_id)
+
+
+# ======================================================================
+# 18. ObjectiveExamService
+# ======================================================================
+
+
+class TestObjectiveExamService:
+
+    @pytest.mark.asyncio
+    async def test_create_exam_validates_duration(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ObjectiveExamService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_exam(
+                school_a.school_id,
+                {
+                    "title": "Quiz",
+                    "exam_key": f"EK-{uuid4().hex[:8]}",
+                    "duration_minutes": -5,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_exam_validates_question_ids_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        make_subject,
+        make_question,
+    ) -> None:
+        sub_b = await make_subject(school_id=school_b.school_id, short_code="PHY")
+        q_b = await make_question(
+            school_id=school_b.school_id, subject_id=sub_b.subject_id,
+        )
+        svc = ObjectiveExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_exam(
+                school_a.school_id,
+                {"title": "Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
+                question_ids=[q_b.question_id],
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_exam_with_questions(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        make_subject,
+        make_question,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        q1 = await make_question(
+            school_id=school_a.school_id, subject_id=sub.subject_id,
+            question_text="Q1",
+        )
+        q2 = await make_question(
+            school_id=school_a.school_id, subject_id=sub.subject_id,
+            question_text="Q2",
+        )
+        svc = ObjectiveExamService(db_session)
+        exam = await svc.create_exam(
+            school_a.school_id,
+            {"title": "Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
+            question_ids=[q1.question_id, q2.question_id],
+        )
+        assert exam.exam_id is not None
+
+    @pytest.mark.asyncio
+    async def test_publish_exam_requires_questions(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = ObjectiveExamService(db_session)
+        exam = await svc.create_exam(
+            school_a.school_id,
+            {"title": "Empty Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
+        )
+        with pytest.raises(InvalidDataError):
+            await svc.publish_exam(exam.exam_id, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_add_question_validates_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        make_subject,
+        make_question,
+    ) -> None:
+        sub_b = await make_subject(school_id=school_b.school_id, short_code="PHY")
+        q_b = await make_question(
+            school_id=school_b.school_id, subject_id=sub_b.subject_id,
+        )
+        svc = ObjectiveExamService(db_session)
+        exam = await svc.create_exam(
+            school_a.school_id,
+            {"title": "Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await svc.add_question(
+                exam.exam_id, school_a.school_id, q_b.question_id,
+            )
+
+    @pytest.mark.asyncio
+    async def test_remove_question_not_found(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = ObjectiveExamService(db_session)
+        exam = await svc.create_exam(
+            school_a.school_id,
+            {"title": "Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await svc.remove_question(exam.exam_id, school_a.school_id, 999999)
+
+    @pytest.mark.asyncio
+    async def test_get_exam_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ObjectiveExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_exam(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_get_by_exam_key_not_found(
+        self, db_session: AsyncSession,
+    ) -> None:
+        svc = ObjectiveExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_by_exam_key("nonexistent-key")
+
+    @pytest.mark.asyncio
+    async def test_delete_exam_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ObjectiveExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_exam(999999, school_a.school_id)
+
+
+# ======================================================================
+# 19. StudentObjectiveAnswerService
+# ======================================================================
+
+
+class TestStudentObjectiveAnswerService:
+
+    @pytest.mark.asyncio
+    async def test_submit_answer_validates_exam_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        make_objective_exam,
+        make_student,
+    ) -> None:
+        exam_b = await make_objective_exam(school_id=school_b.school_id)
+        sid = await make_student(school_id=school_a.school_id)
+        svc = StudentObjectiveAnswerService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.submit_answer(
+                school_a.school_id,
+                {
+                    "exam_id": exam_b.exam_id,
+                    "student_id": sid,
+                    "question_id": 1,
+                    "selected_option": "A",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_list_by_student_exam_validates_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        make_objective_exam,
+        make_student,
+    ) -> None:
+        exam_b = await make_objective_exam(school_id=school_b.school_id)
+        sid = await make_student(school_id=school_a.school_id)
+        svc = StudentObjectiveAnswerService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.list_by_student_exam(
+                school_a.school_id, sid, exam_b.exam_id,
+            )
+
+    @pytest.mark.asyncio
+    async def test_bulk_submit_validates_exam_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        make_objective_exam,
+        make_student,
+    ) -> None:
+        exam_b = await make_objective_exam(school_id=school_b.school_id)
+        sid = await make_student(school_id=school_a.school_id)
+        svc = StudentObjectiveAnswerService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.bulk_submit_answers(
+                school_a.school_id, exam_b.exam_id, sid, [],
+            )
+
+
+# ======================================================================
+# 20. ObjectiveExamResultService
+# ======================================================================
+
+
+class TestObjectiveExamResultService:
+
+    @pytest.mark.asyncio
+    async def test_create_result_validates_exam_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        make_objective_exam,
+        make_student,
+    ) -> None:
+        exam_b = await make_objective_exam(school_id=school_b.school_id)
+        sid = await make_student(school_id=school_a.school_id)
+        svc = ObjectiveExamResultService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_result(
+                school_a.school_id,
+                {
+                    "exam_id": exam_b.exam_id,
+                    "student_id": sid,
+                    "total_questions": 20,
+                    "correct_answers": 15,
+                    "marks_obtained": 75.0,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_get_result_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ObjectiveExamResultService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_result(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_get_student_result_not_found(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = ObjectiveExamResultService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_student_result(
+                school_a.school_id, 999999, 999999,
+            )
+
+    @pytest.mark.asyncio
+    async def test_list_by_exam_validates_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        make_objective_exam,
+    ) -> None:
+        exam_b = await make_objective_exam(school_id=school_b.school_id)
+        svc = ObjectiveExamResultService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.list_by_exam(school_a.school_id, exam_b.exam_id)
+
+    @pytest.mark.asyncio
+    async def test_compute_ranks_validates_exam(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ObjectiveExamResultService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.compute_ranks(school_a.school_id, 999999)
+
+    @pytest.mark.asyncio
+    async def test_delete_result_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ObjectiveExamResultService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_result(999999, school_a.school_id)
+
+
+# ======================================================================
+# 21. BaselineAssessmentService
+# ======================================================================
+
+
+class TestBaselineAssessmentService:
+
+    @pytest.mark.asyncio
+    async def test_create_validates_grade_level(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = BaselineAssessmentService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_assessment(
+                school_a.school_id,
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "name": "Test",
+                    "grade_level": -1,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_and_get_assessment(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = BaselineAssessmentService(db_session)
+        ba = await svc.create_assessment(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "name": "Baseline 2025",
+                "grade_level": 10,
+            },
+        )
+        fetched = await svc.get_assessment(ba.id, school_a.school_id)
+        assert fetched.id == ba.id
+
+    @pytest.mark.asyncio
+    async def test_get_assessment_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = BaselineAssessmentService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_assessment(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_update_assessment_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = BaselineAssessmentService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.update_assessment(
+                999999, school_a.school_id, {"name": "Ghost"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_delete_assessment_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = BaselineAssessmentService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_assessment(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = BaselineAssessmentService(db_session)
+        ba = await svc.create_assessment(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "name": "BA",
+                "grade_level": 10,
+            },
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_assessment(ba.id, school_b.school_id)
+
+
+# ======================================================================
+# 22. BaselineAssessmentScoreService
+# ======================================================================
+
+
+class TestBaselineAssessmentScoreService:
+
+    @pytest.mark.asyncio
+    async def test_create_score_validates_baseline_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_baseline_assessment,
+        make_student,
+    ) -> None:
+        ba_b = await make_baseline_assessment(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        svc = BaselineAssessmentScoreService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_score(
+                school_a.school_id,
+                {"baseline_id": ba_b.id, "student_id": sid, "score": 70.0},
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_score_validates_proficiency(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_baseline_assessment,
+        make_student,
+    ) -> None:
+        ba = await make_baseline_assessment(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        svc = BaselineAssessmentScoreService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_score(
+                school_a.school_id,
+                {
+                    "baseline_id": ba.id,
+                    "student_id": sid,
+                    "score": 70.0,
+                    "proficiency_level": "super_genius",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_update_score_validates_proficiency(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_baseline_assessment,
+        make_student,
+    ) -> None:
+        ba = await make_baseline_assessment(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        svc = BaselineAssessmentScoreService(db_session)
+        score = await svc.create_score(
+            school_a.school_id,
+            {"baseline_id": ba.id, "student_id": sid, "marks_obtained": 70.0},
+        )
+        with pytest.raises(InvalidDataError):
+            await svc.update_score(
+                score.id, school_a.school_id,
+                {"proficiency_level": "invalid"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_list_by_baseline_validates_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_baseline_assessment,
+    ) -> None:
+        ba_b = await make_baseline_assessment(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        svc = BaselineAssessmentScoreService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.list_by_baseline(school_a.school_id, ba_b.id)
+
+    @pytest.mark.asyncio
+    async def test_get_score_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = BaselineAssessmentScoreService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_score(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_score_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = BaselineAssessmentScoreService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_score(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_bulk_create_validates_baseline(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = BaselineAssessmentScoreService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.bulk_create_scores(school_a.school_id, 999999, [])
+
+    @pytest.mark.asyncio
+    async def test_get_proficiency_distribution_validates_baseline(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = BaselineAssessmentScoreService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_proficiency_distribution(school_a.school_id, 999999)
+
+
+# ======================================================================
+# 23. CoScholasticAreaService
+# ======================================================================
+
+
+class TestCoScholasticAreaService:
+
+    @pytest.mark.asyncio
+    async def test_create_area_validates_area_type(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = CoScholasticAreaService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_area(
+                school_a.school_id,
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "area_name": "Test",
+                    "area_type": "invalid_type",
+                    "display_order": 1,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_valid_area(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = CoScholasticAreaService(db_session)
+        area = await svc.create_area(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "area_name": "Art",
+                "area_type": "activity",
+                "display_order": 1,
+            },
+        )
+        assert area.id is not None
+
+    @pytest.mark.asyncio
+    async def test_list_areas_validates_area_type(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = CoScholasticAreaService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.list_areas(school_a.school_id, area_type="bogus")
+
+    @pytest.mark.asyncio
+    async def test_update_area_validates_area_type(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = CoScholasticAreaService(db_session)
+        area = await svc.create_area(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "area_name": "Art",
+                "area_type": "activity",
+                "display_order": 1,
+            },
+        )
+        with pytest.raises(InvalidDataError):
+            await svc.update_area(
+                area.id, school_a.school_id, {"area_type": "bogus"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_get_area_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = CoScholasticAreaService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_area(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_area_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = CoScholasticAreaService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_area(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = CoScholasticAreaService(db_session)
+        area = await svc.create_area(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "area_name": "Art",
+                "area_type": "activity",
+                "display_order": 1,
+            },
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_area(area.id, school_b.school_id)
+
+
+# ======================================================================
+# 24. CoScholasticGradeService
+# ======================================================================
+
+
+class TestCoScholasticGradeService:
+
+    @pytest.mark.asyncio
+    async def test_create_grade_validates_area_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_co_scholastic_area,
+        make_student,
+    ) -> None:
+        area_b = await make_co_scholastic_area(
+            school_id=school_b.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        svc = CoScholasticGradeService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_grade(
+                school_a.school_id,
+                {
+                    "co_scholastic_area_id": area_b.id,
+                    "student_id": sid,
+                    "academic_year_id": academic_year_a.id,
+                    "grade_obtained": "A",
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_get_grade_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = CoScholasticGradeService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_grade(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_update_grade_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = CoScholasticGradeService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.update_grade(
+                999999, school_a.school_id, {"grade_obtained": "B"},
+            )
+
+    @pytest.mark.asyncio
+    async def test_delete_grade_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = CoScholasticGradeService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_grade(999999, school_a.school_id)
+
+
+# ======================================================================
+# 25. ReportCardTemplateService
+# ======================================================================
+
+
+class TestReportCardTemplateService:
+
+    @pytest.mark.asyncio
+    async def test_create_and_get_template(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ReportCardTemplateService(db_session)
+        tpl = await svc.create_template(
+            school_a.school_id,
+            {"name": "CBSE RC", "layout_config": {"sections": []}},
+        )
+        fetched = await svc.get_template(tpl.id, school_a.school_id)
+        assert fetched.name == "CBSE RC"
+
+    @pytest.mark.asyncio
+    async def test_get_default_template_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ReportCardTemplateService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_default_template(school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_set_default(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ReportCardTemplateService(db_session)
+        t1 = await svc.create_template(
+            school_a.school_id,
+            {"name": "T1", "layout_config": {"sections": []}, "is_default": True},
+        )
+        t2 = await svc.create_template(
+            school_a.school_id,
+            {"name": "T2", "layout_config": {"sections": []}},
+        )
+        await svc.set_default(t2.id, school_a.school_id)
+        default = await svc.get_default_template(school_a.school_id)
+        assert default.id == t2.id
+
+    @pytest.mark.asyncio
+    async def test_set_default_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ReportCardTemplateService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.set_default(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_get_template_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ReportCardTemplateService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_template(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_template_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = ReportCardTemplateService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_template(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+    ) -> None:
+        svc = ReportCardTemplateService(db_session)
+        tpl = await svc.create_template(
+            school_a.school_id,
+            {"name": "RC", "layout_config": {"sections": []}},
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_template(tpl.id, school_b.school_id)
+
+
+# ======================================================================
+# 26. StudentReportCardService
+# ======================================================================
+
+
+class TestStudentReportCardService:
+
+    @pytest.mark.asyncio
+    async def test_create_report_validates_percentage(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_class,
+        make_exam_type,
+        make_exam,
+        make_student,
+    ) -> None:
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        svc = StudentReportCardService(db_session)
+        with pytest.raises(InvalidDataError):
+            await svc.create_report(
+                school_a.school_id,
+                {
+                    "student_id": sid,
+                    "exam_id": exam.id,
+                    "class_id": cls.class_id,
+                    "academic_year_id": academic_year_a.id,
+                    "total_max_marks": 500.0,
+                    "total_marks_obtained": 600.0,
+                    "percentage": 120.0,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_create_report_validates_template_ownership(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_class,
+        make_exam_type,
+        make_exam,
+        make_student,
+        make_report_card_template,
+    ) -> None:
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        tpl_b = await make_report_card_template(school_id=school_b.school_id)
+        svc = StudentReportCardService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_report(
+                school_a.school_id,
+                {
+                    "student_id": sid,
+                    "exam_id": exam.id,
+                    "class_id": cls.class_id,
+                    "academic_year_id": academic_year_a.id,
+                    "total_max_marks": 500.0,
+                    "total_marks_obtained": 420.0,
+                    "percentage": 84.0,
+                    "template_id": tpl_b.id,
+                },
+            )
+
+    @pytest.mark.asyncio
+    async def test_update_report_validates_percentage(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_class,
+        make_exam_type,
+        make_exam,
+        make_student,
+    ) -> None:
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        svc = StudentReportCardService(db_session)
+        report = await svc.create_report(
+            school_a.school_id,
+            {
+                "student_id": sid,
+                "exam_id": exam.id,
+                "class_id": cls.class_id,
+                "academic_year_id": academic_year_a.id,
+                "total_max_marks": 500.0,
+                "total_marks_obtained": 420.0,
+                "percentage": 84.0,
+            },
+        )
+        with pytest.raises(InvalidDataError):
+            await svc.update_report(
+                report.id, school_a.school_id, {"percentage": 150.0},
+            )
+
+    @pytest.mark.asyncio
+    async def test_get_report_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = StudentReportCardService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_report(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_get_by_student_exam_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = StudentReportCardService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_by_student_exam(school_a.school_id, 999999, 999999)
+
+    @pytest.mark.asyncio
+    async def test_delete_report_not_found(
+        self, db_session: AsyncSession, school_a: School,
+    ) -> None:
+        svc = StudentReportCardService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.delete_report(999999, school_a.school_id)
+
+
+# ======================================================================
+# Extended Transaction Safety
+# ======================================================================
+
+
+class TestExtendedTransactionSafety:
+    """Verify cross-entity failures don't leave partial data across all services."""
+
+    @pytest.mark.asyncio
+    async def test_exam_creation_with_invalid_class_rolls_back(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        svc = ExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_exam(
+                school_a.school_id,
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "exam_type_id": et.exam_type_id,
+                    "exam_name": "Test",
+                    "start_date": dt.date(2025, 9, 1),
+                    "end_date": dt.date(2025, 9, 15),
+                },
+                class_ids=[999999],
+            )
+        # Exam should NOT have been created
+        exams = await svc.list_exams(school_a.school_id)
+        assert not any(e.exam_name == "Test" for e in exams)
+
+    @pytest.mark.asyncio
+    async def test_objective_exam_with_invalid_questions_rolls_back(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = ObjectiveExamService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.create_exam(
+                school_a.school_id,
+                {"title": "Ghost Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
+                question_ids=[999999],
+            )
+        exams = await svc.list_exams(school_a.school_id)
+        assert not any(e.title == "Ghost Quiz" for e in exams)
+
+    @pytest.mark.asyncio
+    async def test_mark_creation_failure_preserves_exam(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_subject,
+        make_student,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        sid = await make_student(school_id=school_a.school_id)
+        mark_svc = MarkService(db_session)
+
+        # Try creating a mark with invalid marks (> max)
+        with pytest.raises(InvalidDataError):
+            await mark_svc.create_mark(
+                school_a.school_id,
+                {
+                    "student_id": sid,
+                    "exam_id": exam.id,
+                    "subject_id": sub.subject_id,
+                    "marks_obtained": 200.0,
+                    "max_marks": 100.0,
+                },
+            )
+
+        # Exam should still exist
+        exam_svc = ExamService(db_session)
+        fetched = await exam_svc.get_exam(exam.id, school_a.school_id)
+        assert fetched is not None

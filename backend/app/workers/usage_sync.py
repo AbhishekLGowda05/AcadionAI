@@ -26,7 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
-from app.db.session import async_session_maker
+from app.db.session import AsyncSessionLocal
 from app.infrastructure.redis_client import RedisClient
 
 logger = get_logger(__name__)
@@ -57,13 +57,20 @@ async def sync_usage_to_database() -> None:
     logger.info("Starting Redis-to-database usage sync job...")
     start_time = dt.datetime.now(dt.timezone.utc)
 
-    redis = RedisClient()
+    from app.infrastructure.redis_client import get_raw_redis
+
+    redis = RedisClient(get_raw_redis)
     synced_count = 0
     restored_count = 0
     drift_warnings = 0
     error_count = 0
 
-    async with async_session_maker() as db:
+    # ✅ FIX: Check if session maker is available
+    if AsyncSessionLocal is None:
+        logger.error("Database session maker not initialized - skipping sync")
+        return
+    
+    async with AsyncSessionLocal() as db:
         # ---- Step 1: Load all active schools with current DB usage ----
         schools = await _get_schools_with_usage(db)
         logger.info("Found %d active schools to sync", len(schools))

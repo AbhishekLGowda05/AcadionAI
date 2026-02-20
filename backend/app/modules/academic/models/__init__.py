@@ -15,20 +15,93 @@ Model inventory (6 models across 6 files):
     - ``Class``           — Grade-level + section within an academic year
     - ``ClassSubject``    — Class ↔ Subject mapping with optional teacher
     - ``ClassPeriod``     — Period/slot definitions for a school's timetable
+
+**Curriculum & Teaching (Phase 2)**
+    - ``CurriculumStructure``   — Curriculum definitions per subject/class
+    - ``TeachingPlanTemplate``  — Reusable teaching plan templates
+    - ``TeachingPlan``          — Active teaching plans
+    - ``SyllabusCoverage``      — Syllabus progress tracking
+
+**Exams & Grading (Phase 3)**
+    - ``ExamType``          — Exam type definitions (midterm, final, etc.)
+    - ``Exam``              — Scheduled examination events
+    - ``ExamClassMapping``  — Exam ↔ Class link
+    - ``Mark``              — Student scores per exam + subject
+    - ``GradingScale``      — Grading scale definitions
+    - ``GradeDefinition``   — Grade letter/point definitions
+
+**Objective Exams (Phase 4)**
+    - ``QuestionBank``              — School-scoped question repository
+    - ``ObjectiveExam``             — Objective/MCQ exam definitions
+    - ``ObjectiveExamQuestion``     — Exam ↔ Question link
+    - ``StudentObjectiveAnswer``    — Student answers (partitioned)
+    - ``ObjectiveExamResult``       — Aggregated results per student per exam
 """
 
 from app.modules.academic.models.stream import Stream
 from app.modules.academic.models.subjects import Subject
 from app.modules.academic.models.stream_subjects import StreamSubject
 from app.modules.academic.models.classes import Class
+from app.modules.academic.models.teacher_stub import Teacher
+from app.modules.academic.models.student_stub import Student
 from app.modules.academic.models.class_subjects import ClassSubject
 from app.modules.academic.models.class_periods import ClassPeriod
+from app.modules.academic.models.curriculum_structure import CurriculumStructure
+from app.modules.academic.models.teaching_plan_templates import TeachingPlanTemplate
+from app.modules.academic.models.teaching_plans import TeachingPlan
+from app.modules.academic.models.syllabus_coverage import SyllabusCoverage
+from app.modules.academic.models.exam_types import ExamType
+from app.modules.academic.models.exams import Exam
+from app.modules.academic.models.exam_class_mapping import ExamClassMapping
+from app.modules.academic.models.marks import Mark
+from app.modules.academic.models.grading_scales import GradingScale
+from app.modules.academic.models.grade_definitions import GradeDefinition
+from app.modules.academic.models.objective_exams import (
+    QuestionBank,
+    ObjectiveExam,
+    ObjectiveExamQuestion,
+    StudentObjectiveAnswer,
+    ObjectiveExamResult,
+)
+from app.modules.academic.models.assessments_reports import (
+    BaselineAssessment,
+    BaselineAssessmentScore,
+    CoScholasticArea,
+    CoScholasticGrade,
+    ReportCardTemplate,
+    StudentReportCard,
+)
+
+
 
 __all__ = [
     "Stream",
     "Subject",
+    "Student",
     "StreamSubject",
     "Class",
+    "Teacher",
     "ClassSubject",
     "ClassPeriod",
+    "CurriculumStructure",
+    "TeachingPlanTemplate",
+    "TeachingPlan",
+    "SyllabusCoverage",
+    "ExamType",
+    "Exam",
+    "ExamClassMapping",
+    "Mark",
+    "GradingScale",
+    "GradeDefinition",
+    "QuestionBank",
+    "ObjectiveExam",
+    "ObjectiveExamQuestion",
+    "StudentObjectiveAnswer",
+    "ObjectiveExamResult",
+    "BaselineAssessment",
+    "BaselineAssessmentScore",
+    "CoScholasticArea",
+    "CoScholasticGrade",
+    "ReportCardTemplate",
+    "StudentReportCard",
 ]

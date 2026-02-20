@@ -46,6 +46,7 @@ PUBLIC_PATHS = {
     "/health",
     "/",
     "/docs",
+    "/api/docs",
     "/redoc",
     "/openapi.json",
 }
@@ -56,6 +57,14 @@ PUBLIC_PATH_PREFIXES = (
     "/webhooks/",  # Webhook handlers (use HMAC verification)
     "/static/",  # Static files (if any)
 )
+
+BYPASS_PATHS = {
+    "/",
+    "/health",
+    "/api/docs",
+    "/api/redoc",
+    "/api/openapi.json",
+}
 
 
 class AuthenticationMiddleware(BaseHTTPMiddleware):
@@ -96,6 +105,11 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
         Raises:
             AuthenticationError (401): If token is missing, invalid, or expired.
         """
+        path = request.url.path
+
+        if path in BYPASS_PATHS or path.startswith("/static"):
+            return await call_next(request)
+    
         # ---- Step 1: Check if path is public ----
         if self._is_public_path(request.url.path):
             logger.debug("Public path accessed: %s", request.url.path)

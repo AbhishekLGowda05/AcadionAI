@@ -212,4 +212,12 @@ async def check_db_health() -> bool:
         return False
 
 
-async_session_maker = AsyncSessionLocal
+# Make async_session_maker an alias that always points to the current AsyncSessionLocal
+def async_session_maker():
+    """Alias for AsyncSessionLocal that always returns the current instance."""
+    if AsyncSessionLocal is None:
+        raise RuntimeError(
+            "Database session factory not initialised. "
+            "Ensure init_db() has been called during application startup."
+        )
+    return AsyncSessionLocal()

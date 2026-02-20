@@ -42,7 +42,8 @@ from app.core.constants import (
 )
 from app.core.exceptions import RateLimitExceededError
 from app.core.logging import get_logger
-from app.infrastructure.redis_client import RedisClient
+from app.infrastructure.redis_client import RedisClient, get_raw_redis
+
 
 logger = get_logger(__name__)
 
@@ -93,9 +94,32 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
         - Retry-After (on 429): Seconds until rate limit resets
     """
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app):
+
         super().__init__(app)
-        self.redis = RedisClient()
+
+        self.redis: RedisClient | None = None
+
+
+    def _get_redis(self) -> RedisClient | None:
+
+        if self.redis is None:
+
+            try:
+
+                from app.infrastructure.redis_client import (
+                    RedisClient,
+                    get_raw_redis,
+                )
+
+                self.redis = RedisClient(get_raw_redis())
+
+            except Exception:
+
+                return None
+
+        return self.redis
+
 
     async def dispatch(
         self, request: Request, call_next: Callable
@@ -227,13 +251,22 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
         Raises:
             RateLimitExceededError (429): If limit exceeded.
         """
-        # ---- Atomically increment request counter ----
-        current_count = await self.redis.incr(rate_limit_key)
-
-        if current_count is None:
+        redis = self._get_redis()
+        if not redis:
             # Redis is down — fail open (allow the request but log a warning)
             logger.warning(
                 "Rate limit check skipped — Redis unavailable (%s)",
+                context,
+            )
+            return
+
+        # ---- Atomically increment request counter ----
+        current_count = await redis.incr(rate_limit_key)
+
+        if current_count is None:
+            # Redis error — fail open
+            logger.warning(
+                "Rate limit check skipped — Redis error (%s)",
                 context,
             )
             return
@@ -250,7 +283,7 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
         # ---- Check if limit exceeded ----
         if current_count > limit:
             remaining_ttl = await self.redis.ttl(rate_limit_key)
-            retry_after = max(remaining_ttl, 1)  # Ensure at least 1 second
+            retry_after = max(remaining_ttl, 1) if remaining_ttl else window_seconds
             logger.warning(
                 "Rate limit exceeded: %s (count=%d, limit=%d, retry_after=%ds)",
                 context,

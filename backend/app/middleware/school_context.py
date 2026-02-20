@@ -37,8 +37,7 @@ from starlette.types import ASGIApp
 from app.core.constants import CACHE_TTL_SCHOOL_CONFIG
 from app.core.exceptions import SchoolNotFoundError, SchoolSuspendedError
 from app.core.logging import get_logger
-from app.db.session import async_session_maker
-from app.infrastructure.redis_client import RedisClient
+from app.infrastructure.redis_client import RedisClient, get_raw_redis
 
 logger = get_logger(__name__)
 
@@ -76,7 +75,26 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
 
     def __init__(self, app: ASGIApp) -> None:
         super().__init__(app)
-        self.redis = RedisClient()
+        self.redis: RedisClient | None = None
+
+    def _get_redis(self) -> RedisClient | None:
+
+        if self.redis is None:
+
+            try:
+
+                from app.infrastructure.redis_client import (
+                    RedisClient,
+                    get_raw_redis,
+                )
+
+                self.redis = RedisClient(get_raw_redis())
+
+            except Exception:
+
+                return None
+
+        return self.redis
 
     async def dispatch(
         self, request: Request, call_next: Callable
@@ -177,7 +195,13 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
         cache_key = f"school:{school_id}:config"
 
         # ---- Try cache first ----
-        config = await self.redis.get_json(cache_key)
+        redis = self._get_redis()
+        if not redis:
+
+            return await self._load_school_config_from_db(school_id)
+
+        config = await redis.get_json(cache_key)
+
         if config is not None:
             logger.debug("School config cache HIT (school_id=%s)", school_id)
             return config
@@ -187,23 +211,26 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
             "School config cache MISS (school_id=%s) — querying database",
             school_id,
         )
-        config = await self._load_school_config_from_db(school_id)
+        # ⚠️ BUG: Missing this line!
+
+        config = await self._load_school_config_from_db(school_id)  # ADD THIS!
 
         # ---- Populate cache (best-effort) ----
-        cached = await self.redis.set_json(
-            cache_key, config, ttl=CACHE_TTL_SCHOOL_CONFIG
-        )
-        if cached:
-            logger.debug(
-                "School config cached (school_id=%s, ttl=%ds)",
-                school_id,
-                CACHE_TTL_SCHOOL_CONFIG,
+        if redis:
+            cached = await self.redis.set_json(
+                cache_key, config, ttl=CACHE_TTL_SCHOOL_CONFIG
             )
-        else:
-            logger.warning(
-                "Failed to cache school config (school_id=%s) — Redis unavailable",
-                school_id,
-            )
+            if cached:
+                logger.debug(
+                    "School config cached (school_id=%s, ttl=%ds)",
+                    school_id,
+                    CACHE_TTL_SCHOOL_CONFIG,
+                )
+            else:
+                logger.warning(
+                    "Failed to cache school config (school_id=%s) — Redis unavailable",
+                    school_id,
+                )
 
         return config
 
@@ -227,13 +254,19 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
         Raises:
             SchoolNotFoundError: If no school row matches the ID.
         """
-        async with async_session_maker() as db:
+        from app.db.session import AsyncSessionLocal
+
+        if AsyncSessionLocal is None:
+            logger.error("Database session maker not initialized")
+            raise SchoolNotFoundError(school_id=str(school_id))
+
+        async with AsyncSessionLocal() as db:
             # ---- School base info ----
             school_row = await db.execute(
                 text("""
-                    SELECT id, name, slug, plan_tier, is_suspended, is_active
+                    SELECT school_id, name, is_suspended, is_active
                     FROM schools
-                    WHERE id = :school_id
+                    WHERE school_id = :school_id
                     LIMIT 1
                 """),
                 {"school_id": school_id},
@@ -243,9 +276,8 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
                 raise SchoolNotFoundError(school_id=str(school_id))
 
             config: dict[str, Any] = {
-                "school_id": str(school["id"]),
+                "school_id": str(school["school_id"]),  # ✅ Fixed
                 "school_name": school["name"],
-                "plan_tier": school["plan_tier"],
                 "is_suspended": bool(school["is_suspended"]),
                 "is_active": bool(school["is_active"]),
                 "modules": {},
@@ -255,7 +287,7 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
             # ---- Enabled modules ----
             modules_result = await db.execute(
                 text("""
-                    SELECT m.slug, m.name, sm.is_enabled, sm.config
+                    SELECT m.slug, m.name, sm.enabled, sm.settings
                     FROM school_modules sm
                     JOIN modules m ON m.id = sm.module_id
                     WHERE sm.school_id = :school_id
@@ -265,14 +297,13 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
             for row in modules_result.mappings():
                 config["modules"][row["slug"]] = {
                     "name": row["name"],
-                    "enabled": bool(row["is_enabled"]),
-                    "config": row["config"] or {},
+                    "enabled": bool(row["enabled"]),
+                    "config": row["settings"] or {},
                 }
 
-            # ---- Feature flags ----
             flags_result = await db.execute(
                 text("""
-                    SELECT ff.key, sff.is_enabled
+                    SELECT ff.flag, sff.enabled
                     FROM school_feature_flags sff
                     JOIN feature_flags ff ON ff.id = sff.feature_flag_id
                     WHERE sff.school_id = :school_id
@@ -280,8 +311,10 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
                 {"school_id": school_id},
             )
             for row in flags_result.mappings():
-                config["feature_flags"][row["key"]] = bool(row["is_enabled"])
-
+                config["feature_flags"][row["flag"]] = bool(row["enabled"])
+            
+            logger.debug("School config loaded from DB for school_id=%s", school_id)
+            
             return config
 
     @staticmethod
