@@ -1,0 +1,7 @@
+export DATABASE_URL="postgresql+asyncpg://postgres.ceeqrvuiwqmtjtabkaua:-Mansionhouse@1980@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
+export REDIS_URL="rediss://default:AX5NAAIncDIzZDdmODJmMDczNDE0YzI2ODQwMDgyMzk0MWZlYTc3OHAyMzIzMzM@tidy-shepherd-32333.upstash.io:6379"
+export ENV=test
+export SUPABASE_URL="https://ceeqrvuiwqmtjtabkaua.supabase.co"
+export SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlZXFydnVpd3FtdGp0YWJrYXVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0OTY1ODcsImV4cCI6MjA4NzA3MjU4N30.xFGTQe_up75CAEF6pAib2l_eoPZkRi01e2JYgSgnScQ"
+export SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlZXFydnVpd3FtdGp0YWJrYXVhIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MTQ5NjU4NywiZXhwIjoyMDg3MDcyNTg3fQ.IYUlP6V4W7LGB0Gvhp-M7LDZxkK1DpKJNEB-wE9IOtQ"
+export SUPABASE_JWT_SECRET="02ee0990-ce1d-4238-9d9b-ccafd7379e8a"
