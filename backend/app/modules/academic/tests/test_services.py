@@ -753,7 +753,7 @@ class TestCurriculumStructureService:
             await svc.create_curriculum(
                 school_a.school_id,
                 {
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "grade_level": 10,
                     "subject_id": subject_b.subject_id,
                     "curriculum_name": "Test",
@@ -774,7 +774,7 @@ class TestCurriculumStructureService:
         cur = await svc.create_curriculum(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "grade_level": 10,
                 "subject_id": sub.subject_id,
                 "curriculum_name": "CBSE Maths",
@@ -815,7 +815,7 @@ class TestCurriculumStructureService:
         cur = await svc.create_curriculum(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "grade_level": 10,
                 "subject_id": sub.subject_id,
                 "curriculum_name": "CBSE Maths",
@@ -849,7 +849,7 @@ class TestCurriculumStructureService:
         cur = await svc.create_curriculum(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "grade_level": 10,
                 "subject_id": sub.subject_id,
                 "curriculum_name": "Test",
@@ -961,7 +961,7 @@ class TestTeachingPlanService:
                 school_a.school_id,
                 {
                     "teacher_id": tid,
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "subject_id": subject_b.subject_id,
                     "plan_title": "T1",
                 },
@@ -982,7 +982,7 @@ class TestTeachingPlanService:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cls_b = await make_class(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_b.academic_year_id,
+            academic_year_id=academic_year_b.id,
         )
         tid = await make_teacher()
         svc = TeachingPlanService(db_session)
@@ -991,7 +991,7 @@ class TestTeachingPlanService:
                 school_a.school_id,
                 {
                     "teacher_id": tid,
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "subject_id": sub.subject_id,
                     "plan_title": "T1",
                     "class_id": cls_b.class_id,
@@ -1015,7 +1015,7 @@ class TestTeachingPlanService:
                 school_a.school_id,
                 {
                     "teacher_id": tid,
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "subject_id": sub.subject_id,
                     "plan_title": "T1",
                     "status": "invalid_status",
@@ -1038,7 +1038,7 @@ class TestTeachingPlanService:
             school_a.school_id,
             {
                 "teacher_id": tid,
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "subject_id": sub.subject_id,
                 "plan_title": "T1",
             },
@@ -1064,7 +1064,7 @@ class TestTeachingPlanService:
             school_a.school_id,
             {
                 "teacher_id": tid,
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "subject_id": sub.subject_id,
                 "plan_title": "T1",
             },
@@ -1114,12 +1114,12 @@ class TestSyllabusCoverageService:
         sub = await make_subject(school_id=school_b.school_id, short_code="PHY")
         cur_b = await make_curriculum(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         cls_a = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         tid = await make_teacher()
         svc = SyllabusCoverageService(db_session)
@@ -1152,12 +1152,12 @@ class TestSyllabusCoverageService:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         cls_b = await make_class(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_b.academic_year_id,
+            academic_year_id=academic_year_b.id,
         )
         tid = await make_teacher()
         svc = SyllabusCoverageService(db_session)
@@ -1188,12 +1188,12 @@ class TestSyllabusCoverageService:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         tid = await make_teacher()
         svc = SyllabusCoverageService(db_session)
@@ -1226,12 +1226,12 @@ class TestSyllabusCoverageService:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         tid = await make_teacher()
         cov = await make_syllabus_coverage(
@@ -1259,7 +1259,7 @@ class TestSyllabusCoverageService:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         svc = SyllabusCoverageService(db_session)
@@ -1297,12 +1297,12 @@ class TestSyllabusCoverageService:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
         cur = await make_curriculum(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             subject_id=sub.subject_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         tid = await make_teacher()
         await make_syllabus_coverage(
@@ -1407,7 +1407,7 @@ class TestExamService:
             await svc.create_exam(
                 school_a.school_id,
                 {
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "exam_type_id": et_b.exam_type_id,
                     "exam_name": "Test",
                     "start_date": dt.date(2025, 9, 1),
@@ -1429,7 +1429,7 @@ class TestExamService:
             await svc.create_exam(
                 school_a.school_id,
                 {
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "exam_type_id": et.exam_type_id,
                     "exam_name": "Test",
                     "start_date": dt.date(2025, 9, 15),
@@ -1451,14 +1451,14 @@ class TestExamService:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         cls_b = await make_class(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_b.academic_year_id,
+            academic_year_id=academic_year_b.id,
         )
         svc = ExamService(db_session)
         with pytest.raises(ResourceNotFoundError):
             await svc.create_exam(
                 school_a.school_id,
                 {
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "exam_type_id": et.exam_type_id,
                     "exam_name": "Test",
                     "start_date": dt.date(2025, 9, 1),
@@ -1479,13 +1479,13 @@ class TestExamService:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         svc = ExamService(db_session)
         exam = await svc.create_exam(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "exam_type_id": et.exam_type_id,
                 "exam_name": "Mid-term",
                 "start_date": dt.date(2025, 9, 1),
@@ -1508,7 +1508,7 @@ class TestExamService:
         exam = await svc.create_exam(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "exam_type_id": et.exam_type_id,
                 "exam_name": "Mid-term",
                 "start_date": dt.date(2025, 9, 1),
@@ -1556,12 +1556,12 @@ class TestExamClassMappingService:
         et = await make_exam_type(school_id=school_b.school_id, type_name="UT")
         exam_b = await make_exam(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         cls_a = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         svc = ExamClassMappingService(db_session)
         with pytest.raises(ResourceNotFoundError):
@@ -1585,12 +1585,12 @@ class TestExamClassMappingService:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         cls_b = await make_class(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_b.academic_year_id,
+            academic_year_id=academic_year_b.id,
         )
         svc = ExamClassMappingService(db_session)
         with pytest.raises(ResourceNotFoundError):
@@ -1613,12 +1613,12 @@ class TestExamClassMappingService:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         ecm_svc = ExamClassMappingService(db_session)
         await ecm_svc.add_mapping(
@@ -1653,7 +1653,7 @@ class TestMarkService:
         et = await make_exam_type(school_id=school_b.school_id, type_name="UT")
         exam_b = await make_exam(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
@@ -1686,7 +1686,7 @@ class TestMarkService:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sub_b = await make_subject(school_id=school_b.school_id, short_code="PHY")
@@ -1718,7 +1718,7 @@ class TestMarkService:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
@@ -1750,7 +1750,7 @@ class TestMarkService:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
@@ -2380,7 +2380,7 @@ class TestBaselineAssessmentService:
             await svc.create_assessment(
                 school_a.school_id,
                 {
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "name": "Test",
                     "grade_level": -1,
                 },
@@ -2397,7 +2397,7 @@ class TestBaselineAssessmentService:
         ba = await svc.create_assessment(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "name": "Baseline 2025",
                 "grade_level": 10,
             },
@@ -2443,7 +2443,7 @@ class TestBaselineAssessmentService:
         ba = await svc.create_assessment(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "name": "BA",
                 "grade_level": 10,
             },
@@ -2471,14 +2471,14 @@ class TestBaselineAssessmentScoreService:
     ) -> None:
         ba_b = await make_baseline_assessment(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         sid = await make_student(school_id=school_a.school_id)
         svc = BaselineAssessmentScoreService(db_session)
         with pytest.raises(ResourceNotFoundError):
             await svc.create_score(
                 school_a.school_id,
-                {"baseline_id": ba_b.id, "student_id": sid, "marks_obtained": 70.0},
+                {"baseline_id": ba_b.id, "student_id": sid, "score": 70.0},
             )
 
     @pytest.mark.asyncio
@@ -2492,7 +2492,7 @@ class TestBaselineAssessmentScoreService:
     ) -> None:
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         sid = await make_student(school_id=school_a.school_id)
         svc = BaselineAssessmentScoreService(db_session)
@@ -2502,7 +2502,7 @@ class TestBaselineAssessmentScoreService:
                 {
                     "baseline_id": ba.id,
                     "student_id": sid,
-                    "marks_obtained": 70.0,
+                    "score": 70.0,
                     "proficiency_level": "super_genius",
                 },
             )
@@ -2518,7 +2518,7 @@ class TestBaselineAssessmentScoreService:
     ) -> None:
         ba = await make_baseline_assessment(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         sid = await make_student(school_id=school_a.school_id)
         svc = BaselineAssessmentScoreService(db_session)
@@ -2543,7 +2543,7 @@ class TestBaselineAssessmentScoreService:
     ) -> None:
         ba_b = await make_baseline_assessment(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         svc = BaselineAssessmentScoreService(db_session)
         with pytest.raises(ResourceNotFoundError):
@@ -2603,7 +2603,7 @@ class TestCoScholasticAreaService:
             await svc.create_area(
                 school_a.school_id,
                 {
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "area_name": "Test",
                     "area_type": "invalid_type",
                     "display_order": 1,
@@ -2621,7 +2621,7 @@ class TestCoScholasticAreaService:
         area = await svc.create_area(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "area_name": "Art",
                 "area_type": "activity",
                 "display_order": 1,
@@ -2648,7 +2648,7 @@ class TestCoScholasticAreaService:
         area = await svc.create_area(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "area_name": "Art",
                 "area_type": "activity",
                 "display_order": 1,
@@ -2687,7 +2687,7 @@ class TestCoScholasticAreaService:
         area = await svc.create_area(
             school_a.school_id,
             {
-                "academic_year_id": academic_year_a.academic_year_id,
+                "academic_year_id": academic_year_a.id,
                 "area_name": "Art",
                 "area_type": "activity",
                 "display_order": 1,
@@ -2716,7 +2716,7 @@ class TestCoScholasticGradeService:
     ) -> None:
         area_b = await make_co_scholastic_area(
             school_id=school_b.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         sid = await make_student(school_id=school_a.school_id)
         svc = CoScholasticGradeService(db_session)
@@ -2726,7 +2726,7 @@ class TestCoScholasticGradeService:
                 {
                     "co_scholastic_area_id": area_b.id,
                     "student_id": sid,
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "grade_obtained": "A",
                 },
             )
@@ -2772,7 +2772,7 @@ class TestReportCardTemplateService:
         svc = ReportCardTemplateService(db_session)
         tpl = await svc.create_template(
             school_a.school_id,
-            {"name": "CBSE RC", "template_data": {"sections": []}},
+            {"name": "CBSE RC", "layout_config": {"sections": []}},
         )
         fetched = await svc.get_template(tpl.id, school_a.school_id)
         assert fetched.name == "CBSE RC"
@@ -2792,11 +2792,11 @@ class TestReportCardTemplateService:
         svc = ReportCardTemplateService(db_session)
         t1 = await svc.create_template(
             school_a.school_id,
-            {"name": "T1", "template_data": {"sections": []}, "is_default": True},
+            {"name": "T1", "layout_config": {"sections": []}, "is_default": True},
         )
         t2 = await svc.create_template(
             school_a.school_id,
-            {"name": "T2", "template_data": {"sections": []}},
+            {"name": "T2", "layout_config": {"sections": []}},
         )
         await svc.set_default(t2.id, school_a.school_id)
         default = await svc.get_default_template(school_a.school_id)
@@ -2836,7 +2836,7 @@ class TestReportCardTemplateService:
         svc = ReportCardTemplateService(db_session)
         tpl = await svc.create_template(
             school_a.school_id,
-            {"name": "RC", "template_data": {"sections": []}},
+            {"name": "RC", "layout_config": {"sections": []}},
         )
         with pytest.raises(ResourceNotFoundError):
             await svc.get_template(tpl.id, school_b.school_id)
@@ -2862,12 +2862,12 @@ class TestStudentReportCardService:
     ) -> None:
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -2879,9 +2879,9 @@ class TestStudentReportCardService:
                     "student_id": sid,
                     "exam_id": exam.id,
                     "class_id": cls.class_id,
-                    "academic_year_id": academic_year_a.academic_year_id,
-                    "total_marks": 500.0,
-                    "marks_obtained": 600.0,
+                    "academic_year_id": academic_year_a.id,
+                    "total_max_marks": 500.0,
+                    "total_marks_obtained": 600.0,
                     "percentage": 120.0,
                 },
             )
@@ -2901,12 +2901,12 @@ class TestStudentReportCardService:
     ) -> None:
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -2919,9 +2919,9 @@ class TestStudentReportCardService:
                     "student_id": sid,
                     "exam_id": exam.id,
                     "class_id": cls.class_id,
-                    "academic_year_id": academic_year_a.academic_year_id,
-                    "total_marks": 500.0,
-                    "marks_obtained": 420.0,
+                    "academic_year_id": academic_year_a.id,
+                    "total_max_marks": 500.0,
+                    "total_marks_obtained": 420.0,
                     "percentage": 84.0,
                     "template_id": tpl_b.id,
                 },
@@ -2940,12 +2940,12 @@ class TestStudentReportCardService:
     ) -> None:
         cls = await make_class(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
         )
         et = await make_exam_type(school_id=school_a.school_id, type_name="FE")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sid = await make_student(school_id=school_a.school_id)
@@ -2956,9 +2956,9 @@ class TestStudentReportCardService:
                 "student_id": sid,
                 "exam_id": exam.id,
                 "class_id": cls.class_id,
-                "academic_year_id": academic_year_a.academic_year_id,
-                "total_marks": 500.0,
-                "marks_obtained": 420.0,
+                "academic_year_id": academic_year_a.id,
+                "total_max_marks": 500.0,
+                "total_marks_obtained": 420.0,
                 "percentage": 84.0,
             },
         )
@@ -3014,7 +3014,7 @@ class TestExtendedTransactionSafety:
             await svc.create_exam(
                 school_a.school_id,
                 {
-                    "academic_year_id": academic_year_a.academic_year_id,
+                    "academic_year_id": academic_year_a.id,
                     "exam_type_id": et.exam_type_id,
                     "exam_name": "Test",
                     "start_date": dt.date(2025, 9, 1),
@@ -3056,7 +3056,7 @@ class TestExtendedTransactionSafety:
         et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
         exam = await make_exam(
             school_id=school_a.school_id,
-            academic_year_id=academic_year_a.academic_year_id,
+            academic_year_id=academic_year_a.id,
             exam_type_id=et.exam_type_id,
         )
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")

@@ -26,6 +26,9 @@ from app.core.logging import (
 )
 from app.core.security import decode_jwt_unverified, generate_request_id
 
+import app.db.model_registry
+
+
 # ---------------------------------------------------------------------------
 # Initialise logging early so startup messages are captured
 # ---------------------------------------------------------------------------

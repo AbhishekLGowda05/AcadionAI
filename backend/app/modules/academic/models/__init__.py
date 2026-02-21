@@ -42,6 +42,8 @@ from app.modules.academic.models.stream import Stream
 from app.modules.academic.models.subjects import Subject
 from app.modules.academic.models.stream_subjects import StreamSubject
 from app.modules.academic.models.classes import Class
+from app.modules.academic.models.teacher_stub import Teacher
+from app.modules.academic.models.student_stub import Student
 from app.modules.academic.models.class_subjects import ClassSubject
 from app.modules.academic.models.class_periods import ClassPeriod
 from app.modules.academic.models.curriculum_structure import CurriculumStructure
@@ -75,8 +77,10 @@ from app.modules.academic.models.assessments_reports import (
 __all__ = [
     "Stream",
     "Subject",
+    "Student",
     "StreamSubject",
     "Class",
+    "Teacher",
     "ClassSubject",
     "ClassPeriod",
     "CurriculumStructure",

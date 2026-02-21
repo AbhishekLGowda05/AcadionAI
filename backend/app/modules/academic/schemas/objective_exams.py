@@ -23,6 +23,11 @@ class ObjectiveExamCreate(BaseModel):
         default=None,
         description="Optional list of question_bank IDs to link on creation",
     )
+    subject_id: int
+    class_id: int
+    exam_date: dt.date
+    passing_marks: Decimal = Field(..., ge=0)
+    instructions: str | None = None
 
 
 class ObjectiveExamUpdate(BaseModel):
@@ -32,7 +37,9 @@ class ObjectiveExamUpdate(BaseModel):
     total_marks: Decimal | None = Field(default=None, ge=0)
     is_published: bool | None = Field(default=None)
     academic_year_id: int | None = Field(default=None)
-
+    exam_date: dt.date | None = Field(default=None)
+    passing_marks: Decimal | None = Field(default=None, ge=0)
+    instructions: str | None = None
 
 class ObjectiveExamResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -40,6 +47,11 @@ class ObjectiveExamResponse(BaseModel):
     exam_id: int
     school_id: int
     academic_year_id: int | None
+    subject_id: int
+    class_id: int 
+    exam_date: dt.date
+    instructions: str | None
+    passing_marks: Decimal | None
     title: str
     exam_key: str | None
     duration_minutes: int | None

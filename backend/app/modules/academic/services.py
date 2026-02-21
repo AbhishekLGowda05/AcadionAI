@@ -27,6 +27,7 @@ from uuid import UUID
 from app.core.exceptions import (
     InvalidDataError,
     ResourceNotFoundError,
+    DuplicateResourceError,
 )
 from app.core.logging import get_logger
 from app.modules.academic.repositories import (
@@ -58,6 +59,10 @@ from app.modules.academic.repositories import (
     ReportCardTemplateRepository,
     StudentReportCardRepository,
 )
+
+from app.modules.academic.models.objective_exams import QuestionBank
+from app.modules.academic.schemas import CoScholasticGradeBulkCreate
+from datetime import datetime
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -810,6 +815,7 @@ class ClassPeriodService:
 # 7. CurriculumStructureService
 # ======================================================================
 
+# ...existing code...
 
 class CurriculumStructureService:
     """Business logic for curriculum definitions."""
@@ -823,14 +829,14 @@ class CurriculumStructureService:
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
         # Validate subject belongs to this school
-        subject = await self._subject_repo.get(data["subject_id"], school_id)
+        subject = await self._subject_repo.get_subject(data["subject_id"], school_id)
         if subject is None:
             raise ResourceNotFoundError("Subject", data["subject_id"])
 
-        return await self._repo.create({**data, "school_id": school_id})
+        return await self._repo.create_curriculum(school_id, data)
 
     async def get_curriculum(self, curriculum_id: int, school_id: int) -> Any:
-        obj = await self._repo.get(curriculum_id, school_id)
+        obj = await self._repo.get_curriculum(curriculum_id, school_id)
         if obj is None:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
         return obj
@@ -846,7 +852,7 @@ class CurriculumStructureService:
         offset: int = 0,
         limit: int = 50,
     ) -> list[Any]:
-        return await self._repo.list(
+        return await self._repo.list_curricula(
             school_id,
             academic_year_id=academic_year_id,
             grade_level=grade_level,
@@ -859,27 +865,32 @@ class CurriculumStructureService:
     async def update_curriculum(
         self, curriculum_id: int, school_id: int, data: dict[str, Any],
     ) -> Any:
-        updates = {k: v for k, v in data.items() if v is not None}
-        if not updates:
+        # Filter out None values to prevent NULL constraint violations
+        filtered_data = {k: v for k, v in data.items() if v is not None}
+        if not filtered_data:
+            # No actual updates, return existing
             return await self.get_curriculum(curriculum_id, school_id)
-        obj = await self._repo.update(curriculum_id, school_id, updates)
+        
+        obj = await self._repo.update_curriculum(curriculum_id, school_id, filtered_data)
         if obj is None:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
         return obj
 
-    async def delete_curriculum(self, curriculum_id: int, school_id: int) -> None:
-        deleted = await self._repo.delete(curriculum_id, school_id)
+    async def delete_curriculum(self, curriculum_id: int, school_id: int) -> bool:
+        deleted = await self._repo.delete_curriculum(curriculum_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
+        return deleted
 
+# ...existing code...
 
 # ======================================================================
 # 8. TeachingPlanTemplateService
 # ======================================================================
-
+# ...existing code...
 
 class TeachingPlanTemplateService:
-    """Business logic for reusable teaching plan templates."""
+    """Business logic for teaching plan templates."""
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -889,72 +900,56 @@ class TeachingPlanTemplateService:
     async def create_template(
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
-        # Validate optional subject belongs to this school
-        subject_id = data.get("subject_id")
-        if subject_id is not None:
-            subject = await self._subject_repo.get(subject_id, school_id)
+        # If subject_id provided, validate ownership
+        if "subject_id" in data and data["subject_id"] is not None:
+            subject = await self._subject_repo.get_subject(data["subject_id"], school_id)
             if subject is None:
-                raise ResourceNotFoundError("Subject", subject_id)
+                raise ResourceNotFoundError("Subject", data["subject_id"])
 
-        return await self._repo.create({**data, "school_id": school_id})
+        return await self._repo.create_template(school_id, data)
 
     async def get_template(self, template_id: int, school_id: int) -> Any:
-        obj = await self._repo.get(template_id, school_id)
+        obj = await self._repo.get_template(template_id, school_id)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlanTemplate", template_id)
         return obj
 
     async def list_templates(
-        self,
-        school_id: int,
-        *,
-        subject_id: int | None = None,
-        is_active: bool | None = None,
-        offset: int = 0,
-        limit: int = 50,
+        self, school_id: int, *, subject_id: int | None = None,
+        offset: int = 0, limit: int = 50,
     ) -> list[Any]:
-        return await self._repo.list(
-            school_id,
-            subject_id=subject_id,
-            is_active=is_active,
-            offset=offset,
-            limit=limit,
+        return await self._repo.list_templates(
+            school_id, subject_id=subject_id, offset=offset, limit=limit,
         )
 
     async def update_template(
         self, template_id: int, school_id: int, data: dict[str, Any],
     ) -> Any:
-        # Validate subject if being changed
-        subject_id = data.get("subject_id")
-        if subject_id is not None:
-            subject = await self._subject_repo.get(subject_id, school_id)
-            if subject is None:
-                raise ResourceNotFoundError("Subject", subject_id)
-
-        updates = {k: v for k, v in data.items() if v is not None}
-        if not updates:
-            return await self.get_template(template_id, school_id)
-        obj = await self._repo.update(template_id, school_id, updates)
+        obj = await self._repo.update_template(template_id, school_id, data)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlanTemplate", template_id)
         return obj
 
-    async def delete_template(self, template_id: int, school_id: int) -> None:
-        deleted = await self._repo.delete(template_id, school_id)
+    async def delete_template(self, template_id: int, school_id: int) -> bool:
+        deleted = await self._repo.delete_template(template_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("TeachingPlanTemplate", template_id)
+        return deleted
 
+# ...existing code...
 
 # ======================================================================
 # 9. TeachingPlanService
 # ======================================================================
 
 
+# ...existing code...
+
 class TeachingPlanService:
-    """Business logic for concrete teaching plans."""
+    """Business logic for teaching plans."""
 
     VALID_STATUSES = {"planned", "in_progress", "completed", "postponed"}
-    VALID_REVIEW_STATUSES = {"pending", "approved", "changes_requested"}
+    VALID_REVIEW_STATUSES = {"pending", "approved", "changes_requested", "rejected"}
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -965,29 +960,27 @@ class TeachingPlanService:
     async def create_plan(
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
-        # Validate subject
-        subject = await self._subject_repo.get(data["subject_id"], school_id)
+        # Validate subject belongs to this school
+        subject = await self._subject_repo.get_subject(data["subject_id"], school_id)
         if subject is None:
             raise ResourceNotFoundError("Subject", data["subject_id"])
 
-        # Validate class if provided
-        class_id = data.get("class_id")
-        if class_id is not None:
-            cls = await self._class_repo.get(class_id, school_id)
+        # If class_id provided, validate ownership
+        if "class_id" in data and data["class_id"] is not None:
+            cls = await self._class_repo.get_class(data["class_id"], school_id)
             if cls is None:
-                raise ResourceNotFoundError("Class", class_id)
+                raise ResourceNotFoundError("Class", data["class_id"])
 
         # Validate status
-        status = data.get("status", "planned")
-        if status not in self.VALID_STATUSES:
+        if "status" in data and data["status"] not in self.VALID_STATUSES:
             raise InvalidDataError(
-                f"Invalid status '{status}'. Must be one of: {self.VALID_STATUSES}",
+                f"Invalid status. Must be one of: {', '.join(self.VALID_STATUSES)}"
             )
 
-        return await self._repo.create({**data, "school_id": school_id})
+        return await self._repo.create_plan(school_id, data)
 
     async def get_plan(self, plan_id: int, school_id: int) -> Any:
-        obj = await self._repo.get(plan_id, school_id)
+        obj = await self._repo.get_plan(plan_id, school_id)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlan", plan_id)
         return obj
@@ -1001,18 +994,16 @@ class TeachingPlanService:
         subject_id: int | None = None,
         class_id: int | None = None,
         status: str | None = None,
-        supervisor_review_status: str | None = None,
         offset: int = 0,
         limit: int = 50,
     ) -> list[Any]:
-        return await self._repo.list(
+        return await self._repo.list_plans(
             school_id,
             teacher_id=teacher_id,
             academic_year_id=academic_year_id,
             subject_id=subject_id,
             class_id=class_id,
             status=status,
-            supervisor_review_status=supervisor_review_status,
             offset=offset,
             limit=limit,
         )
@@ -1020,38 +1011,34 @@ class TeachingPlanService:
     async def update_plan(
         self, plan_id: int, school_id: int, data: dict[str, Any],
     ) -> Any:
-        # Validate status transition if provided
-        status = data.get("status")
-        if status is not None and status not in self.VALID_STATUSES:
+        # Validate status if provided
+        if "status" in data and data["status"] not in self.VALID_STATUSES:
             raise InvalidDataError(
-                f"Invalid status '{status}'. Must be one of: {self.VALID_STATUSES}",
+                f"Invalid status. Must be one of: {', '.join(self.VALID_STATUSES)}"
             )
 
-        review_status = data.get("supervisor_review_status")
-        if review_status is not None and review_status not in self.VALID_REVIEW_STATUSES:
+        # Validate review status if provided
+        if "supervisor_review_status" in data and data["supervisor_review_status"] not in self.VALID_REVIEW_STATUSES:
             raise InvalidDataError(
-                f"Invalid review status '{review_status}'. "
-                f"Must be one of: {self.VALID_REVIEW_STATUSES}",
+                f"Invalid review status. Must be one of: {', '.join(self.VALID_REVIEW_STATUSES)}"
             )
 
-        updates = {k: v for k, v in data.items() if v is not None}
-        if not updates:
-            return await self.get_plan(plan_id, school_id)
-        obj = await self._repo.update(plan_id, school_id, updates)
+        obj = await self._repo.update_plan(plan_id, school_id, data)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlan", plan_id)
         return obj
 
-    async def delete_plan(self, plan_id: int, school_id: int) -> None:
-        deleted = await self._repo.delete(plan_id, school_id)
+    async def delete_plan(self, plan_id: int, school_id: int) -> bool:
+        deleted = await self._repo.delete_plan(plan_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("TeachingPlan", plan_id)
-
+        return deleted
 
 # ======================================================================
 # 10. SyllabusCoverageService
 # ======================================================================
 
+# ...existing code...
 
 class SyllabusCoverageService:
     """Business logic for syllabus coverage tracking."""
@@ -1068,12 +1055,12 @@ class SyllabusCoverageService:
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
         # Validate curriculum belongs to this school
-        curriculum = await self._curriculum_repo.get(data["curriculum_id"], school_id)
+        curriculum = await self._curriculum_repo.get_curriculum(data["curriculum_id"], school_id)
         if curriculum is None:
             raise ResourceNotFoundError("CurriculumStructure", data["curriculum_id"])
 
         # Validate class belongs to this school
-        cls = await self._class_repo.get(data["class_id"], school_id)
+        cls = await self._class_repo.get_class(data["class_id"], school_id)
         if cls is None:
             raise ResourceNotFoundError("Class", data["class_id"])
 
@@ -1084,10 +1071,10 @@ class SyllabusCoverageService:
                 f"Invalid status '{status}'. Must be one of: {self.VALID_STATUSES}",
             )
 
-        return await self._repo.create({**data, "school_id": school_id})
+        return await self._repo.create_coverage(school_id, data)
 
     async def get_coverage(self, coverage_id: int, school_id: int) -> Any:
-        obj = await self._repo.get(coverage_id, school_id)
+        obj = await self._repo.get_coverage(coverage_id, school_id)
         if obj is None:
             raise ResourceNotFoundError("SyllabusCoverage", coverage_id)
         return obj
@@ -1104,7 +1091,7 @@ class SyllabusCoverageService:
         limit: int = 100,
     ) -> list[Any]:
         # Validate curriculum ownership
-        curriculum = await self._curriculum_repo.get(curriculum_id, school_id)
+        curriculum = await self._curriculum_repo.get_curriculum(curriculum_id, school_id)
         if curriculum is None:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
 
@@ -1128,7 +1115,7 @@ class SyllabusCoverageService:
         limit: int = 100,
     ) -> list[Any]:
         # Validate class ownership
-        cls = await self._class_repo.get(class_id, school_id)
+        cls = await self._class_repo.get_class(class_id, school_id)
         if cls is None:
             raise ResourceNotFoundError("Class", class_id)
 
@@ -1152,24 +1139,26 @@ class SyllabusCoverageService:
         updates = {k: v for k, v in data.items() if v is not None}
         if not updates:
             return await self.get_coverage(coverage_id, school_id)
-        obj = await self._repo.update(coverage_id, school_id, updates)
+        
+        obj = await self._repo.update_coverage(coverage_id, school_id, updates)
         if obj is None:
             raise ResourceNotFoundError("SyllabusCoverage", coverage_id)
         return obj
 
-    async def delete_coverage(self, coverage_id: int, school_id: int) -> None:
-        deleted = await self._repo.delete(coverage_id, school_id)
+    async def delete_coverage(self, coverage_id: int, school_id: int) -> bool:
+        deleted = await self._repo.delete_coverage(coverage_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("SyllabusCoverage", coverage_id)
+        return deleted
 
     async def get_coverage_summary(
         self, curriculum_id: int, school_id: int, class_id: int,
     ) -> dict[str, Any]:
         # Validate ownership
-        curriculum = await self._curriculum_repo.get(curriculum_id, school_id)
+        curriculum = await self._curriculum_repo.get_curriculum(curriculum_id, school_id)
         if curriculum is None:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
-        cls = await self._class_repo.get(class_id, school_id)
+        cls = await self._class_repo.get_class(class_id, school_id)
         if cls is None:
             raise ResourceNotFoundError("Class", class_id)
 
@@ -1184,8 +1173,6 @@ class SyllabusCoverageService:
             "total": total,
             "completion_rate": round(completed / total * 100, 1) if total > 0 else 0.0,
         }
-
-# ...existing code...
 
 # ======================================================================
 # 11. ExamTypeService
@@ -1222,14 +1209,35 @@ class ExamTypeService:
         )
 
     async def create_exam_type(
-        self, school_id: int, data: dict[str, Any],
+        self,
+        school_id: int,
+        data: dict[str, Any],
     ) -> Any:
-        obj = await self.repo.create_exam_type(school_id, data)
-        await self.session.commit()
-        logger.info(
-            "Created exam_type id=%s school_id=%s name=%s",
-            obj.exam_type_id, school_id, obj.type_name,
+
+        existing = await self.repo.get_by_code(
+            school_id,
+            data["code"],
         )
+        if existing:
+
+            raise DuplicateResourceError(
+                resource_type="ExamType",
+                conflicting_field="code",
+            )
+        obj = await self.repo.create_exam_type(
+            school_id,
+            data,
+        )
+
+        await self.session.commit()
+
+        logger.info(
+            "Created exam_type id=%s school_id=%s code=%s",
+            obj.exam_type_id,
+            school_id,
+            obj.code,
+        )
+
         return obj
 
     async def update_exam_type(
@@ -1343,6 +1351,8 @@ class ExamService:
         *,
         class_ids: list[int] | None = None,
     ) -> Any:
+        
+        class_ids = data.pop("class_ids", None)
         # Validate exam type if provided
         exam_type_id = data.get("exam_type_id")
         if exam_type_id is not None:
@@ -1360,6 +1370,17 @@ class ExamService:
                     "end_date must be >= start_date",
                 )
 
+
+        # Validate marks
+        total = data.get("total_marks")
+        passing = data.get("passing_marks")
+
+        if total is not None and passing is not None:
+            if passing > total:
+                raise InvalidDataError(
+                    "passing_marks cannot be greater than total_marks"
+                )
+            
         # Validate class_ids if provided
         if class_ids:
             for cid in class_ids:
@@ -1369,7 +1390,7 @@ class ExamService:
                         resource_type="Class",
                         resource_id=str(cid),
                     )
-
+                
         exam = await self.repo.create_exam(school_id, data)
 
         # Create class mappings
@@ -1535,6 +1556,7 @@ class MarkService:
         self._exam_repo = ExamRepository(session)
         self._subject_repo = SubjectRepository(session)
         self._grade_def_repo = GradeDefinitionRepository(session)
+        self._grading_scale_repo = GradingScaleRepository(session)
 
     async def get_mark(
         self, mark_id: int, school_id: int,
@@ -1630,7 +1652,10 @@ class MarkService:
             )
 
         obj = await self.repo.create_mark(school_id, data)
+        await self.session.flush()
+        obj = await self.auto_assign_grade(obj.id, school_id)
         await self.session.commit()
+
         logger.info(
             "Created mark id=%s school_id=%s student=%s exam=%s subject=%s",
             obj.id, school_id, obj.student_id, obj.exam_id, obj.subject_id,
@@ -1650,7 +1675,14 @@ class MarkService:
                 resource_type="Mark",
                 resource_id=str(mark_id),
             )
+        await self.session.flush()
+
+        obj = await self.auto_assign_grade(
+            mark_id,
+            school_id,
+        )   
         await self.session.commit()
+
         logger.info("Updated mark id=%s school_id=%s", mark_id, school_id)
         return obj
 
@@ -1700,6 +1732,15 @@ class MarkService:
                 )
 
         count = await self.repo.bulk_upsert_marks(school_id, marks_data)
+        await self.session.flush()
+
+        for entry in marks_data:
+
+            await self.auto_assign_grade(
+                entry["mark_id"],
+                school_id,
+            )
+
         await self.session.commit()
         logger.info(
             "Bulk upserted %d marks school_id=%s", count, school_id,
@@ -1710,31 +1751,46 @@ class MarkService:
         self,
         mark_id: int,
         school_id: int,
-        *,
-        academic_year_id: int | None = None,
     ) -> Any:
-        """Resolve and assign grade based on percentage."""
-        mark = await self.get_mark(mark_id, school_id)
 
-        if mark.max_marks and mark.marks_obtained is not None:
-            pct = float(mark.marks_obtained) / float(mark.max_marks) * 100
-            grade_def = await self._grade_def_repo.resolve_grade(
-                school_id, pct, academic_year_id=academic_year_id,
+        mark = await self.get_mark(mark_id, school_id)
+        if not mark.max_marks or mark.marks_obtained is None:
+            return mark
+
+        # get exam
+        exam = await self._exam_repo.get_exam(mark.exam_id, school_id)
+        if exam is None:
+            return mark
+
+        # get grading scale
+        scale = await self._grading_scale_repo.get_default_scale(
+            school_id,
+            academic_year_id=exam.academic_year_id,
+        )
+
+        if scale is None:
+            return mark
+
+        pct = float(mark.marks_obtained) / float(mark.max_marks) * 100
+        grade_def = await self._grade_def_repo.resolve_grade(
+            school_id=school_id,
+            scale_id=scale.id,
+            percentage=pct,
+        )
+
+        if grade_def:
+            obj = await self.repo.update_mark(
+                mark_id,
+                school_id,
+                {
+                    "grade_obtained": grade_def.grade_name,
+                    "grade_point": grade_def.grade_point,
+                },
             )
-            if grade_def:
-                obj = await self.repo.update_mark(
-                    mark_id, school_id,
-                    {
-                        "grade_obtained": grade_def.grade_name,
-                        "grade_point": grade_def.grade_point,
-                    },
-                )
-                await self.session.commit()
-                logger.info(
-                    "Auto-assigned grade=%s to mark id=%s",
-                    grade_def.grade_name, mark_id,
-                )
-                return obj
+
+            await self.session.commit()
+            return obj
+
         return mark
 
 
@@ -1848,6 +1904,7 @@ class GradeDefinitionService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repo = GradeDefinitionRepository(session)
+        self._scale_repo = GradingScaleRepository(session)
 
     async def get_definition(
         self, definition_id: int, school_id: int,
@@ -1885,6 +1942,30 @@ class GradeDefinitionService:
             raise InvalidDataError(
                 "min_percentage must be <= max_percentage",
             )
+        
+        scale_id = data.get("scale_id")
+        if not scale_id:
+            raise InvalidDataError("scale_id is required")
+
+        scale = await self._scale_repo.get(scale_id, school_id=school_id)
+
+        if scale is None:
+            raise ResourceNotFoundError(
+                resource_type="GradingScale",
+                resource_id=str(scale_id),
+            )
+        
+        overlap = await self.repo.check_overlap(
+            school_id=school_id,
+            scale_id=scale_id,
+            min_percentage=min_pct,
+            max_percentage=max_pct,
+        )
+
+        if overlap:
+            raise InvalidDataError(
+            "Grade percentage range overlaps with existing definition"
+        )
 
         obj = await self.repo.create_definition(school_id, data)
         await self.session.commit()
@@ -1935,12 +2016,13 @@ class GradeDefinitionService:
         self,
         school_id: int,
         percentage: float,
+        scale_id: int ,
         *,
         academic_year_id: int | None = None,
     ) -> Any:
         """Look up the grade for a given percentage."""
         obj = await self.repo.resolve_grade(
-            school_id, percentage, academic_year_id=academic_year_id,
+            school_id, percentage, academic_year_id=academic_year_id, scale_id=scale_id,
         )
         if obj is None:
             raise ResourceNotFoundError(
@@ -2039,6 +2121,26 @@ class QuestionBankService:
             raise InvalidDataError(
                 "MCQ questions must include options",
             )
+
+        if qtype == "mcq":
+            correct = data.get("correct_answer")
+            options = data.get("options")
+            if not correct:
+                raise InvalidDataError(
+                    "MCQ must include correct_answer"
+                )
+            if correct not in options:
+                raise InvalidDataError(
+                    "correct_answer must match option key"
+                )
+            
+        tags = data.get("topic_tags")
+
+        if tags is not None:
+            if not isinstance(tags, list):
+                raise InvalidDataError(
+                    "topic_tags must be list[str]"
+                )
 
         obj = await self.repo.create_question(school_id, data)
         await self.session.commit()
@@ -2170,14 +2272,14 @@ class ObjectiveExamService:
         self,
         school_id: int,
         data: dict[str, Any],
-        *,
-        question_ids: list[int] | None = None,
     ) -> Any:
         # Validate duration
+        question_ids = data.pop("question_ids", [])
         duration = data.get("duration_minutes")
+
         if duration is not None and duration <= 0:
             raise InvalidDataError("duration_minutes must be positive")
-
+        
         # Validate question_ids belong to this school
         if question_ids:
             for qid in question_ids:
@@ -2188,9 +2290,17 @@ class ObjectiveExamService:
                         resource_id=str(qid),
                     )
 
+        if not data.get("subject_id"):
+            raise InvalidDataError("subject_id required")
+
+        if not data.get("class_id"):
+            raise InvalidDataError("class_id required")
+
+        if not data.get("exam_date"):
+            raise InvalidDataError("exam_date required")
+
         exam = await self.repo.create_exam(school_id, data)
 
-        # Link questions
         if question_ids:
             links = [
                 {
@@ -2200,6 +2310,7 @@ class ObjectiveExamService:
                 }
                 for idx, qid in enumerate(question_ids)
             ]
+
             await self._question_link_repo.bulk_create_links(links)
 
         await self.session.commit()
@@ -2336,11 +2447,9 @@ class ObjectiveExamService:
             exam_id, offset=offset, limit=limit,
         )
 
-
 # ======================================================================
-# 19. StudentObjectiveAnswerService
+# StudentObjectiveAnswerService - FIXED
 # ======================================================================
-
 
 class StudentObjectiveAnswerService:
     """Business logic for student objective exam answer submission."""
@@ -2371,6 +2480,9 @@ class StudentObjectiveAnswerService:
     async def submit_answer(
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
+        """
+        Submit a single answer with automatic is_correct and marks_obtained calculation.
+        """
         # Validate exam belongs to school and is published
         exam = await self._exam_repo.get_exam(data["exam_id"], school_id)
         if exam is None:
@@ -2393,11 +2505,33 @@ class StudentObjectiveAnswerService:
                 resource_id=f"exam={data['exam_id']},q={data['question_id']}",
             )
 
+        question = await self.session.get(
+            QuestionBank, data["question_id"]
+        )
+        if question is None:
+            raise ResourceNotFoundError(
+                resource_type="QuestionBank",
+                resource_id=str(data["question_id"]),
+            )
+
+        # Calculate is_correct and marks_obtained
+        selected = data.get("selected_option_id")
+        correct = question.correct_answer
+        is_correct = selected == correct if selected else False
+        marks = link.marks_assigned or question.marks_default or 0
+        marks_obtained = marks if is_correct else 0
+
+        # Update data with calculated fields
+        data["is_correct"] = is_correct
+        data["marks_obtained"] = marks_obtained
+        data["answered_at"] = datetime.utcnow()
+
         obj = await self.repo.create_answer(school_id, data)
         await self.session.commit()
         logger.info(
-            "Student %d answered q=%d in exam=%d",
+            "Student %d answered q=%d in exam=%d (is_correct=%s, marks=%.2f)",
             data["student_id"], data["question_id"], data["exam_id"],
+            is_correct, marks_obtained,
         )
         return obj
 
@@ -2408,7 +2542,10 @@ class StudentObjectiveAnswerService:
         student_id: int,
         answers: list[dict[str, Any]],
     ) -> list:
-        """Submit all answers for a student in one go."""
+        """
+        Submit all answers for a student in one go with auto-calculation.
+        Each answer's is_correct and marks_obtained are computed.
+        """
         # Validate exam
         exam = await self._exam_repo.get_exam(exam_id, school_id)
         if exam is None:
@@ -2421,12 +2558,53 @@ class StudentObjectiveAnswerService:
                 "Cannot submit answers for an unpublished exam",
             )
 
-        # Stamp each answer
-        for a in answers:
-            a["exam_id"] = exam_id
-            a["student_id"] = student_id
+        evaluated_answers = []
+        now = datetime.utcnow()
 
-        result = await self.repo.bulk_create_answers(school_id, answers)
+        for ans in answers:
+            # Validate question link
+            link = await self._question_link_repo.get_by_exam_question(
+                exam_id,
+                ans["question_id"]
+            )
+            if link is None:
+                raise ResourceNotFoundError(
+                    resource_type="ObjectiveExamQuestion",
+                    resource_id=f"exam={exam_id},q={ans['question_id']}",
+                )
+
+            question = await self.session.get(
+                QuestionBank,
+                ans["question_id"]
+            )
+            if question is None:
+                raise ResourceNotFoundError(
+                    resource_type="QuestionBank",
+                    resource_id=str(ans["question_id"]),
+                )
+
+            # Calculate is_correct and marks
+            selected = ans.get("selected_option_id")
+            correct = question.correct_answer
+            is_correct = selected == correct if selected else False
+            marks = link.marks_assigned or question.marks_default or 0
+            marks_obtained = marks if is_correct else 0
+
+            evaluated_answers.append({
+                "school_id": school_id,
+                "exam_id": exam_id,
+                "student_id": student_id,
+                "question_id": ans["question_id"],
+                "selected_option_id": selected,
+                "is_correct": is_correct,
+                "marks_obtained": marks_obtained,
+                "answered_at": now,
+            })
+
+        result = await self.repo.bulk_create_answers(
+            school_id,
+            evaluated_answers
+        )
         await self.session.commit()
         logger.info(
             "Bulk submitted %d answers student=%d exam=%d school=%d",
@@ -2440,16 +2618,27 @@ class StudentObjectiveAnswerService:
         student_id: int,
         exam_id: int,
     ) -> dict[str, int]:
-        """Return correctness summary for a student's exam attempt."""
-        return await self.repo.get_correctness_summary(
-            school_id, student_id, exam_id,
+        """
+        Return correctness summary for a student's exam attempt.
+        ✓ FIXED: Returns fields matching CorrectnessSummaryResponse
+        """
+        # Use repository's get_correctness_summary for accurate DB-level calculation
+        summary = await self.repo.get_correctness_summary(
+            school_id,
+            student_id,
+            exam_id
         )
+        return {
+            "total": summary["total"],
+            "attempted": summary["attempted"],
+            "correct": summary["correct"],
+            "wrong": summary["wrong"],
+        }
 
 
 # ======================================================================
-# 20. ObjectiveExamResultService
+# ObjectiveExamResultService - FIXED
 # ======================================================================
-
 
 class ObjectiveExamResultService:
     """Business logic for objective exam results and ranking."""
@@ -2554,7 +2743,7 @@ class ObjectiveExamResultService:
                 resource_id=str(exam_id),
             )
 
-        # Get answer summary
+        # Get answer summary from DB (already has is_correct and marks_obtained)
         summary = await self._answer_repo.get_correctness_summary(
             school_id, student_id, exam_id,
         )
@@ -2580,7 +2769,6 @@ class ObjectiveExamResultService:
             "wrong_answers": summary["wrong"],
             "marks_obtained": marks_obtained,
             "total_max_marks": total_max,
-            "percentage": round(percentage, 2),
         }
 
         # Upsert
@@ -2633,8 +2821,6 @@ class ObjectiveExamResultService:
         logger.info(
             "Deleted result id=%s school_id=%s", result_id, school_id,
         )
-
-# ...existing code...
 
 # ======================================================================
 # 21. BaselineAssessmentService
@@ -3127,13 +3313,34 @@ class CoScholasticGradeService:
     async def bulk_create_grades(
         self,
         school_id: int,
-        grades: list[dict[str, Any]],
+        payload: CoScholasticGradeBulkCreate,
     ) -> list:
-        result = await self.repo.bulk_create_grades(school_id, grades)
+
+        records = []
+        for g in payload.grades:
+            records.append(
+                {
+                    "student_id": g.student_id,
+                    "co_scholastic_area_id": g.co_scholastic_area_id,
+                    "grade_obtained": g.grade_obtained,
+                    "remarks": g.remarks,
+
+                    # CRITICAL FIX
+                    "academic_year_id": payload.academic_year_id,
+                    "exam_id": payload.exam_id,
+                    "assessed_by": payload.assessed_by,
+                }
+            )
+
+        result = await self.repo.bulk_create_grades(
+            school_id,
+            records,
+        )
         await self.session.commit()
         logger.info(
             "Bulk created %d co_scholastic_grades school=%s",
-            len(result), school_id,
+            len(result),
+            school_id,
         )
         return result
 
@@ -3162,9 +3369,9 @@ class ReportCardTemplateService:
         return obj
 
     async def get_default_template(
-        self, school_id: int,
+        self, school_id: int, academic_year_id: int | None = None,
     ) -> Any:
-        obj = await self.repo.get_default_template(school_id)
+        obj = await self.repo.get_default_template(school_id, academic_year_id=academic_year_id)
         if obj is None:
             raise ResourceNotFoundError(
                 resource_type="ReportCardTemplate",
@@ -3177,11 +3384,13 @@ class ReportCardTemplateService:
         school_id: int,
         *,
         is_active: bool | None = None,
+        academic_year_id: int | None = None,
         offset: int = 0,
         limit: int = 50,
     ) -> list:
         return await self.repo.list_templates(
             school_id, is_active=is_active,
+            academic_year_id=academic_year_id,
             offset=offset, limit=limit,
         )
 

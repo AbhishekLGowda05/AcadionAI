@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class QuestionBankCreate(BaseModel):
     subject_id: int | None = Field(default=None)
-    topic_tag: str | None = Field(default=None, max_length=255)
+    topic_tags: list[str] | None = None
     complexity_level: str | None = Field(
         default=None,
         description="easy | medium | hard",
@@ -21,17 +21,19 @@ class QuestionBankCreate(BaseModel):
     question_text: str = Field(...)
     question_type: str = Field(default="mcq", max_length=50)
     options: dict[str, Any] | None = Field(default=None)
+    correct_answer: str | None = None
     marks_default: Decimal | None = Field(default=Decimal("1.00"), ge=0)
 
 
 class QuestionBankUpdate(BaseModel):
     subject_id: int | None = Field(default=None)
-    topic_tag: str | None = Field(default=None, max_length=255)
+    topic_tags: list[str] | None = None
     complexity_level: str | None = Field(default=None)
     question_text: str | None = Field(default=None)
     question_type: str | None = Field(default=None, max_length=50)
     options: dict[str, Any] | None = Field(default=None)
     marks_default: Decimal | None = Field(default=None, ge=0)
+    correct_answer: str | None = None
 
 
 class QuestionBankResponse(BaseModel):
@@ -40,7 +42,8 @@ class QuestionBankResponse(BaseModel):
     question_id: int
     school_id: int
     subject_id: int | None
-    topic_tag: str | None
+    topic_tags: list[str] | None
+    correct_answer: str | None
     complexity_level: str | None
     question_text: str
     question_type: str

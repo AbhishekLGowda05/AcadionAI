@@ -106,6 +106,20 @@ def register_jobs(scheduler: AsyncIOScheduler) -> None:
     Args:
         scheduler: APScheduler instance.
     """
+    from app.db.session import AsyncSessionLocal
+    from app.infrastructure.redis_client import get_raw_redis
+    
+    try:
+        # Verify DB is ready
+        if AsyncSessionLocal is None:
+            raise RuntimeError("Database not initialized - cannot register jobs")
+        
+        # Verify Redis is ready
+        get_raw_redis()
+    except RuntimeError as exc:
+        logger.error("Cannot register jobs - dependencies not ready: %s", exc)
+        raise
+
     from app.workers.key_rotation import rotate_expired_keys
     from app.workers.partition_maintenance import verify_partitions
     from app.workers.quota_reset import reset_monthly_quotas

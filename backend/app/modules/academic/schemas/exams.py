@@ -17,6 +17,8 @@ class ExamCreate(BaseModel):
     end_date: dt.date
     is_active: bool = Field(default=True)
     is_published: bool = Field(default=False)
+    total_marks: float | None = None
+    passing_marks: float | None = None
     class_ids: list[int] | None = Field(
         default=None,
         description="Optional list of class IDs to map on creation",
@@ -36,6 +38,8 @@ class ExamUpdate(BaseModel):
     start_date: dt.date | None = Field(default=None)
     end_date: dt.date | None = Field(default=None)
     is_active: bool | None = Field(default=None)
+    total_marks: float | None = None
+    passing_marks: float | None = None
     is_published: bool | None = Field(default=None)
 
 
@@ -51,5 +55,7 @@ class ExamResponse(BaseModel):
     end_date: dt.date
     is_active: bool | None
     is_published: bool | None
+    total_marks: float | None
+    passing_marks: float | None
     created_at: dt.datetime | None
     updated_at: dt.datetime | None

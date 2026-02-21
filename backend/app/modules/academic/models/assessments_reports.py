@@ -388,6 +388,12 @@ class ReportCardTemplate(Base):
     name: Mapped[str] = mapped_column(
         String, nullable=False,
     )
+    academic_year_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("academic_years.id"),
+        nullable=True,
+        index=True,
+    )
     layout_config: Mapped[dict | None] = mapped_column(
         JSONB, nullable=True, server_default="'{}'::jsonb",
     )
@@ -396,6 +402,12 @@ class ReportCardTemplate(Base):
     )
     is_active: Mapped[bool | None] = mapped_column(
         Boolean, nullable=True, server_default="true",
+    )
+    header_content: Mapped[dict | None] = mapped_column(
+        JSONB, nullable=True, server_default="'{}'::jsonb",
+    )
+    footer_content: Mapped[dict | None] = mapped_column(
+        JSONB, nullable=True, server_default="'{}'::jsonb",
     )
     is_default: Mapped[bool | None] = mapped_column(
         Boolean, nullable=True, server_default="false",
@@ -407,9 +419,23 @@ class ReportCardTemplate(Base):
     )
 
     __table_args__ = (
+        # ✅ UPDATED: Unique constraint includes academic_year_id
         UniqueConstraint(
-            "school_id", "name",
-            name="unique_template_name_school",
+            "school_id", "academic_year_id", "name",
+            name="unique_template_name_year_school",
+        ),
+        # ✅ ADDED: Partial unique for default per year
+        # Only one default template per school per year
+        Index(
+            "idx_unique_default_per_year",
+            "school_id", "academic_year_id",
+            unique=True,
+            postgresql_where="is_default = true",
+        ),
+        # ✅ ADDED: Index for common queries
+        Index(
+            "idx_templates_school_year",
+            "school_id", "academic_year_id", "is_active",
         ),
     )
 

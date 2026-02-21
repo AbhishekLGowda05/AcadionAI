@@ -11,6 +11,7 @@ Schema inventory:
 """
 
 import datetime as dt
+from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -30,7 +31,7 @@ class FeatureFlagResponse(BaseModel):
     description: str | None = None
     default_enabled: bool
     requires_credits: bool
-    estimated_cost_per_use: float
+    estimated_cost_per_use: Decimal
 
 
 # ======================================================================

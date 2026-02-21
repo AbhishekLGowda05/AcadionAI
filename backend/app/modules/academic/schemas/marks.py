@@ -17,8 +17,6 @@ class MarkCreate(BaseModel):
     subject_id: int = Field(..., description="FK to subjects.subject_id")
     marks_obtained: Decimal | None = Field(default=Decimal("0.00"), ge=0)
     max_marks: Decimal = Field(default=Decimal("100.00"), gt=0)
-    grade_obtained: str | None = Field(default=None, max_length=20)
-    grade_point: Decimal | None = Field(default=None)
     remarks: str | None = Field(default=None)
     is_absent: bool = Field(default=False)
     entry_mode: Literal["manual", "bulk_upload", "objective_exam"] = Field(
@@ -83,3 +81,10 @@ class SubjectStatisticsResponse(BaseModel):
     min_marks: float
     max_marks: float
     absent_count: int
+    exam_id: int
+    subject_id: int
+    present_count: int
+    pass_percentage: float
+    pass_count: int
+    fail_count: int
+    

@@ -13,6 +13,7 @@ Schema inventory:
 """
 
 import datetime as dt
+from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -47,9 +48,9 @@ class AIQuotaCreate(BaseModel):
         le=20,
         description="Max simultaneous AI agent jobs",
     )
-    monthly_limit_usd: float = Field(
-        default=100.00,
-        ge=0.0,
+    monthly_limit_usd: Decimal = Field(
+        default=Decimal("100.00"),
+        ge=0,
         description="Hard spend cap in USD per month",
     )
     usage_alert_threshold_pct: int = Field(
@@ -88,7 +89,7 @@ class AIQuotaUpdate(BaseModel):
     ai_credits_monthly: int | None = Field(default=None, ge=0)
     ai_requests_per_minute: int | None = Field(default=None, ge=1, le=100)
     concurrent_agent_jobs: int | None = Field(default=None, ge=1, le=20)
-    monthly_limit_usd: float | None = Field(default=None, ge=0.0)
+    monthly_limit_usd: Decimal | None = Field(default=None, ge=0)
     usage_alert_threshold_pct: int | None = Field(
         default=None, ge=50, le=100,
     )
@@ -114,14 +115,14 @@ class AIQuotaResponse(BaseModel):
     ai_credits_monthly: int
     ai_requests_per_minute: int
     concurrent_agent_jobs: int
-    monthly_limit_usd: float
+    monthly_limit_usd: Decimal
     usage_alert_threshold_pct: int
     reset_day: int
     auto_disable_on_limit: bool
 
     # Current-month counters (read-only)
     credits_used_current_month: int
-    usd_spent_current_month: float
+    usd_spent_current_month: Decimal
     last_reset_at: dt.datetime
 
     # Timestamps
@@ -144,8 +145,8 @@ class AIUsageResponse(BaseModel):
     feature: str
     feature_flag_id: int | None = None
     credits_used: int
-    estimated_cost_usd: float
-    actual_cost_usd: float | None = None
+    estimated_cost_usd: Decimal
+    actual_cost_usd: Decimal | None = None
 
     # Provider details
     provider: str | None = None
@@ -191,7 +192,7 @@ class AIUsageSummary(BaseModel):
     successful_requests: int = 0
     failed_requests: int = 0
     total_credits_used: int = 0
-    total_cost_usd: float = 0.0
+    total_cost_usd: Decimal = Decimal("0.00")
     total_prompt_tokens: int = 0
     total_completion_tokens: int = 0
     total_tokens: int = 0
