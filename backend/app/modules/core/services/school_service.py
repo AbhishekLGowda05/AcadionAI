@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from app.core.exceptions import (
     AuthorizationError,
@@ -35,8 +36,6 @@ from app.modules.core.schemas import (
 )
 
 if TYPE_CHECKING:
-    from uuid import UUID
-
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.infrastructure.encryption import EncryptionService
@@ -81,6 +80,10 @@ class SchoolService:
         """
         Get a school by ID with ownership validation.
 
+        - **admin** (``school_id`` is set): may only access their own school.
+        - **super_admin** (``school_id`` is ``None``): may access any
+          school they created (``school.created_by == user_id``).
+
         Args:
             school_id: School identifier.
             current_user: Authenticated user context from JWT.
@@ -89,7 +92,7 @@ class SchoolService:
             School response schema.
 
         Raises:
-            AuthorizationError: If the school does not belong to the user.
+            AuthorizationError: If the caller is not allowed to view the school.
             ResourceNotFoundError: If the school does not exist.
         """
         school = await self.school_repo.get(school_id)
@@ -98,10 +101,23 @@ class SchoolService:
                 resource_type="School",
                 resource_id=str(school_id),
             )
-        if school.school_id != current_user["school_id"]:
-            raise AuthorizationError(
-                message="You do not have permission to access this resource",
-            )
+
+        role = current_user.get("role")
+        caller_school_id = current_user.get("school_id")
+
+        if role == "super_admin":
+            # Super-admin may only see schools they own
+            if school.created_by != UUID(current_user["user_id"]):
+                raise AuthorizationError(
+                    message="You do not have permission to access this school",
+                )
+        else:
+            # Admin — must match their JWT school_id
+            if school.school_id != caller_school_id:
+                raise AuthorizationError(
+                    message="You do not have permission to access this resource",
+                )
+
         return SchoolResponse.model_validate(school)
 
     async def get_school_with_active_year(
@@ -201,6 +217,23 @@ class SchoolService:
         await self.redis.set_json(cache_key, summary, ttl=600)
         return summary
 
+    async def list_owned_schools(
+        self,
+        current_user: dict[str, Any],
+    ) -> list[SchoolResponse]:
+        """
+        List all schools created by the caller (super-admin only).
+
+        Args:
+            current_user: Authenticated user context from JWT.
+
+        Returns:
+            List of school response schemas.
+        """
+        owner_id = UUID(current_user["user_id"])
+        schools = await self.school_repo.list_owned_by(owner_id)
+        return [SchoolResponse.model_validate(s) for s in schools]
+
     # ------------------------------------------------------------------
     # School — Write
     # ------------------------------------------------------------------
@@ -228,9 +261,9 @@ class SchoolService:
             DuplicateResourceError: If the school name already exists.
         """
         try:
-            school = await self.school_repo.create_school(
-                data.model_dump(exclude_none=True),
-            )
+            school_data = data.model_dump(exclude_none=True)
+            school_data["created_by"] = UUID(current_user["user_id"])
+            school = await self.school_repo.create_school(school_data)
 
             # Audit log
             await self.audit_repo.log_action({
@@ -443,6 +476,138 @@ class SchoolService:
 
             return SchoolResponse.model_validate(updated_school)
         except (ResourceNotFoundError, EncryptionError):
+            await self.session.rollback()
+            raise
+        except Exception:
+            await self.session.rollback()
+            raise
+
+    # ------------------------------------------------------------------
+    # Suspend / Activate
+    # ------------------------------------------------------------------
+
+    async def suspend_school(
+        self,
+        school_id: int,
+        reason: str,
+        current_user: dict[str, Any],
+        ip_address: str | None = None,
+        request_id: str | None = None,
+    ) -> SchoolResponse:
+        """
+        Suspend a school. **Super-admin only.**
+
+        Args:
+            school_id: School to suspend.
+            reason: Human-readable suspension reason.
+            current_user: Authenticated user context from JWT.
+            ip_address: Caller IP for audit logging.
+            request_id: Request correlation ID.
+
+        Returns:
+            Updated school response.
+
+        Raises:
+            ResourceNotFoundError: If the school does not exist.
+        """
+        try:
+            school = await self.school_repo.get(school_id)
+            if school is None:
+                raise ResourceNotFoundError(
+                    resource_type="School",
+                    resource_id=str(school_id),
+                )
+
+            await self.school_repo.suspend_school(school_id, reason)
+
+            await self.audit_repo.log_action({
+                "school_id": school_id,
+                "user_id": current_user["user_id"],
+                "action": "SUSPEND",
+                "table_name": "schools",
+                "record_id": str(school_id),
+                "old_data": {
+                    "is_suspended": school.is_suspended,
+                    "suspension_reason": school.suspension_reason,
+                },
+                "new_data": {
+                    "is_suspended": True,
+                    "suspension_reason": reason,
+                },
+                "ip_address": ip_address,
+                "request_id": request_id,
+                "created_at": dt.datetime.now(dt.timezone.utc),
+            })
+
+            await self.redis.delete(f"school:{school_id}:config")
+            await self.session.commit()
+
+            updated = await self.school_repo.get(school_id)
+            return SchoolResponse.model_validate(updated)
+        except ResourceNotFoundError:
+            await self.session.rollback()
+            raise
+        except Exception:
+            await self.session.rollback()
+            raise
+
+    async def activate_school(
+        self,
+        school_id: int,
+        current_user: dict[str, Any],
+        ip_address: str | None = None,
+        request_id: str | None = None,
+    ) -> SchoolResponse:
+        """
+        Re-activate a suspended school. **Super-admin only.**
+
+        Args:
+            school_id: School to activate.
+            current_user: Authenticated user context from JWT.
+            ip_address: Caller IP for audit logging.
+            request_id: Request correlation ID.
+
+        Returns:
+            Updated school response.
+
+        Raises:
+            ResourceNotFoundError: If the school does not exist.
+        """
+        try:
+            school = await self.school_repo.get(school_id)
+            if school is None:
+                raise ResourceNotFoundError(
+                    resource_type="School",
+                    resource_id=str(school_id),
+                )
+
+            await self.school_repo.activate_school(school_id)
+
+            await self.audit_repo.log_action({
+                "school_id": school_id,
+                "user_id": current_user["user_id"],
+                "action": "ACTIVATE",
+                "table_name": "schools",
+                "record_id": str(school_id),
+                "old_data": {
+                    "is_suspended": school.is_suspended,
+                    "is_active": school.is_active,
+                },
+                "new_data": {
+                    "is_suspended": False,
+                    "is_active": True,
+                },
+                "ip_address": ip_address,
+                "request_id": request_id,
+                "created_at": dt.datetime.now(dt.timezone.utc),
+            })
+
+            await self.redis.delete(f"school:{school_id}:config")
+            await self.session.commit()
+
+            updated = await self.school_repo.get(school_id)
+            return SchoolResponse.model_validate(updated)
+        except ResourceNotFoundError:
             await self.session.rollback()
             raise
         except Exception:

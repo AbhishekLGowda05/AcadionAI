@@ -1,8 +1,7 @@
 """
 Role Service — RBAC Management
 
-Handles role lookups, user-role assignment/revocation, and
-cross-school admin access grants.
+Handles role lookups and user-role assignment/revocation.
 
 Business rules
 --------------
@@ -10,8 +9,8 @@ Business rules
   and read-only through the API.
 - ``UserRole`` assignment respects duplicate checks and enforces the
   rule that a user must always keep at least one role.
-- Admin school access uses ``AdminSchoolAccess`` to grant super-admins
-  cross-school management rights.
+- School ownership is tracked via ``School.created_by`` —
+  no cross-school admin access table is required.
 
 Transaction ownership
 ---------------------
@@ -31,12 +30,10 @@ from app.core.exceptions import (
     ResourceNotFoundError,
 )
 from app.modules.core.repositories import (
-    AdminAccessRepository,
     AuditRepository,
     RoleRepository,
 )
 from app.modules.core.schemas import (
-    AdminAccessResponse,
     ProfileResponse,
     RoleResponse,
     UserRoleResponse,
@@ -51,12 +48,11 @@ logger = logging.getLogger(__name__)
 class RoleService:
     """Manages role definitions, user-role assignments, and admin access."""
 
-    __slots__ = ("session", "role_repo", "admin_repo", "audit_repo")
+    __slots__ = ("session", "role_repo", "audit_repo")
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.role_repo = RoleRepository(session)
-        self.admin_repo = AdminAccessRepository(session)
         self.audit_repo = AuditRepository(session)
 
     # ------------------------------------------------------------------
@@ -242,129 +238,4 @@ class RoleService:
         """List all users with a given role within the caller's school."""
         school_id: int = current_user["school_id"]
         profiles = await self.role_repo.list_users_with_role(role_name, school_id)
-        return [ProfileResponse.model_validate(p) for p in profiles]
-
-    # ------------------------------------------------------------------
-    # Admin School Access
-    # ------------------------------------------------------------------
-
-    async def grant_admin_access(
-        self,
-        user_id: UUID,
-        school_id: int,
-        current_user: dict[str, Any],
-    ) -> AdminAccessResponse:
-        """
-        Grant cross-school admin access to a user.
-
-        Only a super-admin should call this (enforced at the endpoint layer).
-        """
-        granter_id = UUID(current_user["user_id"])
-
-        # Check for duplicate
-        already = await self.admin_repo.has_access(user_id, school_id)
-        if already:
-            raise DuplicateResourceError(
-                resource_type="AdminSchoolAccess",
-                conflicting_field="user_id, school_id",
-                details={"user_id": str(user_id), "school_id": school_id},
-            )
-
-        try:
-            access = await self.admin_repo.grant_access(
-                user_id=user_id,
-                school_id=school_id,
-                granted_by=granter_id,
-            )
-
-            await self.audit_repo.log_action({
-                "school_id": school_id,
-                "user_id": granter_id,
-                "action": "GRANT_ADMIN_ACCESS",
-                "table_name": "admin_school_access",
-                "record_id": str(access.access_id),
-                "new_data": {
-                    "user_id": str(user_id),
-                    "school_id": school_id,
-                },
-            })
-
-            await self.session.commit()
-            logger.info(
-                "Admin access to school %d granted to user %s by %s",
-                school_id, user_id, granter_id,
-            )
-            return AdminAccessResponse.model_validate(access)
-        except DuplicateResourceError:
-            raise
-        except Exception:
-            await self.session.rollback()
-            logger.exception(
-                "Failed to grant admin access to school %d for user %s",
-                school_id, user_id,
-            )
-            raise
-
-    async def revoke_admin_access(
-        self,
-        access_id: int,
-        current_user: dict[str, Any],
-    ) -> None:
-        """Revoke a cross-school admin access grant."""
-        access = await self.admin_repo.get_access(access_id)
-        if access is None:
-            raise ResourceNotFoundError(
-                resource_type="AdminSchoolAccess",
-                resource_id=str(access_id),
-            )
-
-        revoker_id = UUID(current_user["user_id"])
-
-        try:
-            await self.admin_repo.revoke_access(access_id)
-
-            await self.audit_repo.log_action({
-                "school_id": access.school_id,
-                "user_id": revoker_id,
-                "action": "REVOKE_ADMIN_ACCESS",
-                "table_name": "admin_school_access",
-                "record_id": str(access_id),
-                "old_data": {
-                    "user_id": str(access.user_id),
-                    "school_id": access.school_id,
-                },
-            })
-
-            await self.session.commit()
-            logger.info(
-                "Admin access %d revoked by %s", access_id, revoker_id,
-            )
-        except Exception:
-            await self.session.rollback()
-            logger.exception("Failed to revoke admin access %d", access_id)
-            raise
-
-    async def check_admin_access(
-        self, user_id: UUID, school_id: int,
-    ) -> bool:
-        """Check if a user has admin access to a specific school."""
-        return await self.admin_repo.has_access(user_id, school_id)
-
-    async def list_admin_schools(
-        self, user_id: UUID,
-    ) -> list[dict[str, Any]]:
-        """List all schools a user has admin access to."""
-        schools = await self.admin_repo.list_admin_schools(user_id)
-        return [
-            {"school_id": s.school_id, "name": s.name}
-            for s in schools
-        ]
-
-    async def list_school_admins(
-        self,
-        current_user: dict[str, Any],
-    ) -> list[ProfileResponse]:
-        """List all admins who have access to the caller's school."""
-        school_id: int = current_user["school_id"]
-        profiles = await self.admin_repo.list_school_admins(school_id)
         return [ProfileResponse.model_validate(p) for p in profiles]

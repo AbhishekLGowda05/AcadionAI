@@ -26,6 +26,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from app.core.exceptions import InvalidDataError, ResourceNotFoundError
 from app.modules.core.repositories import AuditRepository
@@ -36,8 +37,6 @@ from app.modules.core.schemas import (
 )
 
 if TYPE_CHECKING:
-    from uuid import UUID
-
     from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -196,10 +195,23 @@ class AuditService:
         self,
         email: str,
         hours: int = 24,
+        current_user: dict[str, Any] | None = None,
     ) -> list[LoginAttemptResponse]:
-        """Get recent login attempts for an email address."""
+        """Get recent login attempts for an email address.
+
+        Args:
+            email: Email to filter by.
+            hours: Lookback window.
+            current_user: If supplied, the caller's ``user_id`` is
+                forwarded as ``owner_id`` so the repository can apply
+                super-admin ownership scoping in the future.
+        """
+        owner_id: UUID | None = None
+        if current_user is not None:
+            owner_id = UUID(current_user["user_id"])
+
         attempts = await self.audit_repo.list_recent_login_attempts(
-            email, hours=hours,
+            email, hours=hours, owner_id=owner_id,
         )
         return [LoginAttemptResponse.model_validate(a) for a in attempts]
 

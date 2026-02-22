@@ -3,11 +3,10 @@ Core Module — FastAPI Router
 
 Complete API surface for the core platform module covering:
 
-- **Schools**        — School CRUD, payment config, suspend/activate
+- **Schools**        — School CRUD, ownership listing, payment config, suspend/activate
 - **Academic Years** — Academic year lifecycle
 - **Profiles**       — User identity, Aadhaar encryption, photo upload
 - **Roles & RBAC**   — Role listing, assignment, revocation
-- **Admin Access**   — Cross-school admin grants (super-admin)
 - **Modules**        — Module subscriptions, feature flags
 - **AI Quota**       — AI credit quotas and usage tracking
 - **Audit**          — Audit log queries, login attempt tracking
@@ -39,6 +38,7 @@ from app.infrastructure import encryption_service, storage_client
 from app.infrastructure.redis_client import RedisClient, get_redis
 from app.modules.core.schemas import (
     # School
+    PaymentConfigUpdate,
     SchoolCreate,
     SchoolResponse,
     SchoolSummary,
@@ -54,9 +54,7 @@ from app.modules.core.schemas import (
     ProfileResponse,
     ProfileUpdate,
     # Roles & Access
-    AdminAccessResponse,
     AssignRoleRequest,
-    GrantAdminAccessRequest,
     RevokeRoleRequest,
     RoleResponse,
     UserRoleResponse,
@@ -70,9 +68,7 @@ from app.modules.core.schemas import (
     SchoolFeatureFlagResponse,
     SchoolFeatureToggle,
     # AI Quota & Usage
-    AIQuotaCreate,
     AIQuotaResponse,
-    AIQuotaUpdate,
     AIUsageResponse,
     AIUsageSummary,
     # API Keys
@@ -185,6 +181,22 @@ async def get_my_school_with_active_year(
 
 
 @router.get(
+    "/schools",
+    response_model=list[SchoolResponse],
+    summary="List schools owned by the caller",
+    tags=["Core — Schools"],
+)
+async def list_owned_schools(
+    user: dict[str, Any] = _super_admin,
+    db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
+) -> list[SchoolResponse]:
+    """List all schools created by the authenticated super-admin."""
+    service = SchoolService(db, redis, encryption_service)
+    return await service.list_owned_schools(user)
+
+
+@router.get(
     "/schools/{school_id}",
     response_model=SchoolResponse,
     summary="Get school by ID",
@@ -234,7 +246,7 @@ async def update_school(
 )
 async def update_payment_config(
     school_id: int,  # noqa: ARG001
-    body: dict[str, Any],
+    body: PaymentConfigUpdate,
     request: Request,
     user: dict[str, Any] = _admin,
     db: AsyncSession = Depends(get_db),
@@ -249,9 +261,9 @@ async def update_payment_config(
     ip, rid = _extract_request_context(request)
     service = SchoolService(db, redis, encryption_service)
     return await service.update_payment_config(
-        razorpay_key_id=body.get("razorpay_key_id"),
-        razorpay_key_secret=body.get("razorpay_key_secret"),
-        razorpay_webhook_secret=body.get("razorpay_webhook_secret"),
+        razorpay_key_id=body.razorpay_key_id,
+        razorpay_key_secret=body.razorpay_key_secret,
+        razorpay_webhook_secret=body.razorpay_webhook_secret,
         current_user=user,
         ip_address=ip,
         request_id=rid,
@@ -275,31 +287,13 @@ async def suspend_school(
     """Suspend a school with a reason. **Super-admin only.**"""
     ip, rid = _extract_request_context(request)
     service = SchoolService(db, redis, encryption_service)
-    # Suspend is handled at the repo level; use update_school to set flags
-    from app.modules.core.repositories import AuditRepository, SchoolRepository
-
-    repo = SchoolRepository(db)
-    audit_repo = AuditRepository(db)
-
-    await repo.suspend_school(school_id, body.reason)
-
-    await audit_repo.log_action({
-        "school_id": school_id,
-        "user_id": user["user_id"],
-        "action": "SUSPEND",
-        "table_name": "schools",
-        "record_id": str(school_id),
-        "new_data": {"is_suspended": True, "suspension_reason": body.reason},
-        "ip_address": ip,
-        "request_id": rid,
-        "created_at": dt.datetime.now(dt.timezone.utc),
-    })
-
-    await redis.delete(f"school:{school_id}:config")
-    await db.commit()
-
-    school = await repo.get(school_id)
-    return SchoolResponse.model_validate(school)
+    return await service.suspend_school(
+        school_id=school_id,
+        reason=body.reason,
+        current_user=user,
+        ip_address=ip,
+        request_id=rid,
+    )
 
 
 @router.post(
@@ -317,31 +311,13 @@ async def activate_school(
 ) -> SchoolResponse:
     """Re-activate a suspended school. **Super-admin only.**"""
     ip, rid = _extract_request_context(request)
-
-    from app.modules.core.repositories import AuditRepository, SchoolRepository
-
-    repo = SchoolRepository(db)
-    audit_repo = AuditRepository(db)
-
-    await repo.activate_school(school_id)
-
-    await audit_repo.log_action({
-        "school_id": school_id,
-        "user_id": user["user_id"],
-        "action": "ACTIVATE",
-        "table_name": "schools",
-        "record_id": str(school_id),
-        "new_data": {"is_suspended": False, "is_active": True},
-        "ip_address": ip,
-        "request_id": rid,
-        "created_at": dt.datetime.now(dt.timezone.utc),
-    })
-
-    await redis.delete(f"school:{school_id}:config")
-    await db.commit()
-
-    school = await repo.get(school_id)
-    return SchoolResponse.model_validate(school)
+    service = SchoolService(db, redis, encryption_service)
+    return await service.activate_school(
+        school_id=school_id,
+        current_user=user,
+        ip_address=ip,
+        request_id=rid,
+    )
 
 
 # ######################################################################
@@ -922,83 +898,6 @@ async def list_users_with_role(
 
 
 # ######################################################################
-#                        ADMIN ACCESS
-# ######################################################################
-
-
-@router.post(
-    "/admin-access/grant",
-    response_model=AdminAccessResponse,
-    status_code=201,
-    summary="Grant cross-school admin access",
-    tags=["Core — Admin Access"],
-)
-async def grant_admin_access(
-    body: GrantAdminAccessRequest,
-    request: Request,
-    user: dict[str, Any] = _super_admin,
-    db: AsyncSession = Depends(get_db),
-) -> AdminAccessResponse:
-    """Grant a user admin access to another school. **Super-admin only.**"""
-    service = RoleService(db)
-    return await service.grant_admin_access(body.user_id, body.school_id, user)
-
-
-@router.post(
-    "/admin-access/revoke",
-    response_model=dict[str, bool],
-    summary="Revoke cross-school admin access",
-    tags=["Core — Admin Access"],
-)
-async def revoke_admin_access(
-    body: dict[str, Any],
-    request: Request,
-    user: dict[str, Any] = _super_admin,
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, bool]:
-    """
-    Revoke a cross-school admin access grant. **Super-admin only.**
-
-    Accepts ``{"access_id": 123}`` — the primary key of the access grant.
-    """
-    service = RoleService(db)
-    await service.revoke_admin_access(body["access_id"], user)
-    return {"success": True}
-
-
-@router.get(
-    "/admin-access/users/{user_id}",
-    response_model=list[dict[str, Any]],
-    summary="List schools a user has admin access to",
-    tags=["Core — Admin Access"],
-)
-async def list_admin_schools(
-    user_id: UUID,
-    user: dict[str, Any] = _super_admin,
-    db: AsyncSession = Depends(get_db),
-) -> list[dict[str, Any]]:
-    """List all schools a user has cross-school admin access to. **Super-admin only.**"""
-    service = RoleService(db)
-    return await service.list_admin_schools(user_id)
-
-
-@router.get(
-    "/admin-access/schools/{school_id}/admins",
-    response_model=list[ProfileResponse],
-    summary="List admins with access to a school",
-    tags=["Core — Admin Access"],
-)
-async def list_school_admins(
-    school_id: int,  # noqa: ARG001
-    user: dict[str, Any] = _super_admin,
-    db: AsyncSession = Depends(get_db),
-) -> list[ProfileResponse]:
-    """List all admins who have cross-school access to a specific school. **Super-admin only.**"""
-    service = RoleService(db)
-    return await service.list_school_admins(user)
-
-
-# ######################################################################
 #                      MODULES & FEATURE FLAGS
 # ######################################################################
 
@@ -1228,43 +1127,6 @@ async def get_ai_quota(
     return await service.get_quota(user)
 
 
-@router.post(
-    "/ai/quota",
-    response_model=AIQuotaResponse,
-    status_code=201,
-    summary="Create AI quota",
-    tags=["Core — AI Quota"],
-)
-async def create_ai_quota(
-    body: AIQuotaCreate,
-    request: Request,
-    user: dict[str, Any] = _super_admin,
-    db: AsyncSession = Depends(get_db),
-    redis: RedisClient = Depends(get_redis),
-) -> AIQuotaResponse:
-    """Create the initial AI quota for a school. **Super-admin only.**"""
-    service = AIQuotaService(db, redis)
-    return await service.create_quota(body, user)
-
-
-@router.patch(
-    "/ai/quota",
-    response_model=AIQuotaResponse,
-    summary="Update AI quota",
-    tags=["Core — AI Quota"],
-)
-async def update_ai_quota(
-    body: AIQuotaUpdate,
-    request: Request,
-    user: dict[str, Any] = _super_admin,
-    db: AsyncSession = Depends(get_db),
-    redis: RedisClient = Depends(get_redis),
-) -> AIQuotaResponse:
-    """Update AI quota configuration. **Super-admin only.**"""
-    service = AIQuotaService(db, redis)
-    return await service.update_quota(body, user)
-
-
 @router.get(
     "/ai/remaining-credits",
     summary="Get remaining AI credits",
@@ -1454,9 +1316,13 @@ async def list_login_attempts(
     """
     service = AuditService(db)
     if email:
-        return await service.list_recent_login_attempts(email, hours=hours)
-    # List all recent attempts — use the repo directly
-    return await service.list_recent_login_attempts("", hours=hours)
+        return await service.list_recent_login_attempts(
+            email, hours=hours, current_user=user,
+        )
+    # List all recent attempts
+    return await service.list_recent_login_attempts(
+        "", hours=hours, current_user=user,
+    )
 
 
 # ######################################################################

@@ -40,7 +40,7 @@ class ProfileCreate(BaseModel):
     from the JWT — it is **not** accepted in the request body.
     """
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     user_id: UUID = Field(
         ...,
@@ -55,7 +55,7 @@ class ProfileCreate(BaseModel):
     phone_number: str | None = Field(
         default=None, max_length=20,
     )
-    gender: Literal["Male", "Female", "Other", "Prefer not to say"] | None = (
+    gender: Literal["Male", "Female", "Other", "Prefer not to say", "male", "female", "other"] | None = (
         Field(default=None)
     )
     date_of_birth: dt.date | None = Field(
@@ -72,6 +72,14 @@ class ProfileCreate(BaseModel):
         pattern=r"^\d{4}$",
         description="Last 4 digits of Aadhaar (for display only)",
     )
+
+    @field_validator("gender")
+    @classmethod
+    def normalize_gender(cls, v: str | None) -> str | None:
+        if v is not None:
+            mapping = {"male": "Male", "female": "Female", "other": "Other"}
+            return mapping.get(v.lower(), v)
+        return v
 
     @field_validator("date_of_birth")
     @classmethod
@@ -109,7 +117,7 @@ class ProfileUpdate(BaseModel):
     first_name: str | None = Field(default=None, max_length=100)
     last_name: str | None = Field(default=None, max_length=100)
     phone_number: str | None = Field(default=None, max_length=20)
-    gender: Literal["Male", "Female", "Other", "Prefer not to say"] | None = (
+    gender: Literal["Male", "Female", "Other", "Prefer not to say", "male", "female", "other"] | None = (
         Field(default=None)
     )
     date_of_birth: dt.date | None = None
@@ -117,6 +125,14 @@ class ProfileUpdate(BaseModel):
     aadhaar_last4: str | None = Field(
         default=None, min_length=4, max_length=4, pattern=r"^\d{4}$",
     )
+
+    @field_validator("gender")
+    @classmethod
+    def normalize_gender(cls, v: str | None) -> str | None:
+        if v is not None:
+            mapping = {"male": "Male", "female": "Female", "other": "Other"}
+            return mapping.get(v.lower(), v)
+        return v
 
     @field_validator("date_of_birth")
     @classmethod

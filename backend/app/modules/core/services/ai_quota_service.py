@@ -8,6 +8,8 @@ Business rules
 --------------
 - Each school has at most **one** ``SchoolAIQuota`` row (UNIQUE on
   ``school_id``).
+- Quota rows are created by a backend developer via the service-role
+  key — no public create/update endpoints are exposed.
 - Usage counters (``credits_used_current_month``, ``usd_spent_current_month``)
   are atomically incremented — never client-writable.
 - ``AIUsageRecord`` is a **partitioned table**.  Every INSERT must
@@ -32,15 +34,12 @@ from uuid import UUID
 
 from app.core.constants import CACHE_TTL_AI_QUOTA
 from app.core.exceptions import (
-    DuplicateResourceError,
     QuotaExceededError,
     ResourceNotFoundError,
 )
 from app.modules.core.repositories import AIQuotaRepository, AuditRepository
 from app.modules.core.schemas import (
-    AIQuotaCreate,
     AIQuotaResponse,
-    AIQuotaUpdate,
     AIUsageResponse,
     AIUsageSummary,
 )
@@ -84,103 +83,6 @@ class AIQuotaService:
                 resource_id=str(school_id),
             )
         return AIQuotaResponse.model_validate(quota)
-
-    async def create_quota(
-        self,
-        payload: AIQuotaCreate,
-        current_user: dict[str, Any],
-    ) -> AIQuotaResponse:
-        """Create the initial AI quota for the caller's school."""
-        school_id: int = current_user["school_id"]
-        user_id = UUID(current_user["user_id"])
-
-        try:
-            quota = await self.quota_repo.create_quota(
-                school_id,
-                payload.model_dump(),
-            )
-
-            await self.audit_repo.log_action({
-                "school_id": school_id,
-                "user_id": user_id,
-                "action": "CREATE",
-                "table_name": "school_ai_quotas",
-                "record_id": str(quota.id),
-                "new_data": payload.model_dump(mode="json"),
-            })
-
-            await self.session.commit()
-
-            # Seed Redis counter
-            if self.redis:
-                remaining = quota.ai_credits_monthly - quota.credits_used_current_month
-                await self.redis.setex(
-                    f"school:{school_id}:ai_quota",
-                    CACHE_TTL_AI_QUOTA,
-                    remaining,
-                )
-
-            logger.info("AI quota created for school %d by %s", school_id, user_id)
-            return AIQuotaResponse.model_validate(quota)
-        except DuplicateResourceError:
-            raise
-        except Exception:
-            await self.session.rollback()
-            logger.exception("Failed to create AI quota for school %d", school_id)
-            raise
-
-    async def update_quota(
-        self,
-        payload: AIQuotaUpdate,
-        current_user: dict[str, Any],
-    ) -> AIQuotaResponse:
-        """Update the AI quota configuration for the caller's school."""
-        school_id: int = current_user["school_id"]
-        user_id = UUID(current_user["user_id"])
-
-        updates = payload.model_dump(exclude_unset=True)
-        if not updates:
-            raise ResourceNotFoundError(
-                resource_type="SchoolAIQuota",
-                resource_id=str(school_id),
-            )
-
-        try:
-            quota = await self.quota_repo.update_quota(school_id, updates)
-            if quota is None:
-                raise ResourceNotFoundError(
-                    resource_type="SchoolAIQuota",
-                    resource_id=str(school_id),
-                )
-
-            await self.audit_repo.log_action({
-                "school_id": school_id,
-                "user_id": user_id,
-                "action": "UPDATE",
-                "table_name": "school_ai_quotas",
-                "record_id": str(quota.id),
-                "changes": updates,
-            })
-
-            await self.session.commit()
-
-            # Refresh Redis counter
-            if self.redis:
-                remaining = quota.ai_credits_monthly - quota.credits_used_current_month
-                await self.redis.setex(
-                    f"school:{school_id}:ai_quota",
-                    CACHE_TTL_AI_QUOTA,
-                    remaining,
-                )
-
-            logger.info("AI quota updated for school %d by %s", school_id, user_id)
-            return AIQuotaResponse.model_validate(quota)
-        except ResourceNotFoundError:
-            raise
-        except Exception:
-            await self.session.rollback()
-            logger.exception("Failed to update AI quota for school %d", school_id)
-            raise
 
     # ==================================================================
     # Usage Recording

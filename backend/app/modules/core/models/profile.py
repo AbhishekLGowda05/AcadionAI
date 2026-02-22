@@ -24,7 +24,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    from app.modules.core.models.admin_access import AdminSchoolAccess
     from app.modules.core.models.role import UserRole
     from app.modules.core.models.school import School
     from app.modules.core.models.settings import UserPreference
@@ -163,12 +162,6 @@ class Profile(Base):
         back_populates="user",
         foreign_keys="[UserRole.user_id]",
         lazy="selectin",
-    )
-    admin_accesses: Mapped[list[AdminSchoolAccess]] = relationship(
-        "AdminSchoolAccess",
-        back_populates="user",
-        foreign_keys="[AdminSchoolAccess.user_id]",
-        lazy="noload",
     )
     preference: Mapped[UserPreference | None] = relationship(
         "UserPreference",

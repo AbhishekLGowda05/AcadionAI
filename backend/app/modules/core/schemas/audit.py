@@ -14,7 +14,7 @@ import datetime as dt
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # ======================================================================
 # Audit Log — Response (read-only)
@@ -45,6 +45,14 @@ class AuditLogResponse(BaseModel):
     user_agent: str | None = None
     request_id: UUID | None = None
     created_at: dt.datetime
+
+    @field_validator("ip_address", mode="before")
+    @classmethod
+    def coerce_ip_address(cls, v: Any) -> str | None:
+        """Convert PostgreSQL INET (IPv4Address/IPv6Address) to string."""
+        if v is None:
+            return v
+        return str(v)
 
 
 # ======================================================================
@@ -88,3 +96,9 @@ class LoginAttemptResponse(BaseModel):
     attempt_time: dt.datetime
     success: bool
     user_agent: str | None = None
+
+    @field_validator("ip_address", mode="before")
+    @classmethod
+    def coerce_ip_address(cls, v: Any) -> str:
+        """Convert PostgreSQL INET (IPv4Address/IPv6Address) to string."""
+        return str(v)

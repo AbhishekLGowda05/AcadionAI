@@ -15,6 +15,7 @@ Schema inventory:
 
 import datetime as dt
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -174,6 +175,9 @@ class SchoolResponse(BaseModel):
     name: str
     logo_url: str | None = None
 
+    # Ownership
+    created_by: UUID | None = None
+
     # Address
     address: str | None = None
     city: str | None = None
@@ -231,4 +235,35 @@ class SuspendSchoolRequest(BaseModel):
         min_length=5,
         max_length=1000,
         description="Human-readable reason for suspension",
+    )
+
+
+class PaymentConfigUpdate(BaseModel):
+    """
+    Payload for updating Razorpay payment gateway credentials.
+
+    All fields are optional — only supplied fields are updated.
+    Raw values are encrypted by the service before storage and are
+    **never** returned in any API response.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    razorpay_key_id: str | None = Field(
+        default=None,
+        min_length=10,
+        max_length=255,
+        description="Razorpay API Key ID (e.g. rzp_test_… or rzp_live_…)",
+    )
+    razorpay_key_secret: str | None = Field(
+        default=None,
+        min_length=10,
+        max_length=255,
+        description="Razorpay API Key Secret",
+    )
+    razorpay_webhook_secret: str | None = Field(
+        default=None,
+        min_length=10,
+        max_length=255,
+        description="Razorpay Webhook Secret (whsec_…)",
     )
