@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcadionAI - Testing Auth Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .token-display {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #28a745;
+        }
+
+        .token-display.show {
+            display: block;
+        }
+
+        .token-display h3 {
+            color: #28a745;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .token-info {
+            margin-bottom: 15px;
+        }
+
+        .token-info label {
+            color: #666;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .token-info .value {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            word-break: break-all;
+            color: #333;
+        }
+
+        .copy-btn {
+            width: 100%;
+            padding: 10px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        .copy-btn:hover {
+            background: #218838;
+        }
+
+        .error {
+            display: none;
+            padding: 12px;
+            background: #f8d7da;
+            color: #721c24;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #f5c6cb;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .success {
+            display: none;
+            padding: 12px;
+            background: #d4edda;
+            color: #155724;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #c3e6cb;
+        }
+
+        .success.show {
+            display: block;
+        }
+
+        .form-section {
+            display: none;
+        }
+
+        .form-section.active {
+            display: block;
+        }
+
+        .config-warning {
+            background: #fff3cd;
+            color: #856404;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .decoded-jwt {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            border: 1px solid #ddd;
+        }
+
+        .decoded-jwt pre {
+            margin: 0;
+            font-size: 12px;
+            color: #333;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 AcadionAI Testing Portal</h1>
+            <p>Login or Signup to get JWT tokens for API testing</p>
+        </div>
+
+        <div class="config-warning">
+            ⚠️ Make sure you've updated the <strong>SUPABASE_URL</strong> and <strong>SUPABASE_ANON_KEY</strong> below!
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('login')">Login</button>
+            <button class="tab" onclick="switchTab('signup')">Signup</button>
+        </div>
+
+        <div id="error-msg" class="error"></div>
+        <div id="success-msg" class="success"></div>
+
+        <!-- Login Form -->
+        <div id="login-form" class="form-section active">
+            <div class="form-group">
+                <label for="login-email">Email</label>
+                <input type="email" id="login-email" placeholder="admin@testschool.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" placeholder="Your password" required>
+            </div>
+
+            <button class="btn" onclick="handleLogin()" id="login-btn">
+                Login & Get Token
+            </button>
+        </div>
+
+        <!-- Signup Form -->
+        <div id="signup-form" class="form-section">
+            <div class="form-group">
+                <label for="signup-email">Email</label>
+                <input type="email" id="signup-email" placeholder="newuser@testschool.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="signup-password">Password</label>
+                <input type="password" id="signup-password" placeholder="Min 6 characters" required>
+            </div>
+
+            <div class="form-group">
+                <label for="signup-role">Role</label>
+                <select id="signup-role">
+                    <option value="admin">Admin</option>
+                    <option value="teacher">Teacher</option>
+                    <option value="student">Student</option>
+                    <option value="Parent">Parent</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="signup-school">School ID</label>
+                <input type="number" id="signup-school" placeholder="1" value="1" required>
+            </div>
+
+            <button class="btn" onclick="handleSignup()" id="signup-btn">
+                Create Account
+            </button>
+        </div>
+
+        <!-- Token Display -->
+        <div id="token-display" class="token-display">
+            <h3>✅ Success! Here's your JWT Token</h3>
+            
+            <div class="token-info">
+                <label>User ID</label>
+                <div class="value" id="user-id">-</div>
+            </div>
+
+            <div class="token-info">
+                <label>Email</label>
+                <div class="value" id="user-email">-</div>
+            </div>
+
+            <div class="token-info">
+                <label>Role</label>
+                <div class="value" id="user-role">-</div>
+            </div>
+
+            <div class="token-info">
+                <label>School ID</label>
+                <div class="value" id="user-school">-</div>
+            </div>
+
+            <div class="token-info">
+                <label>JWT Token (Copy this to Thunder Client)</label>
+                <div class="value" id="jwt-token">-</div>
+            </div>
+
+            <button class="copy-btn" onclick="copyToken()">
+                📋 Copy "Bearer [token]" to Clipboard
+            </button>
+
+            <div class="decoded-jwt">
+                <strong>Decoded JWT:</strong>
+                <pre id="decoded-jwt">-</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURATION - UPDATE THESE!
+        // ============================================
+        const SUPABASE_URL = 'https://ceeqrvuiwqmtjtabkaua.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlZXFydnVpd3FtdGp0YWJrYXVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0OTY1ODcsImV4cCI6MjA4NzA3MjU4N30.xFGTQe_up75CAEF6pAib2l_eoPZkRi01e2JYgSgnScQ'; // Get from Supabase Dashboard → Settings → API
+
+        // ============================================
+        // FUNCTIONS
+        // ============================================
+
+        function switchTab(tab) {
+            // Update tabs
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Update forms
+            document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
+            document.getElementById(`${tab}-form`).classList.add('active');
+
+            // Hide token display
+            document.getElementById('token-display').classList.remove('show');
+            hideMessages();
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('error-msg');
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+        }
+
+        function showSuccess(message) {
+            const successEl = document.getElementById('success-msg');
+            successEl.textContent = message;
+            successEl.classList.add('show');
+        }
+
+        function hideMessages() {
+            document.getElementById('error-msg').classList.remove('show');
+            document.getElementById('success-msg').classList.remove('show');
+        }
+
+        function decodeJWT(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function displayToken(token, user) {
+            const decoded = decodeJWT(token);
+            
+            // Display user info
+            document.getElementById('user-id').textContent = user.id || decoded.sub;
+            document.getElementById('user-email').textContent = user.email || decoded.email;
+            document.getElementById('user-role').textContent = decoded.app_metadata?.role || 'Not set';
+            document.getElementById('user-school').textContent = decoded.app_metadata?.school_id || 'Not set';
+            
+            // Display token
+            document.getElementById('jwt-token').textContent = token;
+            
+            // Display decoded JWT
+            document.getElementById('decoded-jwt').textContent = JSON.stringify(decoded, null, 2);
+            
+            // Show token display
+            document.getElementById('token-display').classList.add('show');
+        }
+
+        function copyToken() {
+            const token = document.getElementById('jwt-token').textContent;
+            const bearerToken = `Bearer ${token}`;
+            
+            navigator.clipboard.writeText(bearerToken).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✅ Copied!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        async function handleLogin() {
+            hideMessages();
+            
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            if (!email || !password) {
+                showError('Please enter email and password');
+                return;
+            }
+
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Logging in...';
+
+            try {
+                const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+                    method: 'POST',
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showSuccess('Login successful!');
+                    displayToken(data.access_token, data.user);
+                } else {
+                    showError(data.error_description || data.msg || 'Login failed');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Login & Get Token';
+            }
+        }
+
+        async function handleSignup() {
+            hideMessages();
+            
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            const role = document.getElementById('signup-role').value;
+            const schoolId = parseInt(document.getElementById('signup-school').value);
+
+            if (!email || !password) {
+                showError('Please enter email and password');
+                return;
+            }
+
+            if (password.length < 6) {
+                showError('Password must be at least 6 characters');
+                return;
+            }
+
+            const btn = document.getElementById('signup-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Creating account...';
+
+            try {
+                const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+                    method: 'POST',
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email,
+                        password,
+                        data: {
+                            role: role,
+                            school_id: schoolId
+                        }
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showSuccess(`Account created! Check email for confirmation. Note: User role needs to be assigned in user_roles table.`);
+                    
+                    // If auto-confirm is enabled, display token
+                    if (data.access_token) {
+                        displayToken(data.access_token, data.user);
+                    }
+                } else {
+                    showError(data.error_description || data.msg || 'Signup failed');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Create Account';
+            }
+        }
+
+        // Handle Enter key
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const activeForm = document.querySelector('.form-section.active');
+                if (activeForm.id === 'login-form') {
+                    handleLogin();
+                } else {
+                    handleSignup();
+                }
+            }
+        });
+
+        // Check configuration on load
+        window.onload = function() {
+            if (SUPABASE_ANON_KEY === 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1d2xyY2djeW5hbm14YnZja3lkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEzMTg1MTEsImV4cCI6MjA4Njg5NDUxMX0.DBLTarNy2SvGyKBRbqCCgkvMTwPNujzFPi0S1F_cmu0') {
+                showError('⚠️ Please update SUPABASE_ANON_KEY in the HTML file first!');
+            }
+        };
+    </script>
+</body>
+</html>

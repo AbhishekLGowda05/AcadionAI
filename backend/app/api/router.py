@@ -22,12 +22,19 @@ Router tree:
 """
 
 from __future__ import annotations
-
 from fastapi import APIRouter
-
+from app.api.v1 import  core_router
 from app.api.v1.academic import router as academic_router
 
+
 api_router = APIRouter()
+
+# -- Core Platform -----------------------------------------------------------
+api_router.include_router(
+    core_router.router,
+    prefix="/v1/core",
+    tags=["Core"],
+)
 
 # -- Academic Structure ------------------------------------------------------
 api_router.include_router(academic_router, prefix="/v1", tags=["Academic"])

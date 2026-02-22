@@ -31,8 +31,6 @@ Schema inventory (40 schemas across 10 files):
     - ``AssignRoleRequest``       — assign role to user
     - ``RevokeRoleRequest``       — revoke role from user
     - ``UserRoleResponse``        — assigned role representation
-    - ``GrantAdminAccessRequest`` — grant cross-school access
-    - ``AdminAccessResponse``     — admin access grant
 
 **Modules**
     - ``ModuleResponse``          — module catalogue entry
@@ -46,8 +44,6 @@ Schema inventory (40 schemas across 10 files):
     - ``SchoolFeatureFlagResponse`` — per-school feature state
 
 **AI Quota & Usage**
-    - ``AIQuotaCreate``           — initial quota setup
-    - ``AIQuotaUpdate``           — partial quota update
     - ``AIQuotaResponse``         — full quota state
     - ``AIUsageResponse``         — single usage record
     - ``AIUsageSummary``          — aggregated monthly summary
@@ -81,9 +77,7 @@ from app.modules.core.schemas.academic_year import (
 
 # -- AI Quota & Usage -----------------------------------------------------
 from app.modules.core.schemas.ai_usage import (
-    AIQuotaCreate,
     AIQuotaResponse,
-    AIQuotaUpdate,
     AIUsageResponse,
     AIUsageSummary,
 )
@@ -127,14 +121,13 @@ from app.modules.core.schemas.profile import (
 
 # -- Roles & Access -------------------------------------------------------
 from app.modules.core.schemas.role import (
-    AdminAccessResponse,
     AssignRoleRequest,
-    GrantAdminAccessRequest,
     RevokeRoleRequest,
     RoleResponse,
     UserRoleResponse,
 )
 from app.modules.core.schemas.school import (
+    PaymentConfigUpdate,
     SchoolCreate,
     SchoolResponse,
     SchoolSummary,
@@ -159,6 +152,7 @@ __all__ = [
     "SchoolResponse",
     "SchoolSummary",
     "SuspendSchoolRequest",
+    "PaymentConfigUpdate",
     # Academic Year
     "AcademicYearCreate",
     "AcademicYearUpdate",
@@ -173,8 +167,6 @@ __all__ = [
     "AssignRoleRequest",
     "RevokeRoleRequest",
     "UserRoleResponse",
-    "GrantAdminAccessRequest",
-    "AdminAccessResponse",
     # Modules
     "ModuleResponse",
     "SchoolModuleEnable",
@@ -185,8 +177,6 @@ __all__ = [
     "SchoolFeatureToggle",
     "SchoolFeatureFlagResponse",
     # AI Quota & Usage
-    "AIQuotaCreate",
-    "AIQuotaUpdate",
     "AIQuotaResponse",
     "AIUsageResponse",
     "AIUsageSummary",

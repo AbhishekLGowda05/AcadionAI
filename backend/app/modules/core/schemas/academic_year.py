@@ -27,7 +27,7 @@ class AcademicYearCreate(BaseModel):
     ``school_id`` is **not** accepted — it comes from the JWT context.
     """
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     name: str = Field(
         ...,

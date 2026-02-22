@@ -57,7 +57,7 @@ class SchoolModuleEnable(BaseModel):
     ``enabled_by`` is set by the service layer from the current user.
     """
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     module_id: int = Field(
         ...,

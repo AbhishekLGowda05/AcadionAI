@@ -16,7 +16,6 @@ Model inventory (19 models across 9 files):
     - ``Profile``         — User identity (linked to auth.users)
     - ``Role``            — Platform-wide role definitions
     - ``UserRole``        — User ↔ Role many-to-many
-    - ``AdminSchoolAccess`` — Cross-school admin access grants
 
 **Module & Feature Management**
     - ``Module``          — Platform module catalogue
@@ -48,7 +47,6 @@ from app.modules.core.models.academic_year import AcademicYear
 # -- Identity & Access Control -----------------------------------------------
 from app.modules.core.models.profile import Profile
 from app.modules.core.models.role import Role, UserRole
-from app.modules.core.models.admin_access import AdminSchoolAccess
 
 # -- Module & Feature Management ---------------------------------------------
 from app.modules.core.models.module import Module, SchoolModule
@@ -74,7 +72,6 @@ __all__ = [
     "Profile",
     "Role",
     "UserRole",
-    "AdminSchoolAccess",
     # Module & Feature Management
     "Module",
     "SchoolModule",

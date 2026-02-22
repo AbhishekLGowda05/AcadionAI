@@ -226,7 +226,9 @@ async def update_stream(
 
 @router.delete(
     "/streams/{stream_id}",
+
     status_code=status.HTTP_204_NO_CONTENT,
+
     summary="Delete a stream",
 )
 async def delete_stream(
@@ -320,7 +322,9 @@ async def update_subject(
 
 @router.delete(
     "/subjects/{subject_id}",
+
     status_code=status.HTTP_204_NO_CONTENT,
+
     summary="Delete a subject",
 )
 async def delete_subject(
@@ -370,7 +374,9 @@ async def create_stream_subject(
 
 @router.delete(
     "/streams/{stream_id}/subjects/{subject_id}",
+
     status_code=status.HTTP_204_NO_CONTENT,
+
     summary="Unlink a subject from a stream",
 )
 async def delete_stream_subject(
@@ -467,7 +473,9 @@ async def update_class(
 
 @router.delete(
     "/classes/{class_id}",
+
     status_code=status.HTTP_204_NO_CONTENT,
+
     summary="Delete a class",
 )
 async def delete_class(
@@ -535,7 +543,9 @@ async def update_class_subject(
 
 @router.delete(
     "/class-subjects/{class_subject_id}",
+
     status_code=status.HTTP_204_NO_CONTENT,
+
     summary="Remove a subject from a class",
 )
 async def delete_class_subject(
@@ -628,9 +638,11 @@ async def update_period(
 
 
 @router.delete(
+
     "/periods/{period_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete a period",
+
 )
 async def delete_period(
     period_id: int,

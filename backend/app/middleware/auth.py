@@ -167,7 +167,7 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
                 error_code="MISSING_USER_ID",
             )
 
-        if not user.get("school_id"):
+        if user.get("school_id") is None and user.get("role") != "super_admin":
             logger.warning(
                 "JWT missing school_id in app_metadata (user_id=%s)",
                 user.get("user_id"),

@@ -19,16 +19,16 @@ from __future__ import annotations
 
 import datetime as dt
 from typing import TYPE_CHECKING, Any
+from uuid import UUID as PyUUID
 
 from sqlalchemy import Boolean, DateTime, LargeBinary, String, Text, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
 if TYPE_CHECKING:
     from app.modules.core.models.academic_year import AcademicYear
-    from app.modules.core.models.admin_access import AdminSchoolAccess
     from app.modules.core.models.ai_usage import AIUsageRecord, SchoolAIQuota
     from app.modules.core.models.audit_log import AuditLog
     from app.modules.core.models.feature_flag import SchoolFeatureFlag
@@ -92,6 +92,20 @@ class School(Base):
         primary_key=True,
         autoincrement=True,
         comment="Auto-incrementing tenant identifier",
+    )
+
+    # ------------------------------------------------------------------
+    # Ownership — which super_admin created this school
+    # ------------------------------------------------------------------
+    # NOTE: The FK to auth.users exists in the real DB but is NOT declared
+    # here because ``auth.users`` is managed by Supabase and has no
+    # SQLAlchemy model.  Declaring ForeignKey("auth.users.id") causes
+    # NoReferencedTableError at flush time.
+    created_by: Mapped[PyUUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        nullable=True,
+        index=True,
+        comment="UUID of the super_admin who created this school",
     )
 
     # ------------------------------------------------------------------
@@ -214,11 +228,6 @@ class School(Base):
     )
     profiles: Mapped[list[Profile]] = relationship(
         "Profile",
-        back_populates="school",
-        lazy="noload",
-    )
-    admin_accesses: Mapped[list[AdminSchoolAccess]] = relationship(
-        "AdminSchoolAccess",
         back_populates="school",
         lazy="noload",
     )

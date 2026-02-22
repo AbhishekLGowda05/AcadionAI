@@ -7,9 +7,8 @@ Role & User-Role Schemas — RBAC API Contracts
 Schema inventory:
     - ``RoleResponse``      — read-only role definition
     - ``AssignRoleRequest``  — payload to assign a role to a user
+    - ``RevokeRoleRequest``  — payload to revoke a role from a user
     - ``UserRoleResponse``   — representation of an assigned role
-    - ``AdminAccessResponse`` — cross-school admin access grant
-    - ``GrantAdminAccessRequest`` — payload to grant cross-school access
 """
 
 import datetime as dt
@@ -46,7 +45,7 @@ class RoleResponse(BaseModel):
 class AssignRoleRequest(BaseModel):
     """Payload to assign a role to a user."""
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     user_id: UUID = Field(
         ...,
@@ -62,7 +61,7 @@ class AssignRoleRequest(BaseModel):
 class RevokeRoleRequest(BaseModel):
     """Payload to revoke a role from a user."""
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     user_id: UUID = Field(
         ...,
@@ -92,35 +91,3 @@ class UserRoleResponse(BaseModel):
     )
     assigned_at: dt.datetime
     assigned_by: UUID | None = None
-
-
-# ======================================================================
-# Admin School Access
-# ======================================================================
-
-class GrantAdminAccessRequest(BaseModel):
-    """Payload to grant a super-admin cross-school access."""
-
-    model_config = ConfigDict(strict=True, extra="forbid")
-
-    user_id: UUID = Field(
-        ...,
-        description="Admin user receiving cross-school access",
-    )
-    school_id: int = Field(
-        ...,
-        gt=0,
-        description="School to grant access to",
-    )
-
-
-class AdminAccessResponse(BaseModel):
-    """Represents a cross-school admin access grant."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    access_id: int
-    user_id: UUID
-    school_id: int
-    granted_at: dt.datetime
-    granted_by: UUID | None = None

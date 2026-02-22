@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import secrets
 import time
+import uuid
 import base64
 import requests
 from typing import Any
@@ -140,12 +141,23 @@ def extract_user_claims(payload: dict[str, Any]) -> dict[str, Any]:
     app_metadata = payload.get("app_metadata", {})
     user_metadata = payload.get("user_metadata", {})
 
+    # The custom_access_token_hook writes the role as "app_role" in
+    # app_metadata to avoid clashing with Supabase's built-in "role"
+    # claim.  We check "app_role" first, then fall back to "role" in
+    # app_metadata, then user_metadata, then the Supabase default.
+    role = (
+        app_metadata.get("app_role")
+        or app_metadata.get("role")
+        or user_metadata.get("role")
+        or "authenticated"
+    )
+
     return {
         "user_id": payload.get("sub", ""),
         "email": payload.get("email", ""),
-        "school_id": app_metadata.get("school_id", ""),
-        "role": app_metadata.get("role", user_metadata.get("role", "authenticated")),
-        "is_active": True,
+        "school_id": app_metadata.get("school_id"),
+        "role": role,
+        "is_active": app_metadata.get("is_active", True),
         "exp": payload.get("exp"),
     }
 
@@ -238,5 +250,5 @@ def generate_secure_key(length: int = 32) -> str:
 
 
 def generate_request_id() -> str:
-    """Generate unique request identifier."""
-    return secrets.token_urlsafe(16)
+    """Generate unique request identifier as a valid UUID4 string."""
+    return str(uuid.uuid4())

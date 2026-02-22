@@ -247,25 +247,28 @@ def _setup_signal_handlers() -> None:
     - SIGTERM: Render sends this on deployment/restart
     - SIGINT: Ctrl+C in development
 
-    On signal receipt:
-    1. Log the signal
-    2. Shut down scheduler gracefully
-    3. Exit cleanly
+    On signal receipt we only log the signal. The actual cleanup is handled by
+    the FastAPI lifespan shutdown path (``shutdown_scheduler()`` in
+    ``app.core.events``).  Calling ``sys.exit()`` or
+    ``_scheduler.shutdown()`` inside a signal handler causes race conditions
+    with the async event loop and results in ``RuntimeError: Event loop is
+    closed`` and ``SystemExit`` tracebacks.
     """
+    import asyncio
 
     def handle_shutdown_signal(signum: int, frame: Any) -> None:  # noqa: ARG001
-        """Signal handler for graceful shutdown."""
+        """Signal handler — log only, let the event loop shut down cleanly."""
         signal_name = signal.Signals(signum).name
         logger.info("Received %s — initiating graceful shutdown", signal_name)
 
-        # Shut down scheduler synchronously (signal handlers can't be async)
-        if _scheduler:
-            _scheduler.shutdown(wait=True)
-            logger.info("Scheduler shut down successfully")
-
-        import sys
-
-        sys.exit(0)
+        # Ask the running event loop to stop; uvicorn will then trigger
+        # the lifespan shutdown path which calls shutdown_scheduler().
+        try:
+            loop = asyncio.get_running_loop()
+            loop.call_soon_threadsafe(loop.stop)
+        except RuntimeError:
+            # No running loop — nothing to stop
+            pass
 
     # Register handlers
     signal.signal(signal.SIGTERM, handle_shutdown_signal)
