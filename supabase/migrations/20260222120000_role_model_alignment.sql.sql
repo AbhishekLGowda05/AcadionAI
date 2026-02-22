@@ -51,6 +51,12 @@ DROP POLICY IF EXISTS unified_schools_INSERT ON public.schools;
 DROP POLICY IF EXISTS unified_schools_UPDATE ON public.schools;
 DROP POLICY IF EXISTS unified_schools_DELETE ON public.schools;
 
+-- Drop new-style policies if they already exist (idempotent replay)
+DROP POLICY IF EXISTS schools_select ON public.schools;
+DROP POLICY IF EXISTS schools_insert ON public.schools;
+DROP POLICY IF EXISTS schools_update ON public.schools;
+DROP POLICY IF EXISTS schools_delete ON public.schools;
+
 -- New SELECT policy
 CREATE POLICY schools_select ON public.schools
   FOR SELECT USING (
