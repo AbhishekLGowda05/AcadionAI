@@ -204,15 +204,23 @@ ON CONFLICT (school_id) DO UPDATE SET
 -- =============================================================================
 -- Default settings for the test school.
 
-INSERT INTO public.school_settings (school_id, timezone, date_format, currency, language, academic_year_id)
-VALUES (
-  1,
-  'Asia/Kolkata',
-  'DD/MM/YYYY',
-  'INR',
-  'en',
-  1
+INSERT INTO school_settings (
+  school_id,
+  setting_key,
+  setting_value,
+  description,
+  is_encrypted,
+  updated_at
 )
+VALUES
+(
+  1,
+  'timezone',
+  'Asia/Kolkata',
+  'School timezone',
+  false,
+  NOW()
+);
 ON CONFLICT (school_id) DO UPDATE SET
   timezone = EXCLUDED.timezone,
   currency = EXCLUDED.currency;
