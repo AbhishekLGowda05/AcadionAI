@@ -2,24 +2,26 @@
 -- AcadionAI Preview Database Seed File
 -- =============================================================================
 -- PURPOSE: Seeds all reference/master data needed to test core endpoints.
---          Run this in the Supabase SQL Editor on your preview database,
---          OR paste it into supabase/seed.sql to run automatically on each
---          new preview branch.
+--          Runs automatically on each new Supabase preview branch after
+--          migrations have been applied.
+--
+-- ARCHITECTURE (two-school model, set by migration 20260221160000):
+--   school_id=1  "AcadionAI Internal"   — platform/super_admin accounts
+--   school_id=2  "Springfield Academy"  — test school for all other roles
 --
 -- WHAT THIS SEEDS:
 --   1. roles_definition      — all 9 platform roles
---   2. modules               — all 7 platform modules  
---   3. schools               — 1 test school (Springfield Academy, school_id=1)
+--   2. modules               — all 7 platform modules
+--   3. schools               — Springfield Academy (school_id=2) with full detail
 --   4. academic_years        — 1 active academic year for the test school
 --   5. school_modules        — all modules enabled for the test school (enterprise)
 --   6. school_ai_quotas      — generous AI quota for testing AI endpoints
---   7. school_settings       — default school settings
+--   7. school_settings       — default school settings (key-value pairs)
 --
--- WHAT THIS DOES NOT SEED (created via auth + manual SQL per the Testing Guide):
+-- WHAT THIS DOES NOT SEED (created via auth + trigger):
 --   - auth.users             — created via Supabase Dashboard / signup HTML
---   - profiles               — created automatically by trigger on auth signup
+--   - profiles               — created automatically by handle_new_user trigger
 --   - user_roles             — assigned manually after user creation
---   - admin_school_access    — assigned manually for super_admin users
 --
 -- IDEMPOTENT: Safe to run multiple times. Uses ON CONFLICT DO NOTHING / DO UPDATE.
 -- =============================================================================
@@ -30,7 +32,6 @@ BEGIN;
 -- 1. ROLES DEFINITION
 -- =============================================================================
 -- Matches the exact data in production (role_ids preserved for consistency).
--- The permissions JSONB is informational-only in the current MVP architecture.
 
 INSERT INTO public.roles_definition (role_id, role_name, description, permissions, is_system_role, created_at)
 VALUES
@@ -47,15 +48,12 @@ ON CONFLICT (role_id) DO UPDATE SET
   role_name   = EXCLUDED.role_name,
   description = EXCLUDED.description;
 
--- Reset sequence to avoid conflicts after explicit ID inserts
 SELECT setval('roles_definition_role_id_seq', (SELECT MAX(role_id) FROM public.roles_definition));
 
 
 -- =============================================================================
 -- 2. MODULES
 -- =============================================================================
--- These are the platform-level module catalogue entries.
--- school_modules (per-school subscriptions) are seeded below after the school.
 
 INSERT INTO public.modules (id, slug, name, description, category, base_cost_monthly, is_ai_powered, default_enabled)
 VALUES
@@ -71,19 +69,16 @@ ON CONFLICT (id) DO UPDATE SET
   name        = EXCLUDED.name,
   description = EXCLUDED.description;
 
--- Reset sequence
 SELECT setval('modules_id_seq', (SELECT MAX(id) FROM public.modules));
 
 
 -- =============================================================================
--- 3. TEST SCHOOL
+-- 3. TEST SCHOOL (school_id=2 — Springfield Academy)
 -- =============================================================================
--- school_id = 1  |  "Springfield Academy"
--- This is the anchor school for all testing. All test users will be assigned
--- to this school. Created with dummy but valid-format data.
+-- school_id=1 (AcadionAI Internal) is created by migration 20260221160000.
+-- This seed enriches school_id=2 with full address/config detail for testing.
 --
--- NOTE: phone_number and email must pass the is_valid_phone / is_valid_email
--- check constraints defined in your DB functions.
+-- phone_number and email must pass is_valid_phone / is_valid_email CHECK constraints.
 
 INSERT INTO public.schools (
   school_id,
@@ -100,7 +95,7 @@ INSERT INTO public.schools (
   is_active,
   is_suspended
 ) VALUES (
-  1,
+  2,
   'Springfield Academy',
   '123 Test Street, Electronic City',
   'Bengaluru',
@@ -122,23 +117,25 @@ INSERT INTO public.schools (
   false
 )
 ON CONFLICT (school_id) DO UPDATE SET
-  name       = EXCLUDED.name,
-  is_active  = EXCLUDED.is_active;
+  name          = EXCLUDED.name,
+  address       = EXCLUDED.address,
+  phone_number  = EXCLUDED.phone_number,
+  email         = EXCLUDED.email,
+  configuration = EXCLUDED.configuration,
+  is_active     = EXCLUDED.is_active;
 
--- Reset sequence
-SELECT setval('schools_school_id_seq', (SELECT MAX(school_id) FROM public.schools));
+SELECT setval('schools_school_id_seq', GREATEST(10, (SELECT MAX(school_id) FROM public.schools)));
 
 
 -- =============================================================================
 -- 4. ACADEMIC YEARS
 -- =============================================================================
--- One active academic year for the test school.
--- Required by most academic endpoints (attendance, marks, exams, etc.)
+-- One active academic year for the test school (school_id=2).
 
 INSERT INTO public.academic_years (id, school_id, name, start_date, end_date, is_active, meta_data)
 VALUES (
   1,
-  1,
+  2,
   '2025-2026',
   '2025-06-01',
   '2026-03-31',
@@ -155,16 +152,17 @@ SELECT setval('academic_years_id_seq', (SELECT MAX(id) FROM public.academic_year
 -- =============================================================================
 -- 5. SCHOOL MODULES
 -- =============================================================================
--- Enable ALL modules for the test school on the 'enterprise' plan.
--- This ensures no module-gating blocks any endpoint during testing.
+-- Enable ALL modules for the test school on 'enterprise' plan.
+-- Migration 20260221160000 already seeds modules for both schools, but this
+-- ensures idempotent coverage if seed runs independently.
 
 INSERT INTO public.school_modules (school_id, module_id, enabled, plan, enabled_at, auto_renew)
 SELECT
-  1,                -- test school
-  m.id,             -- all modules
+  2,
+  m.id,
   true,
   'enterprise',
-  now(),
+  NOW(),
   true
 FROM public.modules m
 ON CONFLICT DO NOTHING;
@@ -174,62 +172,78 @@ ON CONFLICT DO NOTHING;
 -- 6. SCHOOL AI QUOTAS
 -- =============================================================================
 -- Generous limits so AI endpoints don't get blocked during testing.
+-- Column names match production schema (school_ai_quotas table).
 
 INSERT INTO public.school_ai_quotas (
   school_id,
   ai_credits_monthly,
-  ai_credits_daily,
+  ai_requests_per_minute,
+  concurrent_agent_jobs,
   monthly_limit_usd,
-  rpm_limit,
-  is_active,
+  usage_alert_threshold_pct,
   credits_used_current_month,
-  usd_spent_current_month
+  usd_spent_current_month,
+  auto_disable_on_limit
 ) VALUES (
-  1,
-  100000,   -- 100k monthly credits
-  10000,    -- 10k daily credits
-  500.00,   -- $500 USD monthly cap
-  100,      -- 100 requests per minute
-  true,
+  2,
+  100000,
+  100,
+  10,
+  500.00,
+  80,
   0,
-  0.00
+  0.00,
+  false
 )
 ON CONFLICT (school_id) DO UPDATE SET
-  ai_credits_monthly = EXCLUDED.ai_credits_monthly,
-  is_active          = EXCLUDED.is_active;
+  ai_credits_monthly     = EXCLUDED.ai_credits_monthly,
+  ai_requests_per_minute = EXCLUDED.ai_requests_per_minute,
+  monthly_limit_usd      = EXCLUDED.monthly_limit_usd,
+  auto_disable_on_limit  = EXCLUDED.auto_disable_on_limit;
 
 
 -- =============================================================================
--- 7. SCHOOL SETTINGS
+-- 7. SCHOOL SETTINGS (key-value pairs)
 -- =============================================================================
--- Default settings for the test school.
+-- The school_settings table uses a key-value schema:
+--   (school_id, setting_key) is UNIQUE  |  setting_value is JSONB
+--
+-- Each setting is a separate INSERT with ON CONFLICT on the composite key.
 
-INSERT INTO school_settings (
-  school_id,
-  setting_key,
-  setting_value,
-  description,
-  is_encrypted,
-  updated_at
-)
-VALUES
-(
-  1,
-  'timezone',
-  'Asia/Kolkata',
-  'School timezone',
-  false,
-  NOW()
-);
-ON CONFLICT (school_id) DO UPDATE SET
-  timezone = EXCLUDED.timezone,
-  currency = EXCLUDED.currency;
+INSERT INTO public.school_settings (school_id, setting_key, setting_value, description, is_encrypted, updated_at)
+VALUES (2, 'timezone', '"Asia/Kolkata"'::jsonb, 'School timezone (IANA identifier)', false, NOW())
+ON CONFLICT (school_id, setting_key) DO UPDATE SET
+  setting_value = EXCLUDED.setting_value,
+  updated_at    = EXCLUDED.updated_at;
+
+INSERT INTO public.school_settings (school_id, setting_key, setting_value, description, is_encrypted, updated_at)
+VALUES (2, 'currency', '"INR"'::jsonb, 'Default currency code (ISO 4217)', false, NOW())
+ON CONFLICT (school_id, setting_key) DO UPDATE SET
+  setting_value = EXCLUDED.setting_value,
+  updated_at    = EXCLUDED.updated_at;
+
+INSERT INTO public.school_settings (school_id, setting_key, setting_value, description, is_encrypted, updated_at)
+VALUES (2, 'academic_board', '"CBSE"'::jsonb, 'Board affiliation', false, NOW())
+ON CONFLICT (school_id, setting_key) DO UPDATE SET
+  setting_value = EXCLUDED.setting_value,
+  updated_at    = EXCLUDED.updated_at;
+
+INSERT INTO public.school_settings (school_id, setting_key, setting_value, description, is_encrypted, updated_at)
+VALUES (2, 'attendance_mode', '"daily"'::jsonb, 'Attendance tracking mode: daily or period-wise', false, NOW())
+ON CONFLICT (school_id, setting_key) DO UPDATE SET
+  setting_value = EXCLUDED.setting_value,
+  updated_at    = EXCLUDED.updated_at;
+
+INSERT INTO public.school_settings (school_id, setting_key, setting_value, description, is_encrypted, updated_at)
+VALUES (2, 'grading_system', '"percentage"'::jsonb, 'Default grading system: percentage, gpa, letter', false, NOW())
+ON CONFLICT (school_id, setting_key) DO UPDATE SET
+  setting_value = EXCLUDED.setting_value,
+  updated_at    = EXCLUDED.updated_at;
 
 
 -- =============================================================================
--- VERIFICATION QUERIES
+-- VERIFICATION
 -- =============================================================================
--- Run these after seeding to confirm everything is correct.
 
 DO $$
 BEGIN
@@ -257,13 +271,13 @@ COMMIT;
 --       Accountant@test.acadion  |  FrontOffice@test.acadion  |  Parent@test.acadion
 --
 --  2. After each user is created, note their UUID from the Auth dashboard.
+--     The handle_new_user trigger will auto-create a profile row.
 --
 --  3. Run the role-assignment SQL from the Testing Guide (Section 4.4)
---     to insert into user_roles, update profiles.school_id, and
---     insert into admin_school_access (for super_admin only).
+--     to insert into user_roles and update profiles.school_id.
 --
---  4. Update app_metadata for each user via the Supabase Admin API (curl)
---     using your SERVICE_ROLE_KEY so JWT carries app_role + school_id.
+--  4. The custom_access_token_hook (JWT hook) injects app_role + school_id
+--     into every JWT automatically — no manual curl step needed.
 --
 --  5. Log in via Thunder Client and collect tokens. Begin testing.
 -- =============================================================================

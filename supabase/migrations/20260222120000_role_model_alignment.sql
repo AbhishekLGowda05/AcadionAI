@@ -127,20 +127,6 @@ CREATE TRIGGER trg_stamp_school_created_by
 -- ────────────────────────────────────────────────────────────────
 
 
--- ────────────────────────────────────────────────────────────────
--- STEP 7: Final verification queries
--- ────────────────────────────────────────────────────────────────
-SELECT
-  s.school_id,
-  s.name,
-  s.created_by,
-  u.email AS owner_email
-FROM public.schools s
-LEFT JOIN auth.users u ON u.id = s.created_by
-ORDER BY s.school_id;
-
-SELECT * FROM public.school_ai_quotas WHERE school_id = 2;
-
 -- ================================================================
 -- END OF MIGRATION
 -- ================================================================
