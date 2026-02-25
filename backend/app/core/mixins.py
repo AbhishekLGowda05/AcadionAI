@@ -36,13 +36,11 @@ Usage::
 
 from __future__ import annotations
 
+import datetime as dt
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, func
 from sqlalchemy.orm import Mapped, mapped_column
-
-if TYPE_CHECKING:
-    import datetime as dt
 
 
 # ======================================================================
