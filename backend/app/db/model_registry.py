@@ -10,11 +10,13 @@ from app.modules.core.models.school import School
 
 # Academic
 from app.modules.academic.models.stream import Stream
-from app.modules.academic.models.teacher_stub import Teacher
+
+# HR — real Teacher model (owns the "teachers" table)
+from app.modules.hr.models.teacher import Teacher
 
 
 __all__ = [
     "School",
     "Stream",
-    "Teacher"
+    "Teacher",
 ]

@@ -14,11 +14,11 @@ Additionally, ``user_id`` (FK → profiles.user_id) links the student to their
 Supabase Auth account and profile, providing a secondary isolation chain:
 ``students.user_id → profiles.user_id → profiles.school_id``.
 
-Note on the Academic Module Stub
+Note on Cross-Module References
 ---------------------------------
-The academic module contains a minimal ``student_stub.py`` that also maps to
-``students``.  Once this full model is active, the stub must be removed to
-avoid SQLAlchemy tablename conflicts.  This is tracked as a follow-up task.
+The academic module references the ``students`` table via string-based
+ForeignKey constraints (e.g. ``ForeignKey("students.student_id")``) and
+does NOT import this model directly, avoiding circular imports.
 """
 
 from __future__ import annotations
