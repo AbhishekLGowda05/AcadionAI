@@ -25,6 +25,7 @@ The actual DB columns are ``name`` (not ``full_name``), ``phone`` (not
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 from enum import Enum
 from uuid import UUID  # noqa: TCH003
@@ -288,8 +289,8 @@ class StudentContactResponse(BaseModel):
     is_active: bool | None = None
 
     # Timestamps (inline on model, not from mixin)
-    created_at: str | None = None
-    updated_at: str | None = None
+    created_at: dt.datetime | None = None
+    updated_at: dt.datetime | None = None
 
     # ------------------------------------------------------------------
     # Computed field — portal access indicator

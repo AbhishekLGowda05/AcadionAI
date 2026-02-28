@@ -23,6 +23,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import core_router
 from app.api.v1.academic import router as academic_router
+from app.api.v1.hr import router as hr_router
 from app.api.v1.student_management import router as student_management_router
 
 api_router = APIRouter()
@@ -46,6 +47,13 @@ api_router.include_router(
     student_management_router,
     prefix="/v1",
     tags=["Student Management"],
+)
+
+# ── 4. HR Module ────────────────────────────────────────────────────────────
+api_router.include_router(
+    hr_router,
+    prefix="/v1",
+    tags=["HR"],
 )
 
 # ── 4–10. Future Modules ───────────────────────────────────────────────────

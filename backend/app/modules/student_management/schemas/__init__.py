@@ -62,6 +62,11 @@ from app.modules.student_management.schemas.student_measurement import (
     StudentMeasurementUpsert,
 )
 
+# Resolve deferred forward references now that all schemas are imported.
+# StudentResponse.contacts is typed as list[StudentContactResponse] via a
+# string annotation; Pydantic needs an explicit rebuild to resolve it.
+StudentResponse.model_rebuild()
+
 # ── Generic type variable for paginated response ─────────────────────────────
 T = TypeVar("T")
 

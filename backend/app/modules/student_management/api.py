@@ -32,7 +32,7 @@ import logging
 from typing import Annotated, Any
 from uuid import UUID  # noqa: TCH003  — needed at runtime by FastAPI Query()
 
-from fastapi import APIRouter, Depends, Path, Query, status
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import get_current_user, get_db, get_pagination_params
 from app.modules.student_management.schemas import (
@@ -520,6 +520,8 @@ async def update_guardian(
 @router.delete(
     "/{student_id}/guardians/{contact_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    response_class=Response,
     summary="Remove a guardian",
     description=(
         "Soft-delete a guardian contact. Cannot remove the sole active "
@@ -709,6 +711,23 @@ async def list_documents(
 
 
 @router.get(
+    "/{student_id}/documents/compliance",
+    summary="Check document compliance",
+    description=(
+        "Check which required documents (Aadhaar, birth certificate, "
+        "photo) a student has uploaded and which are still missing."
+    ),
+)
+async def check_document_compliance(
+    student_id: StudentId,
+    db: DbSession,
+    user: CurrentUser,
+) -> dict[str, Any]:
+    svc = StudentDocumentService(db)
+    return await svc.check_compliance(student_id, user)
+
+
+@router.get(
     "/{student_id}/documents/{document_id}",
     response_model=StudentDocumentResponse,
     summary="Get a specific document",
@@ -744,23 +763,6 @@ async def verify_document(
     verify_data = data or StudentDocumentVerify()
     svc = StudentDocumentService(db)
     return await svc.verify_document(student_id, document_id, verify_data, user)
-
-
-@router.get(
-    "/{student_id}/documents/compliance",
-    summary="Check document compliance",
-    description=(
-        "Check which required documents (Aadhaar, birth certificate, "
-        "photo) a student has uploaded and which are still missing."
-    ),
-)
-async def check_document_compliance(
-    student_id: StudentId,
-    db: DbSession,
-    user: CurrentUser,
-) -> dict[str, Any]:
-    svc = StudentDocumentService(db)
-    return await svc.check_compliance(student_id, user)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
