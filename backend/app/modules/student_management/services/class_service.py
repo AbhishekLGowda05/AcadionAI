@@ -24,6 +24,7 @@ from app.core.exceptions import (
     InvalidDataError,
     StudentNotFoundError,
 )
+from sqlalchemy import text
 from app.modules.core.repositories import AuditRepository
 from app.modules.student_management.repositories import (
     ClassHistoryRepository,
@@ -105,6 +106,31 @@ class StudentClassService:
             if student is None:
                 raise StudentNotFoundError(student_id=str(student_id))
 
+            # ── BUG #3 FIX Part C: Defensive profile.school_id check ────
+            # The record_class_history trigger looks up school_id from
+            # profiles.  If it's NULL the trigger cascades into a NULL
+            # academic_year_id → IntegrityError.  Fail fast with a clear
+            # 422 so the admin knows to repair the profile first.
+            profile_check = await self.session.execute(
+                text(
+                    "SELECT school_id FROM profiles "
+                    "WHERE user_id = :uid"
+                ),
+                {"uid": str(student.user_id)},
+            )
+            profile_row = profile_check.mappings().first()
+            if profile_row is None or profile_row["school_id"] is None:
+                raise InvalidDataError(
+                    message=(
+                        "Student profile is missing school_id — "
+                        "run profile repair first"
+                    ),
+                    details={
+                        "student_id": student_id,
+                        "user_id": str(student.user_id),
+                    },
+                )
+
             # Guard: no-op if already in this class
             if student.current_class_id == data.class_id:
                 existing = await self.history_repo.get_current_assignment(
@@ -139,6 +165,16 @@ class StudentClassService:
             )
 
             # ── Update student's current_class_id ────────────────────────
+            # BUG #3 FIX Part B: Set the Postgres session variable before
+            # updating current_class_id.  The UPDATE fires the
+            # record_class_history trigger, which needs school_id to look
+            # up the active academic_year.  If profiles.school_id is
+            # temporarily NULL (e.g. race condition), the trigger falls
+            # back to current_setting('app.current_school_id').
+            await self.session.execute(
+                text("SET LOCAL app.current_school_id = :sid"),
+                {"sid": str(school_id)},
+            )
             await self.student_repo.update(
                 student_id,
                 {"current_class_id": data.class_id},

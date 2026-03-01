@@ -22,6 +22,8 @@ import logging
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from sqlalchemy import text
+
 from app.core.constants import CACHE_TTL_STUDENT_LIST
 from app.core.exceptions import (
     DuplicateResourceError,
@@ -193,6 +195,59 @@ class StudentService:
                 student_data,
                 resource_type="Student",
                 conflicting_field="user_id",
+            )
+            logger.info(
+                "Student record created: student_id=%d user_id=%s school_id=%d",
+                student.student_id,
+                str(data.user_id),
+                school_id,
+            )
+
+            # ── BUG #1 FIX: Populate profiles.school_id for the new student ─
+            # The student's auth.users row was created by Supabase Auth,
+            # but profiles.school_id defaults to NULL.  The admin's JWT
+            # carries the correct school_id.  We write it to the new
+            # student's profile so that:
+            #   (a) RLS on user_roles allows the INSERT below, and
+            #   (b) the record_class_history trigger can look up
+            #       school_id → academic_year later.
+            result = await self.session.execute(
+                text("UPDATE profiles SET school_id = :sid WHERE user_id = :uid"),
+                {"sid": school_id, "uid": str(data.user_id)},
+            )
+            if result.rowcount == 0:
+                logger.warning(
+                    "No profile row found for user_id=%s — "
+                    "profile may not exist yet; school_id not set",
+                    str(data.user_id),
+                )
+            else:
+                logger.info(
+                    "Profile school_id set: user_id=%s school_id=%d",
+                    str(data.user_id),
+                    school_id,
+                )
+            # Flush so the profile update is visible to subsequent
+            # operations (RLS checks, triggers) within this transaction.
+            await self.session.flush()
+
+            # ── Insert user_roles for the student ────────────────────────
+            # RLS on user_roles requires profiles.school_id to be set
+            # (done above).  We insert the 'student' role so downstream
+            # role-based checks work correctly.
+            await self.session.execute(
+                text(
+                    "INSERT INTO user_roles (user_id, role, school_id) "
+                    "VALUES (:uid, 'student', :sid) "
+                    "ON CONFLICT (user_id, role, school_id) DO NOTHING"
+                ),
+                {"uid": str(data.user_id), "sid": school_id},
+            )
+            await self.session.flush()
+            logger.info(
+                "user_roles row created: user_id=%s role=student school_id=%d",
+                str(data.user_id),
+                school_id,
             )
 
             # ── Create initial class history ─────────────────────────────
@@ -787,6 +842,17 @@ class StudentService:
 
             await self.student_repo.deactivate_student(student_id, school_id)
 
+            # ── BUG #2 FIX: Refresh the ORM object from DB to avoid ─────
+            # returning stale in-memory state.  The repository uses a
+            # bulk UPDATE statement which bypasses the identity map,
+            # so the session's cached student object still shows
+            # is_active=True.  We refresh to get the committed state.
+            await self.session.refresh(student)
+            assert not student.is_active, (
+                f"Deactivation did not persist for student_id={student_id}"
+            )
+
+            # ── Post-deactivation audit log ──────────────────────────────
             await self.audit_repo.log_action({
                 "school_id": school_id,
                 "user_id": str(actor_id),
@@ -794,21 +860,25 @@ class StudentService:
                 "table_name": "students",
                 "record_id": str(student_id),
                 "old_data": {"is_active": True},
-                "new_data": {"is_active": False, "reason": reason},
+                "new_data": {
+                    "is_active": False,
+                    "reason": reason,
+                    "performed_by": str(actor_id),
+                    "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(),
+                },
                 "created_at": dt.datetime.now(dt.timezone.utc),
             })
 
             await self.session.commit()
 
             logger.info(
-                "Student deactivated: student_id=%d school_id=%d",
-                student_id, school_id,
+                "Student deactivated: student_id=%d school_id=%d reason=%s performed_by=%s",
+                student_id, school_id, reason, str(actor_id),
             )
 
-            updated = await self.student_repo.get(
-                student_id, school_id=school_id,
-            )
-            return StudentResponse.model_validate(updated)
+            # Re-fetch after commit to guarantee response matches DB
+            await self.session.refresh(student)
+            return StudentResponse.model_validate(student)
 
         except StudentNotFoundError:
             await self.session.rollback()
