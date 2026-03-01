@@ -1,0 +1,4230 @@
+================================================================================
+ ACADIONAI — HR MODULE (Module 9) — ENDPOINT TESTING SUITE
+ Production-Grade QA Reference Document
+ Generated from: app/modules/hr/api.py (1391 lines, 56 endpoints)
+ Base URL: http://localhost:8000/api/v1/hr
+ Router Chain: main.py → /api → router.py → /v1 → hr.py (re-exports api.py)
+ Module Guard: require_module("hr") — school must have HR module enabled
+ Auth: Supabase JWT via Authorization: Bearer <token>
+================================================================================
+
+TOTAL ENDPOINTS: 56
+
+SECTIONS:
+  1. Employment Statuses       (3 endpoints:  HR-001 → HR-003)
+  2. Teacher Management        (7 endpoints:  HR-004 → HR-010)
+  3. Teacher Subject Assignments (4 endpoints: HR-011 → HR-014)
+  4. Shift Management          (5 endpoints:  HR-015 → HR-019)
+  5. Attendance                (7 endpoints:  HR-020 → HR-026)
+  6. Late Arrivals             (2 endpoints:  HR-027 → HR-028)
+  7. Biometric Devices & Logs  (4 endpoints:  HR-029 → HR-032)
+  8. Leaves                    (8 endpoints:  HR-033 → HR-040)
+  9. Professional Development  (3 endpoints:  HR-041 → HR-043)
+  10. Feedback Cycles          (4 endpoints:  HR-044 → HR-047)
+  11. Staff Feedback           (3 endpoints:  HR-048 → HR-050)
+  12. Staff Wall               (9 endpoints:  HR-051 → HR-059)
+  13. Staff Tasks              (7 endpoints:  HR-060 → HR-066)
+  14. Staff Inventory          (3 endpoints:  HR-067 → HR-069)
+
+AUTHENTICATION NOTES:
+  - _any_staff = Depends(get_current_user) → Any authenticated user with valid JWT
+  - _admin     = Depends(require_role(["admin", "super_admin"])) → Admin or Super Admin only
+  - _hr_module = Depends(require_module("hr")) → Verifies school has HR module enabled
+  - school_id is ALWAYS extracted from JWT app_metadata — NEVER from request body/params
+  - user_id for self-actions is ALWAYS derived from JWT sub claim
+
+JWT TOKEN STRUCTURE:
+  {
+    "sub": "<uuid>",
+    "email": "user@school.com",
+    "app_metadata": {
+      "school_id": <int>,
+      "role": "admin" | "teacher" | "staff" | "super_admin"
+    },
+    "exp": <unix_timestamp>
+  }
+
+ERROR RESPONSE FORMAT:
+  {
+    "error": "<ERROR_CODE>",
+    "message": "<Human-readable message>",
+    "status_code": <int>,
+    "timestamp": "<ISO 8601>",
+    "details": { ... }   // optional
+  }
+
+
+================================================================================
+ SECTION 1: EMPLOYMENT STATUSES
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-001 — List Employment Statuses
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/employment-statuses
+Access Role Required: any_staff (any authenticated user)
+
+Use Case:
+  Any authenticated staff member retrieves the list of employment status
+  categories configured for the school (e.g., "Full-time", "Part-time",
+  "Contract", "Probation"). Used to populate dropdowns when creating or
+  editing teacher profiles.
+
+Business Rules Being Verified:
+  - School isolation: Only statuses belonging to the caller's school_id
+    (from JWT) are returned.
+  - No pagination — returns full list ordered by status_name ascending.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Query Parameters: None
+Path Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of EmploymentStatusResponse objects:
+  [
+    {
+      "status_id": 1,
+      "school_id": 5,
+      "status_name": "Full-time",
+      "description": "Permanent full-time employment",
+      "is_active": true
+    }
+  ]
+
+  Fields:
+    - status_id: int (PK)
+    - school_id: int
+    - status_name: str
+    - description: str | null
+    - is_active: bool
+
+Database State Expectation:
+  No mutation. Read-only query against employment_statuses table filtered
+  by school_id.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token provided or expired/invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module enabled.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-002 — Create Employment Status
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/employment-statuses
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin creates a new employment status category for the school
+  (e.g., adding "Intern" or "Visiting Faculty").
+
+Business Rules Being Verified:
+  - Only admin/super_admin can create.
+  - school_id is derived from JWT, never from body.
+  - Unique constraint on (school_id, status_name) — duplicates raise
+    DuplicateResourceError.
+  - Repository catches IntegrityError and translates to 409.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters: None
+Path Parameters: None
+
+Request Body (EmploymentStatusCreate):
+  {
+    "status_name": "Intern",
+    "description": "Short-term internship position",
+    "is_active": true
+  }
+
+  Required Fields:
+    - status_name: str (min_length=1)
+  Optional Fields:
+    - description: str | null (default: null)
+    - is_active: bool (default: true)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  EmploymentStatusResponse:
+  {
+    "status_id": 4,
+    "school_id": 5,
+    "status_name": "Intern",
+    "description": "Short-term internship position",
+    "is_active": true
+  }
+
+Database State Expectation:
+  New row inserted into employment_statuses table with school_id from JWT.
+  session.commit() called on success.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: User role is "teacher" or "staff".
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 409 DuplicateResource: Employment status with same status_name already
+    exists for this school. Error code: DUPLICATE_RESOURCE.
+  - 422 ValidationError: Missing status_name, empty string, or extra fields
+    in body.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-003 — Update Employment Status
+────────────────────────────────────────────────────────────────────────────────
+
+Method: PATCH
+Full URL: http://localhost:8000/api/v1/hr/employment-statuses/{status_id}
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin renames, deactivates, or updates description of an existing
+  employment status category.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can update.
+  - Partial update: only fields present in request body are modified.
+  - Returns 404 if status_id does not exist in the school.
+  - school_id isolation enforced in repository query.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  status_id: int (e.g., 1)
+
+Query Parameters: None
+
+Request Body (EmploymentStatusUpdate):
+  {
+    "status_name": "Full-Time Permanent",
+    "is_active": false
+  }
+
+  All fields optional:
+    - status_name: str | null
+    - description: str | null
+    - is_active: bool | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  EmploymentStatusResponse (same as HR-001 item)
+
+Database State Expectation:
+  Employment status row updated in-place. session.commit() on success.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: User role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: status_id does not exist within the school.
+    Error code: RESOURCE_NOT_FOUND.
+  - 422 ValidationError: Extra fields in body.
+
+
+================================================================================
+ SECTION 2: TEACHER MANAGEMENT
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-004 — List Active Teachers
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/teachers
+Access Role Required: any_staff
+
+Use Case:
+  Any staff member retrieves a paginated list of active teachers for the
+  school. Used in admin dashboards, teacher directories, class assignment UIs.
+
+Business Rules Being Verified:
+  - Only teachers with is_active=True and not soft-deleted are returned.
+  - School isolation via school_id from JWT.
+  - Pagination enforced via limit/offset.
+  - employment_status is eagerly loaded via joinedload.
+  - Response includes total count for pagination controls.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Path Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TeacherListResponse (PaginatedResponse):
+  {
+    "total": 85,
+    "limit": 50,
+    "offset": 0,
+    "items": [
+      {
+        "teacher_id": 1,
+        "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "school_id": 5,
+        "employee_id": "EMP-001",
+        "department": "Science",
+        "designation": "Senior Teacher",
+        "is_active": true,
+        "hire_date": "2023-08-15"
+      }
+    ]
+  }
+
+  items contain TeacherSummary objects:
+    - teacher_id: int
+    - user_id: uuid
+    - school_id: int
+    - employee_id: str | null
+    - department: str | null
+    - designation: str | null
+    - is_active: bool
+    - hire_date: date | null
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: limit < 1, limit > 200, offset < 0.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-005 — Create Teacher Profile
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/teachers
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin creates a new teacher/staff record linked to an existing user profile.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can create.
+  - Duplicate check: If a teacher with the same user_id already exists in
+    the school, raises DuplicateResourceError (409).
+  - school_id from JWT is injected into the data dict.
+  - After creation, teacher is re-fetched with subjects for full response.
+  - years_of_experience must be >= 0 (validator).
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters: None
+Path Parameters: None
+
+Request Body (TeacherCreate):
+  {
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "employee_id": "EMP-042",
+    "hire_date": "2024-03-01",
+    "employment_status_id": 1,
+    "department": "Mathematics",
+    "designation": "HOD",
+    "subject_specialization": "Algebra",
+    "years_of_experience": 12,
+    "qualifications": [
+      {"degree": "M.Sc Mathematics", "institution": "State University", "year": 2012}
+    ],
+    "certifications": [
+      {"name": "CBSE Teaching Cert", "issuer": "CBSE", "year": 2015}
+    ],
+    "is_certified": true,
+    "bio": "Experienced mathematics educator with 12 years of teaching."
+  }
+
+  Required Fields:
+    - user_id: uuid
+  Optional Fields:
+    - employee_id: str | null
+    - hire_date: date | null
+    - employment_status_id: int | null
+    - department: str | null
+    - designation: str | null
+    - subject_specialization: str | null
+    - years_of_experience: int | null (must be >= 0)
+    - qualifications: list[dict] (default: [])
+    - certifications: list[dict] (default: [])
+    - is_certified: bool (default: false)
+    - bio: str | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  TeacherResponse:
+  {
+    "teacher_id": 42,
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "school_id": 5,
+    "employee_id": "EMP-042",
+    "department": "Mathematics",
+    "designation": "HOD",
+    "is_active": true,
+    "hire_date": "2024-03-01",
+    "subject_specialization": "Algebra",
+    "years_of_experience": 12,
+    "qualifications": [...],
+    "certifications": [...],
+    "is_certified": true,
+    "bio": "Experienced mathematics educator...",
+    "created_at": "2026-03-01T10:00:00Z",
+    "updated_at": "2026-03-01T10:00:00Z",
+    "employment_status": {
+      "status_id": 1,
+      "school_id": 5,
+      "status_name": "Full-time",
+      "description": null,
+      "is_active": true
+    }
+  }
+
+Database State Expectation:
+  New row in teachers table with school_id from JWT.
+  session.commit() called. Teacher re-fetched with subjects.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 409 DuplicateResource: Teacher with same user_id already exists in school.
+    Error code: DUPLICATE_RESOURCE, conflicting_field: "user_id".
+  - 422 ValidationError: Missing user_id, invalid UUID format,
+    years_of_experience < 0, extra fields in body.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-006 — Get Teacher by Auth User ID
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/teachers/by-user/{user_id}
+Access Role Required: any_staff
+
+Use Case:
+  Fetch a teacher profile using their authentication user_id (UUID from
+  Supabase auth). Commonly used when the frontend knows the auth user but
+  not the teacher_id.
+
+Business Rules Being Verified:
+  - School isolation: Queries teacher by user_id within the caller's school.
+  - Returns 404 if no teacher is linked to the given user_id in this school.
+  - NOTE: This route is registered BEFORE the dynamic {teacher_id} route to
+    avoid path conflicts.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  user_id: uuid (e.g., "a1b2c3d4-e5f6-7890-abcd-ef1234567890")
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TeacherResponse (same as HR-005 response)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: No teacher linked to given user_id in this school.
+  - 422 ValidationError: user_id is not a valid UUID.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-007 — Get Teacher Detail with Subjects
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/teachers/{teacher_id}
+Access Role Required: any_staff
+
+Use Case:
+  Retrieve full teacher profile including eagerly loaded subject assignments.
+  Used for teacher detail pages and profile views.
+
+Business Rules Being Verified:
+  - School isolation: teacher must belong to the caller's school.
+  - Subjects are loaded via selectinload (eager loading).
+  - Returns 404 if teacher_id not found in school.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  teacher_id: int (e.g., 42)
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TeacherResponse (same as HR-005 response, includes employment_status nested object)
+
+Database State Expectation:
+  No mutation. Read-only query with eager loading of subjects.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: teacher_id does not exist in school.
+  - 422 ValidationError: teacher_id is not an integer.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-008 — Update Teacher Profile
+────────────────────────────────────────────────────────────────────────────────
+
+Method: PATCH
+Full URL: http://localhost:8000/api/v1/hr/teachers/{teacher_id}
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin updates teacher fields such as department, designation, qualifications,
+  or employment status. Partial update — only explicitly set fields are changed.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can update.
+  - user_id CANNOT be changed (not in TeacherUpdate schema).
+  - Partial update via model_dump(exclude_unset=True).
+  - If no fields provided, returns current state without DB mutation.
+  - After update, re-fetches with subjects for full response.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  teacher_id: int
+
+Request Body (TeacherUpdate):
+  {
+    "department": "Physics",
+    "designation": "Senior Lecturer",
+    "years_of_experience": 15,
+    "is_active": true
+  }
+
+  All fields optional:
+    - employee_id: str | null
+    - hire_date: date | null
+    - employment_status_id: int | null
+    - department: str | null
+    - designation: str | null
+    - subject_specialization: str | null
+    - years_of_experience: int | null (must be >= 0)
+    - qualifications: list[dict] | null
+    - certifications: list[dict] | null
+    - is_certified: bool | null
+    - bio: str | null
+    - is_active: bool | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TeacherResponse (full teacher detail with updated fields)
+
+Database State Expectation:
+  Teacher row updated in-place. session.commit() on success.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: teacher_id does not exist in school.
+  - 422 ValidationError: years_of_experience < 0, extra fields.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-009 — Soft-Delete Teacher
+────────────────────────────────────────────────────────────────────────────────
+
+Method: DELETE
+Full URL: http://localhost:8000/api/v1/hr/teachers/{teacher_id}
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin soft-deletes a teacher record. The record is NOT physically removed
+  from the database — it is marked with a deleted_at timestamp (via
+  BaseRepository soft-delete). The teacher will no longer appear in list
+  queries.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can delete.
+  - SOFT DELETE: sets deleted_at, does not remove row.
+  - Teacher repository has supports_soft_delete = True.
+  - Returns 404 if teacher not found.
+  - No response body (204 No Content).
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+
+Path Parameters:
+  teacher_id: int
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 204 No Content
+
+Expected Response Structure:
+  No response body.
+
+Database State Expectation:
+  Teacher row's deleted_at field set to current UTC timestamp.
+  Row remains in database but is excluded from _base_query() results.
+  session.commit() called.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: teacher_id does not exist in school.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-010A — Deactivate Teacher
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/teachers/{teacher_id}/deactivate
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin deactivates a teacher without deleting the record. The teacher's
+  is_active flag is set to false. The record remains fully visible but the
+  teacher is excluded from "active teachers" queries.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can deactivate.
+  - If teacher is already inactive (is_active=False), raises InvalidDataError:
+    "Teacher is already inactive".
+  - Returns 404 if teacher not found.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  teacher_id: int
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TeacherResponse with is_active: false
+
+Database State Expectation:
+  Teacher's is_active field set to false. session.commit() called.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: teacher_id does not exist in school.
+  - 400 InvalidDataError: Teacher is already inactive.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-010B — Reactivate Teacher
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/teachers/{teacher_id}/reactivate
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin reactivates a previously deactivated teacher, restoring them to
+  active status so they appear in active teacher listings again.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can reactivate.
+  - If teacher is already active (is_active=True), raises InvalidDataError:
+    "Teacher is already active".
+  - Returns 404 if teacher not found.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  teacher_id: int
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TeacherResponse with is_active: true
+
+Database State Expectation:
+  Teacher's is_active field set to true. session.commit() called.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: teacher_id does not exist in school.
+  - 400 InvalidDataError: Teacher is already active.
+
+
+================================================================================
+ SECTION 3: TEACHER SUBJECT ASSIGNMENTS
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-011 — List Subject Assignments for a Teacher
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/teachers/{teacher_id}/subjects
+Access Role Required: any_staff
+
+Use Case:
+  View all subjects assigned to a specific teacher. Used in timetable
+  planning and teacher profile views.
+
+Business Rules Being Verified:
+  - School isolation enforced via JOIN to teachers table.
+  - Returns 404 if teacher_id does not exist in the school (verified first).
+  - Returns empty list if teacher has no subject assignments.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  teacher_id: int
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of TeacherSubjectResponse:
+  [
+    {
+      "id": 1,
+      "teacher_id": 42,
+      "subject_id": 10,
+      "is_primary": true,
+      "proficiency_level": "advanced",
+      "years_teaching_subject": 8,
+      "certification_number": "MATH-2020-001",
+      "created_at": "2026-01-15T08:00:00Z"
+    }
+  ]
+
+  Fields:
+    - id: int (PK of teacher_subjects)
+    - teacher_id: int
+    - subject_id: int
+    - is_primary: bool
+    - proficiency_level: str
+    - years_teaching_subject: int
+    - certification_number: str | null
+    - created_at: datetime
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: teacher_id does not exist in school.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-012 — Assign Subject to Teacher
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/teachers/{teacher_id}/subjects
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin assigns a new subject to a teacher. If is_primary=true, all other
+  subject assignments for this teacher have is_primary cleared first.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can assign.
+  - Teacher must exist in the school (404 if not found).
+  - Duplicate check: If teacher already has the same subject_id assigned,
+    raises DuplicateResourceError (409).
+  - If is_primary=True, repository clears is_primary on all existing
+    subjects for this teacher before inserting.
+  - proficiency_level must be one of: beginner, intermediate, advanced, expert.
+  - years_teaching_subject must be >= 0.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  teacher_id: int
+
+Request Body (TeacherSubjectCreate):
+  {
+    "subject_id": 10,
+    "is_primary": true,
+    "proficiency_level": "advanced",
+    "years_teaching_subject": 5,
+    "certification_number": "PHYS-2023-042"
+  }
+
+  Required Fields:
+    - subject_id: int
+  Optional Fields:
+    - is_primary: bool (default: false)
+    - proficiency_level: str (default: "intermediate"; valid: beginner, intermediate, advanced, expert)
+    - years_teaching_subject: int (default: 0; must be >= 0)
+    - certification_number: str | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  TeacherSubjectResponse (same as HR-011 item)
+
+Database State Expectation:
+  New row in teacher_subjects table. If is_primary=True, all other
+  is_primary flags for this teacher set to false first. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: teacher_id does not exist in school.
+  - 409 DuplicateResource: Subject already assigned to this teacher.
+    conflicting_field: "subject_id".
+  - 422 ValidationError: proficiency_level not in allowed set,
+    years_teaching_subject < 0, extra fields.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-013 — Update Teacher Subject Assignment
+────────────────────────────────────────────────────────────────────────────────
+
+Method: PATCH
+Full URL: http://localhost:8000/api/v1/hr/teachers/{teacher_id}/subjects/{assignment_id}
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin updates a teacher's subject assignment (e.g., change proficiency
+  level, mark as primary, update certification).
+
+Business Rules Being Verified:
+  - Only admin/super_admin can update.
+  - School isolation enforced via JOIN in repository.
+  - If is_primary=True in updates, clears is_primary on all other subjects
+    for this teacher.
+  - Returns 404 if assignment_id not found within school scope.
+  - Partial update via model_dump(exclude_unset=True).
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  teacher_id: int
+  assignment_id: int
+
+Request Body (TeacherSubjectUpdate):
+  {
+    "is_primary": true,
+    "proficiency_level": "expert",
+    "years_teaching_subject": 10
+  }
+
+  All fields optional:
+    - is_primary: bool | null
+    - proficiency_level: str | null (valid: beginner, intermediate, advanced, expert)
+    - years_teaching_subject: int | null (must be >= 0)
+    - certification_number: str | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TeacherSubjectResponse (updated)
+
+Database State Expectation:
+  teacher_subjects row updated. If is_primary=True, other primary flags cleared.
+  session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: assignment_id not found in school scope.
+  - 422 ValidationError: Invalid proficiency_level, years_teaching_subject < 0.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-014 — Remove Subject Assignment from Teacher
+────────────────────────────────────────────────────────────────────────────────
+
+Method: DELETE
+Full URL: http://localhost:8000/api/v1/hr/teachers/{teacher_id}/subjects/{assignment_id}
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin removes a subject assignment from a teacher. This is a HARD DELETE
+  (not soft-delete) of the teacher_subjects row.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can remove.
+  - Cannot remove the primary subject if it is the ONLY assignment.
+    Service checks: if target.is_primary and len(subjects) == 1, raises
+    InvalidDataError: "Cannot remove the only subject assignment. Assign
+    another subject first."
+  - Returns 404 if assignment_id not found for this teacher in this school.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+
+Path Parameters:
+  teacher_id: int
+  assignment_id: int
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 204 No Content
+
+Expected Response Structure:
+  No response body.
+
+Database State Expectation:
+  teacher_subjects row physically deleted. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: assignment_id not found for teacher in school.
+  - 400 InvalidDataError: Attempting to remove the only primary subject.
+
+
+================================================================================
+ SECTION 4: SHIFT MANAGEMENT
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-015 — List Shift Templates
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/shifts
+Access Role Required: any_staff
+
+Use Case:
+  Any staff member views the school's shift templates (e.g., "Morning Shift",
+  "Afternoon Shift"). Used in shift assignment UIs and attendance dashboards.
+
+Business Rules Being Verified:
+  - School isolation via school_id from JWT.
+  - Ordered by shift_name ascending.
+  - Returns full list (no pagination).
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Query Parameters: None
+Path Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of StaffShiftResponse:
+  [
+    {
+      "id": 1,
+      "school_id": 5,
+      "shift_name": "Morning Shift",
+      "start_time": "08:00:00",
+      "end_time": "14:00:00",
+      "grace_period_minutes": 15,
+      "half_day_late_minutes": 120,
+      "is_default": true,
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  ]
+
+  Fields:
+    - id: int (PK)
+    - school_id: int
+    - shift_name: str
+    - start_time: time
+    - end_time: time
+    - grace_period_minutes: int
+    - half_day_late_minutes: int
+    - is_default: bool
+    - created_at: datetime
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-016 — Create Shift Template
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/shifts
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin creates a new shift template defining work hours, grace period,
+  and half-day threshold for the school.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can create.
+  - If is_default=True, all other shifts in the school have is_default
+    cleared first.
+  - end_time must be after start_time (model validator).
+  - grace_period_minutes must be 0–120.
+  - half_day_late_minutes must be 30–480.
+  - Unique constraint on (school_id, shift_name) — 409 on duplicate.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (StaffShiftCreate):
+  {
+    "shift_name": "Evening Shift",
+    "start_time": "14:00:00",
+    "end_time": "20:00:00",
+    "grace_period_minutes": 10,
+    "half_day_late_minutes": 90,
+    "is_default": false
+  }
+
+  Required Fields:
+    - shift_name: str (min_length=1)
+    - start_time: time
+    - end_time: time
+  Optional Fields:
+    - grace_period_minutes: int (default: 15; range 0–120)
+    - half_day_late_minutes: int (default: 120; range 30–480)
+    - is_default: bool (default: false)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  StaffShiftResponse (same as HR-015 item)
+
+Database State Expectation:
+  New row in staff_shifts table. If is_default=True, other defaults cleared.
+  session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 409 DuplicateResource: Shift with same name in school.
+  - 422 ValidationError: end_time <= start_time, grace_period_minutes out
+    of range, half_day_late_minutes out of range, empty shift_name.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-017 — Update Shift Template
+────────────────────────────────────────────────────────────────────────────────
+
+Method: PATCH
+Full URL: http://localhost:8000/api/v1/hr/shifts/{shift_id}
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin updates shift configuration (times, grace, half-day threshold, default).
+
+Business Rules Being Verified:
+  - Only admin/super_admin can update.
+  - If is_default=True in updates, clears other defaults.
+  - Returns 404 if shift_id not found in school.
+  - Partial update.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  shift_id: int
+
+Request Body (StaffShiftUpdate):
+  {
+    "grace_period_minutes": 20,
+    "is_default": true
+  }
+
+  All fields optional:
+    - shift_name: str | null
+    - start_time: time | null
+    - end_time: time | null
+    - grace_period_minutes: int | null (range 0–120)
+    - half_day_late_minutes: int | null (range 30–480)
+    - is_default: bool | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffShiftResponse (updated)
+
+Database State Expectation:
+  staff_shifts row updated. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: shift_id not found in school.
+  - 422 ValidationError: grace_period_minutes or half_day_late_minutes out of range.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-018 — Assign or Update User Shift (UPSERT)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/shifts/assign
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin assigns a shift to a staff member or updates their existing shift
+  assignment. Uses UPSERT logic — if the user already has an assignment,
+  it is updated rather than duplicated.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can assign.
+  - shift_id must exist in the school (verified first — 404 if not found).
+  - UPSERT via repo.assign_shift_to_user().
+  - effective_from defaults to today if not provided.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (ShiftAssignRequest):
+  {
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "shift_id": 1,
+    "effective_from": "2026-03-01"
+  }
+
+  Required Fields:
+    - user_id: uuid
+    - shift_id: int
+  Optional Fields:
+    - effective_from: date | null (defaults to today)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  ShiftAssignmentResponse:
+  {
+    "id": 12,
+    "school_id": 5,
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "shift_id": 1,
+    "effective_from": "2026-03-01",
+    "shift": {
+      "id": 1,
+      "school_id": 5,
+      "shift_name": "Morning Shift",
+      "start_time": "08:00:00",
+      "end_time": "14:00:00",
+      "grace_period_minutes": 15,
+      "half_day_late_minutes": 120,
+      "is_default": true,
+      "created_at": "2026-01-01T00:00:00Z"
+    }
+  }
+
+  Fields:
+    - id: int
+    - school_id: int
+    - user_id: uuid
+    - shift_id: int
+    - effective_from: date
+    - shift: StaffShiftResponse | null (nested)
+
+Database State Expectation:
+  Row inserted or updated in staff_shift_assignments via UPSERT.
+  session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: shift_id does not exist in school.
+  - 422 ValidationError: Invalid UUID, missing required fields.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-019 — Get User Shift Assignment
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/shifts/assignment/{user_id}
+Access Role Required: any_staff
+
+Use Case:
+  View the current shift assignment for a specific staff member.
+  Returns null if the user has no shift assigned.
+
+Business Rules Being Verified:
+  - School isolation via school_id from JWT.
+  - Returns ShiftAssignmentResponse or null (no 404 on missing).
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  user_id: uuid
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  ShiftAssignmentResponse | null
+  (Same as HR-018 response, or null if no assignment exists)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: user_id is not a valid UUID.
+
+
+================================================================================
+ SECTION 5: ATTENDANCE
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-020 — Check-In (Self)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/attendance/check-in
+Access Role Required: any_staff
+
+Use Case:
+  Staff member marks their own daily check-in. The system automatically
+  determines lateness based on the user's assigned shift and grace period.
+
+Business Rules Being Verified:
+  - user_id is ALWAYS derived from JWT sub claim — never from request body.
+  - Creates today's attendance record if it doesn't exist (get_or_create).
+  - If already checked in for today, raises InvalidDataError:
+    "Already checked in for today".
+  - Lateness computation: compares check_in_time against shift start_time +
+    grace_period_minutes. If late, creates a StaffLateArrival record.
+  - check_in_time defaults to now() UTC if not provided.
+  - attendance_mode must be one of: manual, app, web.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (CheckInRequest):
+  {
+    "check_in_time": "2026-03-01T08:15:00Z",
+    "attendance_mode": "app"
+  }
+
+  Optional Fields:
+    - check_in_time: datetime | null (defaults to now() UTC)
+  Required Fields:
+    - attendance_mode: str (default: "app"; valid: manual, app, web)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffAttendanceResponse:
+  {
+    "id": 100,
+    "school_id": 5,
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "attendance_date": "2026-03-01",
+    "check_in_time": "2026-03-01T08:15:00Z",
+    "check_out_time": null,
+    "work_duration_minutes": null,
+    "status": "present",
+    "is_late": false,
+    "late_minutes": 0,
+    "attendance_mode": "app",
+    "remarks": null,
+    "created_at": "2026-03-01T08:15:00Z"
+  }
+
+  Fields:
+    - id: int
+    - school_id: int
+    - user_id: uuid
+    - attendance_date: date
+    - check_in_time: datetime | null
+    - check_out_time: datetime | null
+    - work_duration_minutes: int | null (DB-computed, read-only)
+    - status: str
+    - is_late: bool
+    - late_minutes: int
+    - attendance_mode: str
+    - remarks: str | null
+    - created_at: datetime
+
+Database State Expectation:
+  staff_attendance row created or updated for today. If late, a
+  staff_late_arrivals row is also created. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 400 InvalidDataError: "Already checked in for today".
+  - 422 ValidationError: attendance_mode not in allowed set.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-021 — Check-Out (Self)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/attendance/check-out
+Access Role Required: any_staff
+
+Use Case:
+  Staff member marks their own daily check-out. The system computes work
+  duration and determines if the day qualifies as half-day.
+
+Business Rules Being Verified:
+  - user_id derived from JWT.
+  - Must have a check-in for today — if no record or no check_in_time,
+    raises InvalidDataError: "No check-in found for today".
+  - Must not have already checked out — if check_out_time is not null,
+    raises InvalidDataError: "Already checked out for today".
+  - check_out_time must be AFTER check_in_time — otherwise raises
+    InvalidDataError: "Check-out time must be after check-in time".
+  - Status may change to "half_day" if work_duration < half_day_late_minutes
+    from the assigned shift.
+  - check_out_time defaults to now() UTC if not provided.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (CheckOutRequest):
+  {
+    "check_out_time": "2026-03-01T16:00:00Z"
+  }
+
+  Optional Fields:
+    - check_out_time: datetime | null (defaults to now() UTC)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffAttendanceResponse (same as HR-020, with check_out_time populated)
+
+Database State Expectation:
+  staff_attendance row updated with check_out_time and possibly status.
+  session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 400 InvalidDataError: "No check-in found for today".
+  - 400 InvalidDataError: "Already checked out for today".
+  - 400 InvalidDataError: "Check-out time must be after check-in time".
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-022 — Manual Attendance Override (Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/attendance/manual
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin manually creates or overrides attendance for any staff member on
+  any date. Used for corrections, backdating, or marking holidays.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can perform manual overrides.
+  - Uses get_or_create: creates record if it doesn't exist for the date.
+  - attendance_mode is always set to "manual".
+  - status must be one of: present, absent, half_day, on_leave, holiday.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (ManualAttendanceRequest):
+  {
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "attendance_date": "2026-02-28",
+    "status": "on_leave",
+    "remarks": "Sick leave approved by principal"
+  }
+
+  Required Fields:
+    - user_id: uuid
+    - attendance_date: date
+    - status: str (valid: present, absent, half_day, on_leave, holiday)
+  Optional Fields:
+    - remarks: str | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffAttendanceResponse (with attendance_mode="manual")
+
+Database State Expectation:
+  staff_attendance row created or updated. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: status not in allowed set, missing required fields.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-023 — Get Daily Attendance Summary
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/attendance/summary/daily
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin views a school-wide daily attendance summary with counts of
+  present, absent, half-day, on-leave, and holiday staff.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can view.
+  - date query param defaults to today if not provided.
+  - Aggregates all attendance records for the school on that date.
+  - total_staff = total number of records for the day.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  date: date | null (default: today, format: YYYY-MM-DD)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  DailySummaryResponse:
+  {
+    "school_id": 5,
+    "attendance_date": "2026-03-01",
+    "present_count": 45,
+    "absent_count": 3,
+    "half_day_count": 2,
+    "on_leave_count": 5,
+    "holiday_count": 0,
+    "total_staff": 55
+  }
+
+  Fields:
+    - school_id: int
+    - attendance_date: date
+    - present_count: int
+    - absent_count: int
+    - half_day_count: int
+    - on_leave_count: int
+    - holiday_count: int
+    - total_staff: int
+
+Database State Expectation:
+  No mutation. Read-only aggregation query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-024 — Get Monthly Attendance Statistics for User
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/attendance/stats/monthly/{user_id}
+Access Role Required: any_staff (service enforces own-record-only for non-admin)
+
+Use Case:
+  View monthly attendance statistics for a specific staff member. Non-admin
+  users can only view their own stats.
+
+Business Rules Being Verified:
+  - School isolation.
+  - Non-admin users can ONLY view their own stats (user_id must match JWT
+    sub). If mismatched, raises InsufficientPermissionsError.
+  - month (1–12) and year (>= 2020) are required query params.
+  - Computes: present_days, absent_days, half_days, on_leave_days,
+    late_days, total_work_hours.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  user_id: uuid
+
+Query Parameters:
+  month: int (required, 1–12)
+  year: int (required, >= 2020)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  MonthlyStatsResponse:
+  {
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "school_id": 5,
+    "month": 2,
+    "year": 2026,
+    "present_days": 20,
+    "absent_days": 1,
+    "half_days": 1,
+    "on_leave_days": 2,
+    "late_days": 3,
+    "total_work_hours": 156.5
+  }
+
+Database State Expectation:
+  No mutation. Read-only aggregation.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Non-admin viewing another user's stats.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: month out of 1–12 range, year < 2020,
+    missing month/year params.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-025 — Get Attendance Record for User on Specific Date
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/attendance/{user_id}/{date}
+Access Role Required: any_staff (service enforces own-record-only for non-admin)
+
+Use Case:
+  View a specific day's attendance record for a staff member.
+
+Business Rules Being Verified:
+  - School isolation.
+  - Returns 404 if no attendance record exists for user+date combination.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  user_id: uuid
+  date: date (YYYY-MM-DD format)
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffAttendanceResponse (same as HR-020)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: No attendance record for this user on this date.
+  - 422 ValidationError: Invalid UUID or date format.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-026 — List Attendance Records for User in Date Range
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/attendance/{user_id}
+Access Role Required: any_staff (service enforces own-record-only for non-admin)
+
+Use Case:
+  View attendance records for a staff member over a date range. Used for
+  generating attendance reports and pay calculation.
+
+Business Rules Being Verified:
+  - School isolation.
+  - Non-admin can ONLY view their own records. If user_id != caller and
+    role is not admin, raises InsufficientPermissionsError.
+  - start_date and end_date are required query params.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  user_id: uuid
+
+Query Parameters:
+  start_date: date (required, YYYY-MM-DD)
+  end_date: date (required, YYYY-MM-DD)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of StaffAttendanceResponse (same as HR-020 items)
+
+Database State Expectation:
+  No mutation. Read-only range query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Non-admin viewing another user's records.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: Missing start_date or end_date, invalid formats.
+
+
+================================================================================
+ SECTION 6: LATE ARRIVALS
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-027 — List Late Arrival Records
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/late-arrivals
+Access Role Required: any_staff (non-admin sees only own records)
+
+Use Case:
+  View late arrival records. Admin sees all staff; non-admin sees only
+  their own records (service forces user_id = caller's user_id for non-admin).
+
+Business Rules Being Verified:
+  - Non-admin: user_id forced to caller's UUID regardless of query param.
+  - Admin: can filter by user_id query param or see all.
+  - Pagination via limit/offset.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  user_id: uuid | null (optional; admin-only filter)
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of StaffLateArrivalResponse:
+  [
+    {
+      "id": 1,
+      "school_id": 5,
+      "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "arrival_date": "2026-03-01",
+      "arrival_time": "08:35:00",
+      "late_duration_minutes": 20,
+      "reason": null,
+      "is_excused": false,
+      "recorded_at": "2026-03-01T08:35:00Z"
+    }
+  ]
+
+  Fields:
+    - id: int
+    - school_id: int
+    - user_id: uuid
+    - arrival_date: date
+    - arrival_time: time
+    - late_duration_minutes: int | null
+    - reason: str | null
+    - is_excused: bool
+    - recorded_at: datetime
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: Invalid limit/offset values.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-028 — Excuse Late Arrival (Admin Only)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/late-arrivals/{late_arrival_id}/excuse
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin excuses a late arrival record, marking it as is_excused=true with
+  an optional reason.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can excuse.
+  - Returns 404 if late_arrival_id not found in school.
+  - Sets is_excused=True and optionally updates reason.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  late_arrival_id: int
+
+Request Body (ExcuseLateRequest):
+  {
+    "reason": "Medical emergency, documentation provided"
+  }
+
+  Optional Fields:
+    - reason: str | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffLateArrivalResponse with is_excused: true
+
+Database State Expectation:
+  staff_late_arrivals row updated with is_excused=True. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: late_arrival_id not found in school.
+
+
+================================================================================
+ SECTION 7: BIOMETRIC DEVICES & LOGS
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-029 — List Biometric Devices
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/biometric/devices
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin views all registered biometric devices for the school.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can list devices (enforced in service AND
+    dependency).
+  - School isolation via school_id from JWT.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of BiometricDeviceResponse:
+  [
+    {
+      "id": 1,
+      "school_id": 5,
+      "device_name": "Main Entrance Scanner",
+      "device_ip": "192.168.1.100",
+      "device_serial": "BIO-SN-001",
+      "location": "Main Gate",
+      "status": "active",
+      "last_sync_at": "2026-03-01T08:00:00Z",
+      "created_at": "2025-12-01T00:00:00Z"
+    }
+  ]
+
+  Fields:
+    - id: int
+    - school_id: int
+    - device_name: str
+    - device_ip: str | null
+    - device_serial: str
+    - location: str | null
+    - status: str
+    - last_sync_at: datetime | null
+    - created_at: datetime
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-030 — Register Biometric Device
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/biometric/devices
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin registers a new biometric hardware device for the school.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can register.
+  - device_serial is required and must be unique (IntegrityError → 409).
+  - status must be one of: active, offline, maintenance.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (BiometricDeviceCreate):
+  {
+    "device_name": "Staff Room Scanner",
+    "device_ip": "192.168.1.101",
+    "device_serial": "BIO-SN-002",
+    "location": "Staff Room Entrance",
+    "status": "active"
+  }
+
+  Required Fields:
+    - device_name: str
+    - device_serial: str (min_length=1)
+  Optional Fields:
+    - device_ip: str | null
+    - location: str | null
+    - status: str (default: "active"; valid: active, offline, maintenance)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  BiometricDeviceResponse (same as HR-029 item)
+
+Database State Expectation:
+  New row in biometric_devices table. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 409 DuplicateResource: device_serial already exists.
+  - 422 ValidationError: status not in allowed set, empty device_serial.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-031 — Update Biometric Device
+────────────────────────────────────────────────────────────────────────────────
+
+Method: PATCH
+Full URL: http://localhost:8000/api/v1/hr/biometric/devices/{device_id}
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin updates biometric device configuration (IP, location, status, name).
+
+Business Rules Being Verified:
+  - Only admin/super_admin can update.
+  - Returns 404 if device_id not found in school.
+  - Partial update.
+  - status validation: active, offline, maintenance.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  device_id: int
+
+Request Body (BiometricDeviceUpdate):
+  {
+    "status": "maintenance",
+    "location": "Staff Room - Moved to Floor 2"
+  }
+
+  All fields optional:
+    - device_name: str | null
+    - device_ip: str | null
+    - device_serial: str | null
+    - location: str | null
+    - status: str | null (valid: active, offline, maintenance)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  BiometricDeviceResponse (updated)
+
+Database State Expectation:
+  biometric_devices row updated. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: device_id not found in school.
+  - 422 ValidationError: status not in allowed set.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-032 — Ingest Biometric Punch Logs
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/biometric/ingest
+Access Role Required: admin | super_admin
+
+Use Case:
+  Ingest bulk biometric punch logs from a physical device. Each log entry
+  represents a single punch event (in/out). The device_id must reference
+  a registered device.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can ingest.
+  - device_id must exist in the school (404 if not found).
+  - Bulk insert of log entries via repository.
+  - Updates device's last_sync_at timestamp.
+  - direction must be one of: in, out, auto (or null).
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (BiometricLogIngestRequest):
+  {
+    "device_id": 1,
+    "logs": [
+      {
+        "biometric_user_id": "BIO-USR-001",
+        "log_timestamp": "2026-03-01T08:05:00Z",
+        "direction": "in"
+      },
+      {
+        "biometric_user_id": "BIO-USR-001",
+        "log_timestamp": "2026-03-01T16:30:00Z",
+        "direction": "out"
+      },
+      {
+        "biometric_user_id": "BIO-USR-002",
+        "log_timestamp": "2026-03-01T08:10:00Z",
+        "direction": "in"
+      }
+    ]
+  }
+
+  Required Fields:
+    - device_id: int
+    - logs: list[BiometricLogEntry] (min_length=1)
+  Each BiometricLogEntry:
+    Required:
+      - biometric_user_id: str
+      - log_timestamp: datetime
+    Optional:
+      - direction: str | null (valid: in, out, auto)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  BiometricProcessResult:
+  {
+    "device_id": 1,
+    "logs_processed": 3,
+    "attendance_records_created": 0,
+    "attendance_records_updated": 0,
+    "errors": []
+  }
+
+  Fields:
+    - device_id: int
+    - logs_processed: int
+    - attendance_records_created: int
+    - attendance_records_updated: int
+    - errors: list[str]
+
+Database State Expectation:
+  Multiple rows inserted in biometric_logs table. Device last_sync_at
+  updated. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: device_id not found in school.
+  - 422 ValidationError: Empty logs array, direction not in allowed set,
+    missing required fields in log entries.
+
+
+================================================================================
+ SECTION 8: LEAVES
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-033 — Apply for Leave
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/leaves
+Access Role Required: any_staff
+
+Use Case:
+  Staff member submits a leave application. The leave is created in
+  "pending" status and awaits admin approval.
+
+Business Rules Being Verified:
+  - user_id derived from JWT — not from request body.
+  - Overlap detection: If the user has an existing pending or approved leave
+    that overlaps the requested date range, raises InvalidDataError:
+    "You already have a leave request covering this date range".
+  - end_date must be >= start_date (model validator).
+  - Initial status is always "pending".
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (LeaveApplyRequest):
+  {
+    "leave_type": "sick",
+    "start_date": "2026-03-10",
+    "end_date": "2026-03-12",
+    "reason": "Recovering from flu"
+  }
+
+  Required Fields:
+    - leave_type: str (min_length=1; e.g., "sick", "casual", "earned")
+    - start_date: date
+    - end_date: date
+  Optional Fields:
+    - reason: str | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  StaffLeaveResponse:
+  {
+    "id": 10,
+    "school_id": 5,
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "leave_type": "sick",
+    "start_date": "2026-03-10",
+    "end_date": "2026-03-12",
+    "reason": "Recovering from flu",
+    "status": "pending",
+    "approved_by": null,
+    "approved_at": null,
+    "created_at": "2026-03-01T10:00:00Z"
+  }
+
+  Fields:
+    - id: int
+    - school_id: int
+    - user_id: uuid
+    - leave_type: str
+    - start_date: date
+    - end_date: date
+    - reason: str | null
+    - status: str
+    - approved_by: uuid | null
+    - approved_at: datetime | null
+    - created_at: datetime
+
+Database State Expectation:
+  New row in staff_leaves with status="pending". session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 400 InvalidDataError: Overlapping leave request exists.
+  - 422 ValidationError: end_date < start_date, missing required fields.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-034 — List My Leaves
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/leaves/me
+Access Role Required: any_staff
+
+Use Case:
+  Staff member views their own leave history with optional status filter.
+
+Business Rules Being Verified:
+  - user_id is always the caller's UUID from JWT.
+  - Optional status filter via query param (alias: "status").
+  - Paginated response.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  status: str | null (alias for leave_status; e.g., "pending", "approved")
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  LeaveListResponse (PaginatedResponse):
+  {
+    "total": 5,
+    "limit": 50,
+    "offset": 0,
+    "items": [
+      {
+        "id": 10,
+        "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "leave_type": "sick",
+        "start_date": "2026-03-10",
+        "end_date": "2026-03-12",
+        "status": "pending",
+        "created_at": "2026-03-01T10:00:00Z"
+      }
+    ]
+  }
+
+  items contain StaffLeaveSummary objects:
+    - id: int
+    - user_id: uuid
+    - leave_type: str
+    - start_date: date
+    - end_date: date
+    - status: str
+    - created_at: datetime
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-035 — List Pending Leaves (Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/leaves/pending
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin views all pending leave approvals across all staff.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can access.
+  - Hardcoded filter: status="pending", user_id=None (all users).
+  - Paginated response.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  LeaveListResponse (same as HR-034)
+
+Database State Expectation:
+  No mutation. Read-only query with status="pending" filter.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-036 — List All Leaves (Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/leaves
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin views all leave requests for the school with optional filters by
+  user_id and status.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can access (enforced in service).
+  - Optional user_id and status filters.
+  - Paginated response.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  user_id: uuid | null (filter by specific staff member)
+  status: str | null (alias for leave_status; filter by leave status)
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  LeaveListResponse (same as HR-034)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-037 — Get Specific Leave Request
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/leaves/{leave_id}
+Access Role Required: any_staff (service enforces ownership for non-admin)
+
+Use Case:
+  View a specific leave request. Non-admin can only view their own leaves.
+
+Business Rules Being Verified:
+  - Returns 404 if leave_id not found in school.
+  - Non-admin: If leave.user_id != caller's user_id, raises
+    InsufficientPermissionsError.
+  - Admin can view any leave.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  leave_id: int
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffLeaveResponse (same as HR-033)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Non-admin viewing another user's leave.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: leave_id not found in school.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-038 — Approve Leave Request
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/leaves/{leave_id}/approve
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin approves a pending leave request.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can approve.
+  - Leave must be in "pending" status. If not, raises InvalidDataError:
+    "Leave request is not in pending status. Current status: {status}".
+  - approved_by is set to the admin's user_id from JWT.
+  - approved_at is set to current UTC timestamp.
+  - Returns 404 if leave_id not found.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  leave_id: int
+
+Request Body (LeaveDecisionRequest):
+  {
+    "remarks": "Approved, get well soon"
+  }
+
+  Optional Fields:
+    - remarks: str | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffLeaveResponse with status: "approved", approved_by and approved_at populated.
+
+Database State Expectation:
+  staff_leaves row updated: status="approved", approved_by, approved_at.
+  session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: leave_id not found in school.
+  - 400 InvalidDataError: Leave is not in pending status.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-039 — Reject Leave Request
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/leaves/{leave_id}/reject
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin rejects a pending leave request.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can reject.
+  - Leave must be in "pending" status. If not, raises InvalidDataError.
+  - approved_by (actually rejector) set to admin's user_id.
+  - approved_at set to current UTC timestamp.
+  - Returns 404 if leave_id not found.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  leave_id: int
+
+Request Body (LeaveDecisionRequest):
+  {
+    "remarks": "Insufficient leave balance"
+  }
+
+  Optional Fields:
+    - remarks: str | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffLeaveResponse with status: "rejected", approved_by and approved_at populated.
+
+Database State Expectation:
+  staff_leaves row updated: status="rejected". session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: leave_id not found in school.
+  - 400 InvalidDataError: Leave is not in pending status.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-040 — Cancel Leave Request (Own Leave Only)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/leaves/{leave_id}/cancel
+Access Role Required: any_staff (ownership enforced)
+
+Use Case:
+  Staff member cancels their own pending leave request.
+
+Business Rules Being Verified:
+  - Any authenticated staff can cancel — but ONLY their own leave.
+  - If leave.user_id != caller, raises InsufficientPermissionsError
+    (required_role="owner").
+  - Leave must be in "pending" status. If not, raises InvalidDataError:
+    "Only pending leave requests can be cancelled".
+  - Status set to "cancelled".
+  - approved_by set to caller's UUID, approved_at set to current UTC.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  leave_id: int
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffLeaveResponse with status: "cancelled"
+
+Database State Expectation:
+  staff_leaves row updated: status="cancelled". session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Attempting to cancel another user's leave.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: leave_id not found in school.
+  - 400 InvalidDataError: Leave is not in pending status (already approved/rejected/cancelled).
+
+
+================================================================================
+ SECTION 9: PROFESSIONAL DEVELOPMENT
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-041 — Log Professional Development Activity
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/development
+Access Role Required: any_staff
+
+Use Case:
+  Staff member logs a professional development activity (workshop, seminar,
+  certification, course) to their profile.
+
+Business Rules Being Verified:
+  - user_id derived from JWT — activity is logged for the current user.
+  - activity_type must be one of: workshop, seminar, certification, course (or null).
+  - duration_hours must be > 0 if provided.
+  - status must be one of: planned, ongoing, completed.
+  - end_date must be >= start_date if both provided.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (ProfessionalDevelopmentCreate):
+  {
+    "activity_type": "workshop",
+    "title": "Modern Teaching Methods Workshop",
+    "organizer": "National Education Board",
+    "start_date": "2026-02-15",
+    "end_date": "2026-02-17",
+    "duration_hours": 24,
+    "skills_gained": ["classroom management", "digital tools"],
+    "certificate_url": "https://certs.example.com/cert-12345",
+    "status": "completed"
+  }
+
+  Required Fields:
+    - title: str (min_length=1)
+  Optional Fields:
+    - activity_type: str | null (valid: workshop, seminar, certification, course)
+    - organizer: str | null
+    - start_date: date | null
+    - end_date: date | null
+    - duration_hours: int | null (must be > 0)
+    - skills_gained: list[str] | null
+    - certificate_url: str | null
+    - status: str (default: "completed"; valid: planned, ongoing, completed)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  ProfessionalDevelopmentResponse:
+  {
+    "id": 5,
+    "school_id": 5,
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "activity_type": "workshop",
+    "title": "Modern Teaching Methods Workshop",
+    "organizer": "National Education Board",
+    "start_date": "2026-02-15",
+    "end_date": "2026-02-17",
+    "duration_hours": 24,
+    "skills_gained": ["classroom management", "digital tools"],
+    "certificate_url": "https://certs.example.com/cert-12345",
+    "status": "completed",
+    "created_at": "2026-03-01T10:00:00Z"
+  }
+
+  Fields:
+    - id: int
+    - school_id: int
+    - user_id: uuid
+    - activity_type: str | null
+    - title: str
+    - organizer: str | null
+    - start_date: date | null
+    - end_date: date | null
+    - duration_hours: int | null
+    - skills_gained: list[str] | null
+    - certificate_url: str | null
+    - status: str
+    - created_at: datetime
+
+Database State Expectation:
+  New row in staff_professional_development table. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: Invalid activity_type, duration_hours <= 0,
+    end_date < start_date, invalid status, missing title.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-042 — List Professional Development Activities
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/development
+Access Role Required: any_staff (non-admin sees only own)
+
+Use Case:
+  View professional development activities. Non-admin sees only their own.
+  Admin can filter by any user_id.
+
+Business Rules Being Verified:
+  - Non-admin: If user_id param provided and != caller, raises
+    InsufficientPermissionsError. Otherwise defaults to caller's records.
+  - Admin: Can view any user's activities via user_id param.
+  - Paginated with limit/offset.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  user_id: uuid | null (admin-only filter; non-admin forced to own)
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of ProfessionalDevelopmentResponse (same as HR-041 items)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Non-admin filtering by another user_id.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-043 — Update Professional Development Activity
+────────────────────────────────────────────────────────────────────────────────
+
+Method: PATCH
+Full URL: http://localhost:8000/api/v1/hr/development/{activity_id}
+Access Role Required: any_staff (ownership enforced; admin can update any)
+
+Use Case:
+  Update a professional development activity record. Staff can only update
+  their own records; admin can update any.
+
+Business Rules Being Verified:
+  - Ownership check: If activity.user_id != caller and role is not admin,
+    raises InsufficientPermissionsError.
+  - Returns 404 if activity_id not found in school.
+  - Partial update.
+  - Same validators as create (activity_type, duration_hours, status, dates).
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  activity_id: int
+
+Request Body (ProfessionalDevelopmentUpdate):
+  {
+    "status": "completed",
+    "certificate_url": "https://certs.example.com/updated-cert"
+  }
+
+  All fields optional:
+    - activity_type: str | null
+    - title: str | null
+    - organizer: str | null
+    - start_date: date | null
+    - end_date: date | null
+    - duration_hours: int | null (must be > 0)
+    - skills_gained: list[str] | null
+    - certificate_url: str | null
+    - status: str | null (valid: planned, ongoing, completed)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  ProfessionalDevelopmentResponse (updated)
+
+Database State Expectation:
+  staff_professional_development row updated. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Non-admin updating another user's activity.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: activity_id not found in school.
+  - 422 ValidationError: Invalid values for validated fields.
+
+
+================================================================================
+ SECTION 10: FEEDBACK CYCLES
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-044 — List Feedback Cycles
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/feedback/cycles
+Access Role Required: any_staff
+
+Use Case:
+  View all feedback review cycles configured for the school.
+
+Business Rules Being Verified:
+  - School isolation.
+  - Paginated with limit/offset.
+  - Returns all cycles regardless of is_active status.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of FeedbackCycleResponse:
+  [
+    {
+      "id": 1,
+      "school_id": 5,
+      "cycle_name": "Q1 2026 Review",
+      "start_date": "2026-01-01",
+      "end_date": "2026-03-31",
+      "is_active": true,
+      "created_at": "2025-12-15T00:00:00Z"
+    }
+  ]
+
+  Fields:
+    - id: int
+    - school_id: int
+    - cycle_name: str
+    - start_date: date
+    - end_date: date
+    - is_active: bool
+    - created_at: datetime
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-045 — Create Feedback Cycle (Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/feedback/cycles
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin creates a new feedback review cycle (e.g., quarterly, annual).
+
+Business Rules Being Verified:
+  - Only admin/super_admin can create.
+  - end_date must be AFTER start_date (model validator; NOT equal).
+  - is_active defaults to true.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (FeedbackCycleCreate):
+  {
+    "cycle_name": "Annual Review 2026",
+    "start_date": "2026-04-01",
+    "end_date": "2026-06-30",
+    "is_active": true
+  }
+
+  Required Fields:
+    - cycle_name: str (min_length=1)
+    - start_date: date
+    - end_date: date
+  Optional Fields:
+    - is_active: bool (default: true)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  FeedbackCycleResponse (same as HR-044 item)
+
+Database State Expectation:
+  New row in staff_feedback_cycles table. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: end_date <= start_date, missing cycle_name.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-046 — Get Active Feedback Cycle
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/feedback/cycles/active
+Access Role Required: any_staff
+
+Use Case:
+  Retrieve the currently active feedback cycle for the school. Used by
+  the feedback submission UI to determine which cycle is open.
+
+Business Rules Being Verified:
+  - Returns the cycle where is_active=True.
+  - Returns 404 if no active cycle exists (resource_id="active").
+  - NOTE: This route is registered BEFORE /feedback/cycles/{cycle_id}
+    to avoid path conflict.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Query Parameters: None
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  FeedbackCycleResponse (same as HR-044 item)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: No active feedback cycle exists.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-047 — Update Feedback Cycle (Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: PATCH
+Full URL: http://localhost:8000/api/v1/hr/feedback/cycles/{cycle_id}
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin updates a feedback cycle (rename, change dates, activate/deactivate).
+
+Business Rules Being Verified:
+  - Only admin/super_admin can update.
+  - Returns 404 if cycle_id not found in school.
+  - Partial update.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  cycle_id: int
+
+Request Body (FeedbackCycleUpdate):
+  {
+    "is_active": false,
+    "end_date": "2026-04-15"
+  }
+
+  All fields optional:
+    - cycle_name: str | null
+    - start_date: date | null
+    - end_date: date | null
+    - is_active: bool | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  FeedbackCycleResponse (updated)
+
+Database State Expectation:
+  staff_feedback_cycles row updated. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: cycle_id not found in school.
+
+
+================================================================================
+ SECTION 11: STAFF FEEDBACK
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-048 — Submit 360-Degree Feedback
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/feedback
+Access Role Required: any_staff
+
+Use Case:
+  Staff member submits feedback for a colleague (or themselves) within an
+  active feedback cycle. The reviewer_id is ALWAYS the current user from JWT.
+
+Business Rules Being Verified:
+  - reviewer_id derived from JWT — never from body.
+  - cycle_id must exist in school and must be active. If inactive, raises
+    InvalidDataError: "Feedback cycle is not active".
+  - Self-feedback constraint: If feedback_type="self" and reviewee_id !=
+    reviewer_id, raises InvalidDataError: "Self-feedback must be submitted
+    for yourself".
+  - feedback_type must be one of: self, peer, supervisor, subordinate.
+  - ratings values must be integers 1–5.
+  - Duplicate feedback check: If reviewer already submitted for this
+    reviewee in this cycle, raises DuplicateResourceError (409).
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (FeedbackSubmitRequest):
+  {
+    "cycle_id": 1,
+    "reviewee_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+    "feedback_type": "peer",
+    "ratings": {
+      "punctuality": 4,
+      "communication": 5,
+      "teamwork": 4,
+      "subject_knowledge": 5
+    },
+    "qualitative_feedback": "Excellent collaborator, always willing to help."
+  }
+
+  Required Fields:
+    - cycle_id: int
+    - reviewee_id: uuid
+    - feedback_type: str (valid: self, peer, supervisor, subordinate)
+  Optional Fields:
+    - ratings: dict[str, int] | null (values 1–5)
+    - qualitative_feedback: str | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  StaffFeedbackResponse:
+  {
+    "id": 20,
+    "school_id": 5,
+    "cycle_id": 1,
+    "reviewee_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+    "reviewer_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "feedback_type": "peer",
+    "ratings": {"punctuality": 4, "communication": 5, ...},
+    "qualitative_feedback": "Excellent collaborator...",
+    "is_submitted": true,
+    "submitted_at": "2026-03-01T10:30:00Z"
+  }
+
+  Fields:
+    - id: int
+    - school_id: int
+    - cycle_id: int
+    - reviewee_id: uuid
+    - reviewer_id: uuid
+    - feedback_type: str
+    - ratings: dict[str, int] | null
+    - qualitative_feedback: str | null
+    - is_submitted: bool
+    - submitted_at: datetime | null
+
+Database State Expectation:
+  New row in staff_feedback table. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: cycle_id not found in school.
+  - 400 InvalidDataError: Feedback cycle is not active.
+  - 400 InvalidDataError: Self-feedback reviewee_id mismatch.
+  - 409 DuplicateResource: Already submitted feedback for this reviewee
+    in this cycle.
+  - 422 ValidationError: Invalid feedback_type, rating values not 1–5.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-049 — Get Feedback Received by Current User
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/feedback/received
+Access Role Required: any_staff
+
+Use Case:
+  Staff member views all feedback they have received within a specific
+  review cycle. Shows ratings and qualitative feedback from peers,
+  supervisors, and subordinates.
+
+Business Rules Being Verified:
+  - reviewee_id is always the caller's UUID from JWT.
+  - cycle_id is a required query parameter.
+  - School isolation.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  cycle_id: int (required)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of StaffFeedbackResponse (same as HR-048 items)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: Missing cycle_id param.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-050 — Get Feedback Given by Current User
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/feedback/given
+Access Role Required: any_staff
+
+Use Case:
+  Staff member views all feedback they have submitted within a specific
+  review cycle. Useful for tracking which peers still need feedback.
+
+Business Rules Being Verified:
+  - reviewer_id is always the caller's UUID from JWT.
+  - cycle_id is a required query parameter.
+  - School isolation.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  cycle_id: int (required)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of StaffFeedbackResponse (same as HR-048 items)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: Missing cycle_id param.
+
+
+================================================================================
+ SECTION 12: STAFF WALL
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-051 — List Staff Wall Posts
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/wall
+Access Role Required: any_staff
+
+Use Case:
+  View the staff social wall with posts, like counts, and comment counts.
+  Supports filtering by visibility scope and department.
+
+Business Rules Being Verified:
+  - School isolation.
+  - Paginated with limit/offset.
+  - like_count and comment_count are populated per-post (N+1 query pattern).
+  - Optional visibility and department filters.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  visibility: str | null (filter: all, teachers, admins, department)
+  department: str | null (filter by target_department)
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of StaffWallPostSummary:
+  [
+    {
+      "id": 1,
+      "school_id": 5,
+      "post_type": "announcement",
+      "content": "Staff meeting tomorrow at 3 PM",
+      "visibility": "all",
+      "target_department": null,
+      "is_pinned": true,
+      "posted_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "posted_at": "2026-03-01T09:00:00Z",
+      "comment_count": 5,
+      "like_count": 12
+    }
+  ]
+
+  Fields:
+    - id: int
+    - school_id: int
+    - post_type: str | null
+    - content: str
+    - visibility: str
+    - target_department: str | null
+    - is_pinned: bool
+    - posted_by: uuid | null
+    - posted_at: datetime
+    - comment_count: int
+    - like_count: int
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-052 — Create Wall Post
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/wall
+Access Role Required: any_staff
+
+Use Case:
+  Any staff member creates a post on the staff social wall. The post type,
+  visibility, and optional attachments are configurable.
+
+Business Rules Being Verified:
+  - posted_by is set to current_user["user_id"] from JWT.
+  - post_type must be one of: announcement, update, achievement, question (or null).
+  - visibility must be one of: all, teachers, admins, department.
+  - If visibility="department", target_department is REQUIRED (model validator).
+  - is_pinned defaults to false.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (StaffWallPostCreate):
+  {
+    "post_type": "announcement",
+    "content": "Reminder: Parent-teacher meeting next Friday at 4 PM.",
+    "image_urls": ["https://storage.example.com/img1.jpg"],
+    "document_urls": null,
+    "visibility": "all",
+    "target_department": null,
+    "is_pinned": false
+  }
+
+  Required Fields:
+    - content: str (min_length=1)
+  Optional Fields:
+    - post_type: str | null (valid: announcement, update, achievement, question)
+    - image_urls: list[str] | null
+    - document_urls: list[str] | null
+    - visibility: str (default: "all"; valid: all, teachers, admins, department)
+    - target_department: str | null (required when visibility="department")
+    - is_pinned: bool (default: false)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  StaffWallPostResponse:
+  {
+    "id": 10,
+    "school_id": 5,
+    "post_type": "announcement",
+    "content": "Reminder: Parent-teacher meeting...",
+    "visibility": "all",
+    "target_department": null,
+    "is_pinned": false,
+    "posted_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "posted_at": "2026-03-01T10:00:00Z",
+    "comment_count": 0,
+    "like_count": 0,
+    "image_urls": ["https://storage.example.com/img1.jpg"],
+    "document_urls": null,
+    "comments": []
+  }
+
+  Fields (StaffWallPostResponse adds to StaffWallPostSummary):
+    - image_urls: list[str] | null
+    - document_urls: list[str] | null
+    - comments: list[StaffWallCommentResponse]
+
+Database State Expectation:
+  New row in staff_wall_posts table. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: Empty content, invalid post_type, invalid visibility,
+    visibility="department" without target_department.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-053 — Get Wall Post with Comments
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/wall/{post_id}
+Access Role Required: any_staff
+
+Use Case:
+  View a single wall post with all its comments, like count, and full detail.
+
+Business Rules Being Verified:
+  - School isolation.
+  - Returns 404 if post_id not found in school.
+  - like_count and comment_count are populated.
+  - Comments are nested in the response.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  post_id: int
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffWallPostResponse (same as HR-052, with populated comments array)
+  Comments are StaffWallCommentResponse objects:
+  {
+    "id": 1,
+    "school_id": 5,
+    "post_id": 10,
+    "comment_text": "Thanks for the reminder!",
+    "commented_by": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+    "commented_at": "2026-03-01T10:15:00Z"
+  }
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: post_id not found in school.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-054 — Update Wall Post (Own or Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: PATCH
+Full URL: http://localhost:8000/api/v1/hr/wall/{post_id}
+Access Role Required: any_staff (ownership or admin enforced)
+
+Use Case:
+  Update a wall post. Only the original author or admin can update.
+
+Business Rules Being Verified:
+  - If post.posted_by != caller and role is not admin, raises
+    InsufficientPermissionsError.
+  - Returns 404 if post_id not found.
+  - Partial update.
+  - Re-fetches post with comments/likes for full response.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  post_id: int
+
+Request Body (StaffWallPostUpdate):
+  {
+    "content": "Updated: Parent-teacher meeting postponed to Monday.",
+    "is_pinned": true
+  }
+
+  All fields optional:
+    - content: str | null
+    - image_urls: list[str] | null
+    - document_urls: list[str] | null
+    - visibility: str | null (valid: all, teachers, admins, department)
+    - target_department: str | null (required when visibility="department")
+    - is_pinned: bool | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffWallPostResponse (updated, with comments)
+
+Database State Expectation:
+  staff_wall_posts row updated. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Not the author and not admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: post_id not found in school.
+  - 422 ValidationError: visibility="department" without target_department.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-055 — Delete Wall Post (Own or Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: DELETE
+Full URL: http://localhost:8000/api/v1/hr/wall/{post_id}
+Access Role Required: any_staff (ownership or admin enforced)
+
+Use Case:
+  Delete a wall post. Only the original author or admin can delete.
+  This is a HARD DELETE.
+
+Business Rules Being Verified:
+  - If post.posted_by != caller and role is not admin, raises
+    InsufficientPermissionsError.
+  - Returns 404 if post_id not found.
+  - HARD DELETE (not soft-delete).
+  - No response body (204).
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+
+Path Parameters:
+  post_id: int
+
+Request Body: None
+
+Expected HTTP Status Code: 204 No Content
+
+Expected Response Structure:
+  No response body.
+
+Database State Expectation:
+  staff_wall_posts row physically deleted. Associated comments and likes
+  may cascade delete depending on FK constraints. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Not the author and not admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: post_id not found in school.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-056 — Pin/Unpin Wall Post (Admin Only)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/wall/{post_id}/pin
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin pins or unpins a wall post to/from the top of the feed.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can pin/unpin.
+  - pin query param controls whether to pin (true) or unpin (false).
+  - Returns 404 if post_id not found.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  post_id: int
+
+Query Parameters:
+  pin: bool (default=true; true=pin, false=unpin)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffWallPostResponse (with is_pinned reflecting new state)
+
+Database State Expectation:
+  staff_wall_posts.is_pinned updated. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: post_id not found in school.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-057 — Add Comment to Wall Post
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/wall/{post_id}/comments
+Access Role Required: any_staff
+
+Use Case:
+  Any staff member adds a comment to a wall post.
+
+Business Rules Being Verified:
+  - commented_by set to current_user["user_id"] from JWT.
+  - Post must exist (repo verifies via foreign key).
+  - comment_text is required and non-empty.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  post_id: int
+
+Request Body (StaffWallCommentCreate):
+  {
+    "comment_text": "Great idea! Count me in."
+  }
+
+  Required Fields:
+    - comment_text: str (min_length=1)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  StaffWallCommentResponse:
+  {
+    "id": 5,
+    "school_id": 5,
+    "post_id": 10,
+    "comment_text": "Great idea! Count me in.",
+    "commented_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "commented_at": "2026-03-01T10:30:00Z"
+  }
+
+  Fields:
+    - id: int
+    - school_id: int
+    - post_id: int
+    - comment_text: str
+    - commented_by: uuid | null
+    - commented_at: datetime
+
+Database State Expectation:
+  New row in staff_wall_comments table. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: post_id not found (FK violation).
+  - 422 ValidationError: Empty comment_text.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-058 — Delete Comment (Own or Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: DELETE
+Full URL: http://localhost:8000/api/v1/hr/wall/comments/{comment_id}
+Access Role Required: any_staff (ownership or admin enforced)
+
+Use Case:
+  Delete a comment. Only the comment author or admin can delete.
+
+Business Rules Being Verified:
+  - Ownership check: If comment.commented_by != caller and role is not
+    admin, raises InsufficientPermissionsError.
+  - Returns 404 if comment_id not found in school.
+  - HARD DELETE.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+
+Path Parameters:
+  comment_id: int
+
+Request Body: None
+
+Expected HTTP Status Code: 204 No Content
+
+Expected Response Structure:
+  No response body.
+
+Database State Expectation:
+  staff_wall_comments row physically deleted. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Not the comment author and not admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: comment_id not found in school.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-059 — Toggle Like on Wall Post
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/wall/{post_id}/like
+Access Role Required: any_staff
+
+Use Case:
+  Toggle the like state on a wall post. If the user has already liked the
+  post, this removes the like (unlike). If not liked, it adds a like.
+
+Business Rules Being Verified:
+  - Post must exist (404 if not found).
+  - Toggle logic: repo.toggle_like() inserts or deletes the like row.
+  - Returns the new like state and updated total count.
+  - User identified from JWT.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  post_id: int
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  LikeToggleResponse:
+  {
+    "post_id": 10,
+    "liked": true,
+    "like_count": 13
+  }
+
+  Fields:
+    - post_id: int
+    - liked: bool (true = just liked, false = just unliked)
+    - like_count: int (new total)
+
+Database State Expectation:
+  staff_wall_likes row inserted (liked) or deleted (unliked).
+  session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: post_id not found in school.
+
+
+================================================================================
+ SECTION 13: STAFF TASKS
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-060 — List Tasks Assigned to Me
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/tasks/mine
+Access Role Required: any_staff
+
+Use Case:
+  Staff member views tasks assigned TO them. Supports optional status filter.
+
+Business Rules Being Verified:
+  - assigned_to is always the caller's UUID from JWT.
+  - Optional status filter via query param (alias: "status").
+  - Paginated response.
+  - NOTE: Registered BEFORE /tasks/{task_id} to avoid path conflict.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  status: str | null (alias for task_status; e.g., "assigned", "in_progress", "completed", "cancelled")
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TaskListResponse (PaginatedResponse):
+  {
+    "total": 8,
+    "limit": 50,
+    "offset": 0,
+    "items": [
+      {
+        "id": 1,
+        "school_id": 5,
+        "title": "Prepare exam papers",
+        "assigned_to": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "assigned_by": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+        "priority": "high",
+        "status": "assigned",
+        "due_date": "2026-03-15",
+        "created_at": "2026-03-01T09:00:00Z"
+      }
+    ]
+  }
+
+  items contain StaffTaskSummary objects:
+    - id: int
+    - school_id: int
+    - title: str
+    - assigned_to: uuid
+    - assigned_by: uuid | null
+    - priority: str
+    - status: str
+    - due_date: date | null
+    - created_at: datetime
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-061 — List Tasks Assigned by Me
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/tasks/assigned-by-me
+Access Role Required: any_staff
+
+Use Case:
+  Staff member views tasks they have assigned to others. Supports optional
+  status filter.
+
+Business Rules Being Verified:
+  - assigned_by is always the caller's UUID from JWT.
+  - Optional status filter.
+  - Paginated response.
+  - NOTE: Registered BEFORE /tasks/{task_id} to avoid path conflict.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  status: str | null (alias for task_status)
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TaskListResponse (same as HR-060)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-062 — List All Tasks (Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/tasks
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin views all tasks across the school with optional filters.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can access.
+  - Optional assigned_to and status filters.
+  - Paginated response.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  assigned_to: uuid | null (filter by assignee)
+  status: str | null (alias for task_status)
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  TaskListResponse (same as HR-060)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-063 — Create Task
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/tasks
+Access Role Required: any_staff
+
+Use Case:
+  Any staff member creates a task and assigns it to another staff member.
+  The assigner is recorded as assigned_by from JWT.
+
+Business Rules Being Verified:
+  - assigned_by is set to current_user["user_id"] from JWT.
+  - Initial status is always "assigned" (set in repository).
+  - priority must be one of: low, medium, high, urgent.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (StaffTaskCreate):
+  {
+    "title": "Prepare Science Lab Report",
+    "description": "Complete the annual lab safety report and submit to HOD.",
+    "assigned_to": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+    "priority": "high",
+    "due_date": "2026-03-15",
+    "attachment_urls": ["https://storage.example.com/template.docx"]
+  }
+
+  Required Fields:
+    - title: str (min_length=1)
+    - assigned_to: uuid
+  Optional Fields:
+    - description: str | null
+    - priority: str (default: "medium"; valid: low, medium, high, urgent)
+    - due_date: date | null
+    - attachment_urls: list[str] | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  StaffTaskResponse:
+  {
+    "id": 15,
+    "school_id": 5,
+    "title": "Prepare Science Lab Report",
+    "assigned_to": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+    "assigned_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "priority": "high",
+    "status": "assigned",
+    "due_date": "2026-03-15",
+    "created_at": "2026-03-01T10:00:00Z",
+    "description": "Complete the annual lab safety report...",
+    "attachment_urls": ["https://storage.example.com/template.docx"],
+    "completed_at": null
+  }
+
+  Fields:
+    - id: int
+    - school_id: int
+    - title: str
+    - assigned_to: uuid
+    - assigned_by: uuid | null
+    - priority: str
+    - status: str
+    - due_date: date | null
+    - created_at: datetime
+    - description: str | null
+    - attachment_urls: list[str] | null
+    - completed_at: datetime | null
+
+Database State Expectation:
+  New row in staff_tasks table with status="assigned". session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: Missing title or assigned_to, invalid priority.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-064 — Get Task Detail
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/tasks/{task_id}
+Access Role Required: any_staff (visibility enforced: assignee, assigner, or admin)
+
+Use Case:
+  View a task's full detail. Non-admin can only view tasks assigned to or
+  by them.
+
+Business Rules Being Verified:
+  - Returns 404 if task_id not found in school.
+  - Non-admin visibility check: user must be assigned_to or assigned_by.
+    If neither, raises InsufficientPermissionsError.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  task_id: int
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffTaskResponse (same as HR-063)
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Non-admin and not involved in the task.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: task_id not found in school.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-065 — Update Task Metadata (Creator or Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: PATCH
+Full URL: http://localhost:8000/api/v1/hr/tasks/{task_id}
+Access Role Required: any_staff (ownership enforced: creator or admin)
+
+Use Case:
+  Update task metadata (title, description, priority, due date, attachments).
+  Only the task creator (assigned_by) or admin can update.
+
+Business Rules Being Verified:
+  - If task.assigned_by != caller and role is not admin, raises
+    InsufficientPermissionsError.
+  - Returns 404 if task_id not found.
+  - Partial update. If empty body (no fields), returns current state.
+  - Cannot change status or assignee via this endpoint.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  task_id: int
+
+Request Body (StaffTaskUpdate):
+  {
+    "priority": "urgent",
+    "due_date": "2026-03-10"
+  }
+
+  All fields optional:
+    - title: str | null
+    - description: str | null
+    - priority: str | null (valid: low, medium, high, urgent)
+    - due_date: date | null
+    - attachment_urls: list[str] | null
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffTaskResponse (updated)
+
+Database State Expectation:
+  staff_tasks row updated. session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Not the creator and not admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: task_id not found in school.
+  - 422 ValidationError: Invalid priority value.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-066 — Update Task Status (Assignee or Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/tasks/{task_id}/status
+Access Role Required: any_staff (assignee or admin enforced)
+
+Use Case:
+  Update the status of a task with state-machine enforcement. Only the
+  task's assignee or admin can change status.
+
+Business Rules Being Verified:
+  - Permission: If task.assigned_to != caller and role is not admin,
+    raises InsufficientPermissionsError.
+  - State-machine transitions:
+      assigned   → in_progress | cancelled
+      in_progress → completed  | cancelled
+    Any other transition raises InvalidDataError with detailed message.
+  - "assigned" is the initial state and CANNOT be set via this endpoint.
+  - When status transitions to "completed", completed_at is set to now() UTC.
+  - Returns 404 if task_id not found.
+
+Headers Required:
+  Authorization: Bearer <TEACHER_JWT or ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  task_id: int
+
+Request Body (TaskStatusUpdateRequest):
+  {
+    "status": "in_progress"
+  }
+
+  Required Fields:
+    - status: str (valid: in_progress, completed, cancelled;
+      "assigned" is the initial state and CANNOT be set)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffTaskResponse (with updated status and possibly completed_at)
+
+Database State Expectation:
+  staff_tasks row updated: status changed, completed_at set if completed.
+  session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Not the assignee and not admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: task_id not found in school.
+  - 400 InvalidDataError: Invalid state transition (e.g., "assigned" →
+    "completed", "completed" → anything, "cancelled" → anything).
+  - 422 ValidationError: status="assigned" (not allowed), invalid status value.
+
+
+================================================================================
+ SECTION 14: STAFF INVENTORY
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-067 — List Inventory Assignments
+────────────────────────────────────────────────────────────────────────────────
+
+Method: GET
+Full URL: http://localhost:8000/api/v1/hr/inventory
+Access Role Required: any_staff (non-admin sees only own assignments)
+
+Use Case:
+  View inventory item assignments. Non-admin sees only their own
+  assignments. Admin can filter by user_id and status.
+
+Business Rules Being Verified:
+  - Non-admin: user_id forced to caller's UUID regardless of query param.
+  - Admin: Can filter by user_id and status.
+  - Paginated with limit/offset.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT or TEACHER_JWT>
+  Content-Type: application/json
+
+Query Parameters:
+  user_id: uuid | null (admin-only filter)
+  status: str | null (alias for inv_status; e.g., "assigned", "returned")
+  limit: int (default=50, min=1, max=200)
+  offset: int (default=0, min=0)
+
+Request Body: None
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  Array of StaffInventoryAssignmentResponse:
+  [
+    {
+      "id": 1,
+      "school_id": 5,
+      "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "inventory_item_id": 100,
+      "inventory_serial_number": "LAP-SN-001",
+      "assigned_date": "2026-02-01",
+      "return_date": null,
+      "status": "assigned"
+    }
+  ]
+
+  Fields:
+    - id: int
+    - school_id: int
+    - user_id: uuid
+    - inventory_item_id: int | null
+    - inventory_serial_number: str | null
+    - assigned_date: date
+    - return_date: date | null
+    - status: str
+
+Database State Expectation:
+  No mutation. Read-only query.
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-068 — Assign Inventory to Staff (Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/inventory
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin assigns a school inventory item (laptop, projector, etc.) to a
+  staff member.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can assign.
+  - assigned_date defaults to today in service if not provided.
+  - Initial status is "assigned".
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Request Body (InventoryAssignRequest):
+  {
+    "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "inventory_item_id": 100,
+    "inventory_serial_number": "LAP-SN-001",
+    "assigned_date": "2026-03-01"
+  }
+
+  Required Fields:
+    - user_id: uuid
+  Optional Fields:
+    - inventory_item_id: int | null (FK to inventory_items, cross-module)
+    - inventory_serial_number: str | null
+    - assigned_date: date | null (defaults to today)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 201 Created
+
+Expected Response Structure:
+  StaffInventoryAssignmentResponse (same as HR-067 item)
+
+Database State Expectation:
+  New row in staff_inventory_assignments with status="assigned".
+  session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 422 ValidationError: Missing user_id, invalid UUID.
+
+
+────────────────────────────────────────────────────────────────────────────────
+HR-069 — Return Inventory (Admin)
+────────────────────────────────────────────────────────────────────────────────
+
+Method: POST
+Full URL: http://localhost:8000/api/v1/hr/inventory/{assignment_id}/return
+Access Role Required: admin | super_admin
+
+Use Case:
+  Admin marks an inventory assignment as returned when the staff member
+  gives back the item.
+
+Business Rules Being Verified:
+  - Only admin/super_admin can mark returns.
+  - Assignment must be in "assigned" status. If not, raises InvalidDataError:
+    "Inventory assignment is not in 'assigned' status. Current status: '{status}'".
+  - return_date defaults to today if not provided.
+  - Status is set to "returned".
+  - Returns 404 if assignment_id not found.
+
+Headers Required:
+  Authorization: Bearer <ADMIN_JWT>
+  Content-Type: application/json
+
+Path Parameters:
+  assignment_id: int
+
+Request Body (InventoryReturnRequest):
+  {
+    "return_date": "2026-03-01"
+  }
+
+  Optional Fields:
+    - return_date: date | null (defaults to today)
+
+  Schema Config: strict=True, extra="forbid"
+
+Expected HTTP Status Code: 200 OK
+
+Expected Response Structure:
+  StaffInventoryAssignmentResponse with status: "returned" and return_date populated.
+
+Database State Expectation:
+  staff_inventory_assignments row updated: status="returned", return_date set.
+  session.commit().
+
+Negative Test Cases:
+  - 401 Unauthorized: No token or invalid JWT.
+  - 403 InsufficientPermissions: Role is not admin/super_admin.
+  - 403 MODULE_NOT_ENABLED: School does not have HR module.
+  - 404 ResourceNotFound: assignment_id not found in school.
+  - 400 InvalidDataError: Assignment is not in "assigned" status.
+
+
+================================================================================
+ ENDPOINT COUNT VALIDATION
+================================================================================
+
+  SECTION 1  — Employment Statuses:         3 endpoints (HR-001 to HR-003)
+  SECTION 2  — Teacher Management:          7 endpoints (HR-004 to HR-010B)
+  SECTION 3  — Teacher Subject Assignments: 4 endpoints (HR-011 to HR-014)
+  SECTION 4  — Shift Management:            5 endpoints (HR-015 to HR-019)
+  SECTION 5  — Attendance:                  7 endpoints (HR-020 to HR-026)
+  SECTION 6  — Late Arrivals:               2 endpoints (HR-027 to HR-028)
+  SECTION 7  — Biometric Devices & Logs:    4 endpoints (HR-029 to HR-032)
+  SECTION 8  — Leaves:                      8 endpoints (HR-033 to HR-040)
+  SECTION 9  — Professional Development:    3 endpoints (HR-041 to HR-043)
+  SECTION 10 — Feedback Cycles:             4 endpoints (HR-044 to HR-047)
+  SECTION 11 — Staff Feedback:              3 endpoints (HR-048 to HR-050)
+  SECTION 12 — Staff Wall:                  9 endpoints (HR-051 to HR-059)
+  SECTION 13 — Staff Tasks:                 7 endpoints (HR-060 to HR-066)
+  SECTION 14 — Staff Inventory:             3 endpoints (HR-067 to HR-069)
+  ─────────────────────────────────────────────────────────────────────
+  TOTAL:                                   69 endpoint test cases
+
+  NOTE: Teacher deactivate and reactivate are listed as HR-010A and HR-010B
+  (2 distinct endpoints sharing the HR-010 prefix) for a total of 69 actual
+  route handlers in api.py. All endpoints have been documented.
+
+================================================================================
+ CROSS-CUTTING CONCERNS (Apply to ALL endpoints)
+================================================================================
+
+1. SCHOOL ISOLATION
+   Every endpoint enforces school_id from the JWT's app_metadata.school_id.
+   No endpoint accepts school_id from query params, path params, or request body.
+   All repository queries include WHERE school_id = <jwt_school_id>.
+
+2. MODULE GUARD
+   Every endpoint uses Depends(require_module("hr")). If the school's
+   subscription does not include the HR module, a 403 MODULE_NOT_ENABLED
+   response is returned before any business logic executes.
+
+3. AUTHENTICATION
+   Every endpoint requires a valid Supabase JWT via Authorization: Bearer <token>.
+   Invalid/expired tokens return 401 with appropriate error codes:
+   - TOKEN_EXPIRED (exp claim in the past)
+   - INVALID_TOKEN (bad signature or malformed)
+   - MISSING_USER_ID (no sub claim)
+   - MISSING_SCHOOL_ID (no school_id in app_metadata, unless super_admin)
+
+4. ROLE ENFORCEMENT
+   _admin dependency restricts to ["admin", "super_admin"].
+   _any_staff dependency allows any authenticated user.
+   Some services perform additional role checks internally for data visibility.
+
+5. TRANSACTION MANAGEMENT
+   Service layer owns commit/rollback boundaries.
+   Repositories only flush (never commit).
+   All mutations call session.commit() on success.
+
+6. ERROR CODES
+   - AUTHENTICATION_ERROR (401)
+   - TOKEN_EXPIRED (401)
+   - INVALID_TOKEN (401)
+   - INSUFFICIENT_PERMISSIONS (403)
+   - MODULE_NOT_ENABLED (403)
+   - RESOURCE_NOT_FOUND (404)
+   - DUPLICATE_RESOURCE (409)
+   - INVALID_DATA (400)
+   - VALIDATION_ERROR (422) — FastAPI/Pydantic automatic
+
+================================================================================
+ END OF HR MODULE ENDPOINT TESTING SUITE
+================================================================================

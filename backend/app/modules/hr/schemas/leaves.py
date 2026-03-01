@@ -9,8 +9,18 @@ from __future__ import annotations
 
 import datetime
 import uuid
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
+
+def _parse_date(v: object) -> datetime.date | object:
+    if isinstance(v, str):
+        return datetime.date.fromisoformat(v)
+    return v
+
+
+FlexibleDate = Annotated[datetime.date, BeforeValidator(_parse_date)]
 
 
 # ── Shared pagination wrapper ─────────────────────────────────────────
@@ -37,8 +47,8 @@ class LeaveApplyRequest(BaseModel):
     leave_type: str = Field(
         ..., min_length=1, description="Type of leave, e.g. 'sick', 'casual', 'earned'",
     )
-    start_date: datetime.date = Field(..., description="First day of leave")
-    end_date: datetime.date = Field(..., description="Last day of leave")
+    start_date: FlexibleDate = Field(..., description="First day of leave")
+    end_date: FlexibleDate = Field(..., description="Last day of leave")
     reason: str | None = Field(None, description="Optional reason for leave")
 
     @model_validator(mode="after")

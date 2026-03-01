@@ -1,18 +1,17 @@
-export DATABASE_URL="postgresql+asyncpg://postgres.iskxnogulbwwvlecibby:AbhishekL1792005@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
+export DATABASE_URL="postgresql+asyncpg://postgres.hmsoxmffznqvklilywbm:AbhishekL1792005@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
 
 
 export ENV=test
 
-export SUPABASE_URL="https://iskxnogulbwwvlecibby.supabase.co"
+export SUPABASE_URL="https://hmsoxmffznqvklilywbm.supabase.co"
 
-export SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlza3hub2d1bGJ3d3ZsZWNpYmJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5ODk0NDksImV4cCI6MjA4NzU2NTQ0OX0.WusIeQYBi_Lpjsbi77LNmpvh2znFA2TrHKMHdO-L2EM"
+export SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhtc294bWZmem5xdmtsaWx5d2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIzMjU2NDcsImV4cCI6MjA4NzkwMTY0N30.rpmuhsKytANIOuApORmhmeFXx5lJjgvyPUZfIGML3Rk"
+export SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhtc294bWZmem5xdmtsaWx5d2JtIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MjMyNTY0NywiZXhwIjoyMDg3OTAxNjQ3fQ.WroTfZhEJmDpwGTb4ooXteHLBgf0kiZlS3vxIIBou7g"
+SUPABASE_JWT_SECRET="9b96f0e5-1417-44b0-b2e8-b736ab20e25c"
 
-export SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlza3hub2d1bGJ3d3ZsZWNpYmJ5Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MTk4OTQ0OSwiZXhwIjoyMDg3NTY1NDQ5fQ.ER60ccHuejGnWytrF5dywlpPJMloBq1vnpZXo9-lPZo
-SUPABASE_JWT_SECRET=9b96f0e5-1417-44b0-b2e8-b736ab20e25c"
-
-export SUPABASE_JWT_SECRET="02ee0990-ce1d-4238-9d9b-ccafd7379e8a"
+export SUPABASE_JWT_SECRET="57dc50b4-58e2-4c7a-8e3a-ffdc6a51bdab"
 export REDIS_URL="rediss://default:AX5NAAIncDIzZDdmODJmMDczNDE0YzI2ODQwMDgyMzk0MWZlYTc3OHAyMzIzMzM@tidy-shepherd-32333.upstash.io:6379"
 
 echo "DATABASE_URL = $DATABASE_URL"
 
-uvicorn app.main:app --reload --port 8001
+uvicorn app.main:app --reload --port 8000

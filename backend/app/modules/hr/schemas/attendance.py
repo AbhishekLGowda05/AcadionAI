@@ -9,8 +9,44 @@ from __future__ import annotations
 
 import datetime
 import uuid
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
+
+
+def _parse_time(v: object) -> datetime.time | object:
+    """Allow ISO-format time strings even under strict mode."""
+    if isinstance(v, str):
+        return datetime.time.fromisoformat(v)
+    return v
+
+
+def _parse_date(v: object) -> datetime.date | object:
+    """Allow ISO-format date strings even under strict mode."""
+    if isinstance(v, str):
+        return datetime.date.fromisoformat(v)
+    return v
+
+
+def _parse_datetime(v: object) -> datetime.datetime | object:
+    """Allow ISO-format datetime strings even under strict mode."""
+    if isinstance(v, str):
+        # Python 3.10 fromisoformat() doesn't support 'Z' suffix
+        return datetime.datetime.fromisoformat(v.replace("Z", "+00:00"))
+    return v
+
+
+def _parse_uuid(v: object) -> uuid.UUID | object:
+    """Allow UUID strings even under strict mode."""
+    if isinstance(v, str):
+        return uuid.UUID(v)
+    return v
+
+
+FlexibleTime = Annotated[datetime.time, BeforeValidator(_parse_time)]
+FlexibleDate = Annotated[datetime.date, BeforeValidator(_parse_date)]
+FlexibleDatetime = Annotated[datetime.datetime, BeforeValidator(_parse_datetime)]
+FlexibleUUID = Annotated[uuid.UUID, BeforeValidator(_parse_uuid)]
 
 
 # ── Shared pagination wrapper ─────────────────────────────────────────
@@ -37,8 +73,8 @@ class StaffShiftCreate(BaseModel):
     shift_name: str = Field(
         ..., min_length=1, description="Display name for the shift",
     )
-    start_time: datetime.time = Field(..., description="Shift start time")
-    end_time: datetime.time = Field(..., description="Shift end time")
+    start_time: FlexibleTime = Field(..., description="Shift start time")
+    end_time: FlexibleTime = Field(..., description="Shift end time")
     grace_period_minutes: int = Field(
         15, description="Minutes of grace before marking late (0–120)",
     )
@@ -74,8 +110,8 @@ class StaffShiftUpdate(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     shift_name: str | None = Field(None, description="Display name for the shift")
-    start_time: datetime.time | None = Field(None, description="Shift start time")
-    end_time: datetime.time | None = Field(None, description="Shift end time")
+    start_time: FlexibleTime | None = Field(None, description="Shift start time")
+    end_time: FlexibleTime | None = Field(None, description="Shift end time")
     grace_period_minutes: int | None = Field(
         None, description="Minutes of grace before marking late (0–120)",
     )
@@ -125,9 +161,9 @@ class ShiftAssignRequest(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    user_id: uuid.UUID = Field(..., description="Staff member to assign the shift to")
+    user_id: FlexibleUUID = Field(..., description="Staff member to assign the shift to")
     shift_id: int = Field(..., description="FK to staff_shifts")
-    effective_from: datetime.date | None = Field(
+    effective_from: FlexibleDate | None = Field(
         None, description="Date from which assignment is effective (defaults to today)",
     )
 
@@ -157,7 +193,7 @@ class CheckInRequest(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    check_in_time: datetime.datetime | None = Field(
+    check_in_time: FlexibleDatetime | None = Field(
         None, description="Check-in timestamp; defaults to now() in service if omitted",
     )
     attendance_mode: str = Field(
@@ -178,7 +214,7 @@ class CheckOutRequest(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    check_out_time: datetime.datetime | None = Field(
+    check_out_time: FlexibleDatetime | None = Field(
         None, description="Check-out timestamp; defaults to now() in service if omitted",
     )
 
@@ -188,8 +224,8 @@ class ManualAttendanceRequest(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    user_id: uuid.UUID = Field(..., description="Staff member whose attendance to mark")
-    attendance_date: datetime.date = Field(..., description="Date of attendance")
+    user_id: FlexibleUUID = Field(..., description="Staff member whose attendance to mark")
+    attendance_date: FlexibleDate = Field(..., description="Date of attendance")
     status: str = Field(..., description="Attendance status: present, absent, half_day, on_leave, holiday")
     remarks: str | None = Field(None, description="Optional remarks for the override")
 

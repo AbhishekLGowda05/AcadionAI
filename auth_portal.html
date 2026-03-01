@@ -37,15 +37,9 @@
                 radial-gradient(ellipse at 80% 20%, rgba(0,212,170,0.06) 0%, transparent 50%);
         }
 
-        .container {
-            width: 100%;
-            max-width: 520px;
-        }
+        .container { width: 100%; max-width: 560px; }
 
-        /* Header */
-        .header {
-            margin-bottom: 32px;
-        }
+        .header { margin-bottom: 32px; }
         .header-badge {
             display: inline-flex;
             align-items: center;
@@ -73,13 +67,8 @@
             background-clip: text;
             margin-bottom: 6px;
         }
-        .header p {
-            color: var(--text2);
-            font-size: 13px;
-            font-family: var(--mono);
-        }
+        .header p { color: var(--text2); font-size: 13px; font-family: var(--mono); }
 
-        /* Card */
         .card {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -87,7 +76,6 @@
             overflow: hidden;
         }
 
-        /* Tabs */
         .tabs {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -106,10 +94,7 @@
             letter-spacing: 0.02em;
             position: relative;
         }
-        .tab.active {
-            color: var(--text);
-            background: var(--surface2);
-        }
+        .tab.active { color: var(--text); background: var(--surface2); }
         .tab.active::after {
             content: '';
             position: absolute;
@@ -120,10 +105,8 @@
         }
         .tab:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.03); }
 
-        /* Form body */
         .form-body { padding: 28px; }
 
-        /* Messages */
         .msg {
             display: none;
             padding: 12px 16px;
@@ -137,13 +120,10 @@
         .msg.error { background: rgba(255,75,106,0.1); border: 1px solid rgba(255,75,106,0.3); color: #ff8099; }
         .msg.success { background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.3); color: #00d4aa; }
 
-        /* Form sections */
         .form-section { display: none; }
         .form-section.active { display: block; }
 
-        /* Form rows */
         .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        
         .form-group { margin-bottom: 18px; }
         .form-group:last-of-type { margin-bottom: 0; }
 
@@ -179,18 +159,25 @@
         }
         select option { background: var(--surface2); }
 
-        .role-hint {
-            margin-top: 6px;
+        /* Role model info box */
+        .role-model-box {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
             font-size: 11px;
             font-family: var(--mono);
             color: var(--text2);
+            line-height: 1.6;
         }
-        #school-hint { margin-top: 6px; font-size: 11px; font-family: var(--mono); color: var(--warn); display: none; }
+        .role-model-box strong { color: var(--accent2); }
 
-        /* Divider */
+        .role-hint { margin-top: 6px; font-size: 11px; font-family: var(--mono); color: var(--text2); }
+        .role-hint.warn { color: var(--warn); }
+
         .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
 
-        /* Button */
         .btn {
             width: 100%;
             padding: 14px;
@@ -219,7 +206,6 @@
         }
         .btn.secondary:hover { border-color: var(--accent); color: var(--text); background: rgba(108,99,255,0.08); }
 
-        /* Spinner */
         .spinner {
             display: inline-block;
             width: 16px; height: 16px;
@@ -232,7 +218,26 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* Result panel */
+        /* Progress steps */
+        .progress-steps {
+            display: none;
+            margin-top: 16px;
+            padding: 12px 14px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: var(--mono);
+            font-size: 12px;
+        }
+        .progress-steps.show { display: block; }
+        .step { color: var(--text2); margin-bottom: 4px; }
+        .step.done { color: var(--accent2); }
+        .step.done::before { content: '✓ '; }
+        .step.active { color: var(--warn); }
+        .step.active::before { content: '→ '; }
+        .step.error { color: var(--danger); }
+        .step.error::before { content: '✗ '; }
+
         .result-panel {
             display: none;
             margin-top: 20px;
@@ -254,11 +259,7 @@
             align-items: center;
             gap: 8px;
         }
-        .result-grid {
-            padding: 16px;
-            display: grid;
-            gap: 12px;
-        }
+        .result-grid { padding: 16px; display: grid; gap: 12px; }
         .result-item label {
             color: #55556a;
             font-size: 10px;
@@ -280,6 +281,7 @@
         .result-value.token { font-size: 10px; max-height: 80px; overflow-y: auto; }
         .result-value.json-block { font-size: 11px; max-height: 200px; overflow-y: auto; white-space: pre; }
         .result-value.highlight { color: var(--accent2); border-color: rgba(0,212,170,0.3); }
+        .result-value.warn-val { color: var(--warn); border-color: rgba(255,181,71,0.3); }
 
         .copy-btn {
             display: block;
@@ -299,9 +301,8 @@
         }
         .copy-btn:hover { background: rgba(0,212,170,0.25); }
 
-        /* Claims warning */
         .claims-warning {
-            margin: 12px 16px;
+            margin: 0 16px 12px;
             padding: 10px 12px;
             background: rgba(255,181,71,0.1);
             border: 1px solid rgba(255,181,71,0.3);
@@ -309,7 +310,7 @@
             font-size: 11px;
             font-family: var(--mono);
             color: var(--warn);
-            line-height: 1.5;
+            line-height: 1.6;
         }
     </style>
 </head>
@@ -332,13 +333,11 @@
             <div id="error-msg" class="msg error"></div>
             <div id="success-msg" class="msg success"></div>
 
-            <!-- ══════════════════════════════════════
-                 LOGIN FORM
-            ══════════════════════════════════════ -->
+            <!-- LOGIN FORM -->
             <div id="login-form" class="form-section active">
                 <div class="form-group">
                     <label>Email <span class="required">*</span></label>
-                    <input type="email" id="login-email" placeholder="admin@testschool.com">
+                    <input type="email" id="login-email" placeholder="admin@springfield.test">
                 </div>
                 <div class="form-group">
                     <label>Password <span class="required">*</span></label>
@@ -347,12 +346,15 @@
                 <button class="btn" onclick="handleLogin()" id="login-btn">Login & Get JWT</button>
             </div>
 
-            <!-- ══════════════════════════════════════
-                 SIGNUP FORM
-            ══════════════════════════════════════ -->
+            <!-- SIGNUP FORM -->
             <div id="signup-form" class="form-section">
 
-                <!-- Name row -->
+                <!-- Role model reminder -->
+                <div class="role-model-box">
+                    <strong>Role Model:</strong> super_admin = franchisee owner (NPS), school_id=NULL, owns schools via schools.created_by<br>
+                    <strong>admin/teacher/student/parent</strong> = school-scoped, must have school_id=2 (Springfield Academy)
+                </div>
+
                 <div class="form-row">
                     <div class="form-group">
                         <label>First Name <span class="required">*</span></label>
@@ -390,19 +392,26 @@
                     </div>
                     <div class="form-group">
                         <label>School ID <span class="required">*</span></label>
-                        <input type="text" id="signup-school" placeholder="2" value="2">
-                        <div id="school-hint">super_admin → use school_id 1</div>
+                        <input type="number" id="signup-school" placeholder="2" value="2" min="1">
+                        <div class="role-hint" id="role-hint">school_id=2 → Springfield Academy</div>
+                        <div class="role-hint warn" id="school-hint" style="display:none">super_admin → school_id will be set to NULL automatically</div>
                     </div>
                 </div>
-                <div class="role-hint" id="role-hint">school_id=2 → Springfield Academy (test school)</div>
 
                 <button class="btn" onclick="handleSignup()" id="signup-btn">Create User & Populate DB</button>
                 <button class="btn secondary" onclick="resetSignupForm()">Clear Form</button>
+
+                <!-- Progress steps shown during creation -->
+                <div id="progress-steps" class="progress-steps">
+                    <div class="step" id="step-create">Create user in auth.users</div>
+                    <div class="step" id="step-verify">Verify app_metadata written</div>
+                    <div class="step" id="step-profile">Wait for profile trigger to fire</div>
+                    <div class="step" id="step-upsert">Upsert profile with correct school_id</div>
+                    <div class="step" id="step-login">Login & retrieve JWT</div>
+                </div>
             </div>
 
-            <!-- ══════════════════════════════════════
-                 RESULT PANEL (both tabs share this)
-            ══════════════════════════════════════ -->
+            <!-- RESULT PANEL -->
             <div id="result-panel" class="result-panel">
                 <div class="result-header">✅ <span id="result-title">Success</span></div>
                 <div class="result-grid">
@@ -414,11 +423,11 @@
                         <label>Email</label>
                         <div class="result-value" id="res-email">-</div>
                     </div>
-                    <div class="result-item" id="res-role-row">
+                    <div class="result-item">
                         <label>Role (from JWT app_metadata)</label>
                         <div class="result-value" id="res-role">-</div>
                     </div>
-                    <div class="result-item" id="res-school-row">
+                    <div class="result-item">
                         <label>School ID (from JWT app_metadata)</label>
                         <div class="result-value" id="res-school">-</div>
                     </div>
@@ -437,24 +446,18 @@
                 </div>
             </div>
 
-        </div><!-- /form-body -->
-    </div><!-- /card -->
-
+        </div>
+    </div>
 </div>
 
 <script>
 // ════════════════════════════════════════════════════════════
-// CONFIGURATION
-// Both keys must match the PREVIEW BRANCH project.
-// Get from: Supabase Dashboard → feat/student-management-tests
-//   → Settings → API
-//
-// ⚠️ DEV TOOL ONLY: service key is safe here because this file
-// is opened locally, never served over the internet.
+// CONFIGURATION — feat/student-management-tests branch
 // ════════════════════════════════════════════════════════════
-const SUPABASE_URL      = 'https://iskxnogulbwwvlecibby.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlza3hub2d1bGJ3d3ZsZWNpYmJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5ODk0NDksImV4cCI6MjA4NzU2NTQ0OX0.WusIeQYBi_Lpjsbi77LNmpvh2znFA2TrHKMHdO-L2EM';
-const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlza3hub2d1bGJ3d3ZsZWNpYmJ5Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MTk4OTQ0OSwiZXhwIjoyMDg3NTY1NDQ5fQ.ER60ccHuejGnWytrF5dywlpPJMloBq1vnpZXo9-lPZo';
+const SUPABASE_URL       = 'https://hmsoxmffznqvklilywbm.supabase.co';
+const SUPABASE_ANON_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhtc294bWZmem5xdmtsaWx5d2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIzMjU2NDcsImV4cCI6MjA4NzkwMTY0N30.rpmuhsKytANIOuApORmhmeFXx5lJjgvyPUZfIGML3Rk';
+const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhtc294bWZmem5xdmtsaWx5d2JtIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MjMyNTY0NywiZXhwIjoyMDg3OTAxNjQ3fQ.WroTfZhEJmDpwGTb4ooXteHLBgf0kiZlS3vxIIBou7g';
+
 // ════════════════════════════════════════════════════════════
 // UI HELPERS
 // ════════════════════════════════════════════════════════════
@@ -466,6 +469,7 @@ function switchTab(tab, el) {
     document.getElementById(`${tab}-form`).classList.add('active');
     hideMessages();
     document.getElementById('result-panel').classList.remove('show');
+    document.getElementById('progress-steps').classList.remove('show');
 }
 
 function showError(msg) {
@@ -488,19 +492,27 @@ function hideMessages() {
 }
 
 function handleRoleChange(role) {
-    const hint = document.getElementById('role-hint');
-    const schoolHint = document.getElementById('school-hint');
+    const hint      = document.getElementById('role-hint');
+    const superHint = document.getElementById('school-hint');
     const schoolInput = document.getElementById('signup-school');
 
     if (role === 'super_admin') {
-        schoolInput.value = '1';
-        schoolHint.style.display = 'block';
-        hint.textContent = 'school_id=1 → AcadionAI Internal (platform account)';
+        schoolInput.value = '';
+        schoolInput.disabled = true;
+        superHint.style.display = 'block';
+        hint.style.display = 'none';
     } else {
         schoolInput.value = '2';
-        schoolHint.style.display = 'none';
+        schoolInput.disabled = false;
+        superHint.style.display = 'none';
+        hint.style.display = 'block';
         hint.textContent = 'school_id=2 → Springfield Academy (test school)';
     }
+}
+
+function setStep(stepId, state) {
+    const el = document.getElementById(stepId);
+    el.className = 'step ' + state;
 }
 
 function resetSignupForm() {
@@ -508,10 +520,12 @@ function resetSignupForm() {
         document.getElementById(id).value = '';
     });
     document.getElementById('signup-role').value = 'admin';
+    document.getElementById('signup-school').disabled = false;
     document.getElementById('signup-school').value = '2';
     handleRoleChange('admin');
     hideMessages();
     document.getElementById('result-panel').classList.remove('show');
+    document.getElementById('progress-steps').classList.remove('show');
 }
 
 // ════════════════════════════════════════════════════════════
@@ -538,21 +552,20 @@ function displayResult(token, userId, email, titleText) {
     document.getElementById('result-title').textContent = titleText;
     document.getElementById('res-user-id').textContent = userId || decoded?.sub || '—';
     document.getElementById('res-email').textContent = email || decoded?.email || '—';
-    document.getElementById('res-role').textContent = appMeta.app_role || appMeta.role || '⚠ Not set in JWT';
-    document.getElementById('res-school').textContent = appMeta.school_id ?? '⚠ Not set in JWT';
+    document.getElementById('res-role').textContent = appMeta.app_role || appMeta.role || '⚠ Not set — JWT hook not registered';
+    document.getElementById('res-school').textContent = appMeta.school_id ?? (appMeta.app_role === 'super_admin' ? 'NULL (correct for super_admin)' : '⚠ Not set in JWT');
     document.getElementById('res-token').textContent = token;
     document.getElementById('res-jwt-decoded').textContent = JSON.stringify(decoded, null, 2);
     document.getElementById('result-panel').classList.add('show');
 
-    // Warn if app_metadata is missing school_id or role in the JWT
-    // (means JWT hook is not registered in the dashboard)
     const warn = document.getElementById('claims-warning');
-    if (!appMeta.school_id && !appMeta.app_role && !appMeta.role) {
+    const hasRole = appMeta.app_role || appMeta.role;
+    if (!hasRole) {
         warn.style.display = 'block';
-        warn.textContent = '⚠ JWT app_metadata is missing school_id and role. ' +
-            'This means the custom_access_token_hook is not registered. ' +
-            'Go to: Dashboard → Authentication → Auth Hooks → Add Hook → ' +
-            'Custom Access Token → public.custom_access_token_hook';
+        warn.innerHTML = '⚠ JWT app_metadata is missing app_role. The custom_access_token_hook is not registered.<br><br>' +
+            'Go to: Dashboard → Authentication → Auth Hooks → Add Hook →<br>' +
+            'Customize Access Token (JWT) Claims → Postgres Function →<br>' +
+            'Schema: public | Function: custom_access_token_hook → Create hook';
     } else {
         warn.style.display = 'none';
     }
@@ -606,72 +619,84 @@ async function handleLogin() {
 }
 
 // ════════════════════════════════════════════════════════════
-// SIGNUP — THE FIXED VERSION
+// SIGNUP — FIXED FLOW
 //
-// ROOT CAUSE OF PREVIOUS BUG:
-//   Supabase Admin API silently drops INTEGER values from
-//   app_metadata on user creation. school_id was parsed as
-//   parseInt() → integer → dropped silently.
+// ROOT CAUSE OF school_id = NULL BUG:
+//   Supabase fires the auth.users INSERT trigger BEFORE it finishes
+//   writing raw_app_meta_data to the row. So handle_new_user() reads
+//   raw_app_meta_data->>'school_id' and gets NULL because the metadata
+//   hasn't been committed yet.
 //
-// THE FIX:
-//   1. Send school_id as a STRING in app_metadata: String(schoolId)
-//      Supabase stores it; handle_new_user trigger casts it back
-//      to INTEGER with ::INTEGER when reading it.
-//   2. After creation, call PATCH /auth/v1/admin/users/:id to set
-//      app_metadata again — this is a belt-and-suspenders approach
-//      that guarantees the metadata arrives correctly.
-//   3. Send first_name + last_name in user_metadata so the trigger
-//      can populate profiles.first_name and profiles.last_name.
+// THE FIX — 4-step flow:
+//   STEP 1: POST to create user → get UUID back
+//   STEP 2: PATCH app_metadata to make sure it's written (belt+suspenders)
+//   STEP 3: Wait 800ms for Supabase to process triggers
+//   STEP 4: Call our REST API endpoint to upsert the profile directly
+//           with the correct school_id. This is the authoritative write.
+//           It uses the service key so it bypasses RLS.
+//   STEP 5: Login to get the JWT
+//
+// WHY STEP 4 (profile upsert) IS NECESSARY:
+//   We cannot rely on the trigger alone because of the race condition.
+//   The application layer (FastAPI) should be the source of truth for
+//   profile data — the trigger is a safety net, not the primary writer.
+//   Since we don't have FastAPI running here, we call the Supabase
+//   REST API directly with the service key to upsert the profile row.
 // ════════════════════════════════════════════════════════════
 
 async function handleSignup() {
     hideMessages();
 
-    const firstName   = document.getElementById('signup-firstname').value.trim();
-    const lastName    = document.getElementById('signup-lastname').value.trim();
-    const email       = document.getElementById('signup-email').value.trim();
-    const password    = document.getElementById('signup-password').value;
-    const role        = document.getElementById('signup-role').value;
-    // Read school_id at submit time, convert to string explicitly
-    const schoolIdStr = String(document.getElementById('signup-school').value.trim());
+    const firstName = document.getElementById('signup-firstname').value.trim();
+    const lastName  = document.getElementById('signup-lastname').value.trim();
+    const email     = document.getElementById('signup-email').value.trim();
+    const password  = document.getElementById('signup-password').value;
+    const role      = document.getElementById('signup-role').value;
+    const schoolRaw = document.getElementById('signup-school').value.trim();
+
+    // school_id: NULL for super_admin, integer for everyone else
+    const schoolId  = (role === 'super_admin') ? null : parseInt(schoolRaw, 10);
 
     if (!firstName)   { showError('First name is required.'); return; }
     if (!lastName)    { showError('Last name is required.'); return; }
     if (!email)       { showError('Email is required.'); return; }
     if (password.length < 6) { showError('Password must be at least 6 characters.'); return; }
-    if (!schoolIdStr || isNaN(Number(schoolIdStr))) { showError('School ID must be a number.'); return; }
-
-    // ✅ VERIFICATION LOG — open browser console (F12) to confirm
-    // exactly what is being sent to Supabase before the request fires
-    console.log('📤 Creating user with:', {
-        email, role,
-        school_id: schoolIdStr,    // must be a STRING like "2", not integer 2
-        school_id_type: typeof schoolIdStr,  // must show "string"
-        first_name: firstName,
-        last_name: lastName
-    });
+    if (role !== 'super_admin' && (isNaN(schoolId) || schoolId < 1)) {
+        showError('School ID must be a valid number for non-super_admin roles.'); return;
+    }
 
     const btn = document.getElementById('signup-btn');
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span>Creating user...';
+    btn.innerHTML = '<span class="spinner"></span>Creating...';
+
+    const steps = document.getElementById('progress-steps');
+    steps.classList.add('show');
+    ['step-create','step-verify','step-profile','step-upsert','step-login'].forEach(s => setStep(s, ''));
 
     try {
-        // STEP 1: Create user
-        const payload = {
+        // ── STEP 1: Create user ───────────────────────────────
+        setStep('step-create', 'active');
+
+        // CRITICAL: school_id must be sent as STRING "2", not integer 2.
+        // Supabase JSONB silently drops integer values from app_metadata
+        // on user creation. Strings are preserved correctly.
+        const schoolIdForMeta = schoolId !== null ? String(schoolId) : null;
+
+        const createPayload = {
             email,
             password,
             email_confirm: true,
             app_metadata: {
-                role:      role,
-                school_id: schoolIdStr   // STRING — Supabase drops integers silently
+                role: role,
+                school_id: schoolIdForMeta
             },
             user_metadata: {
                 first_name: firstName,
-                last_name:  lastName
+                last_name: lastName
             }
         };
 
-        console.log('📦 Full payload:', JSON.stringify(payload, null, 2));
+        console.log('📤 Step 1 — Create user payload:', JSON.stringify(createPayload, null, 2));
 
         const createRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
             method: 'POST',
@@ -680,36 +705,38 @@ async function handleSignup() {
                 'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(createPayload)
         });
 
         const createData = await createRes.json();
-        console.log('📥 Create response:', createData);
+        console.log('📥 Step 1 response:', createData);
 
         if (!createRes.ok) {
+            setStep('step-create', 'error');
             showError(createData.message || createData.msg || JSON.stringify(createData));
             return;
         }
 
         const userId = createData.id;
-        console.log('✅ User created:', userId);
-        console.log('📋 app_metadata received:', createData.app_metadata);
-        console.log('📋 user_metadata received:', createData.user_metadata);
+        console.log('✅ User created. UUID:', userId);
+        console.log('📋 app_metadata in create response:', createData.app_metadata);
+        setStep('step-create', 'done');
 
-        // STEP 2: PATCH to guarantee app_metadata is correct
-        // (belt-and-suspenders — in case Step 1 dropped school_id)
+        // ── STEP 2: PATCH to guarantee app_metadata is correct ──
+        // Supabase sometimes drops fields from app_metadata on initial
+        // creation. This PATCH is a guarantee, not a replacement.
+        setStep('step-verify', 'active');
+
         const patchPayload = {
             app_metadata: {
-                role:      role,
-                school_id: schoolIdStr
+                role: role,
+                school_id: schoolIdForMeta
             },
             user_metadata: {
                 first_name: firstName,
-                last_name:  lastName
+                last_name: lastName
             }
         };
-
-        console.log('🔧 PATCHing app_metadata:', JSON.stringify(patchPayload));
 
         const patchRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
             method: 'PUT',
@@ -722,9 +749,61 @@ async function handleSignup() {
         });
 
         const patchData = await patchRes.json();
-        console.log('📥 PATCH response app_metadata:', patchData.app_metadata);
+        console.log('📋 Step 2 PATCH — app_metadata confirmed:', patchData.app_metadata);
+        setStep('step-verify', 'done');
 
-        // STEP 3: Login to get JWT
+        // ── STEP 3: Wait for trigger ──────────────────────────
+        setStep('step-profile', 'active');
+        // Give Supabase 1 second to process the auth.users INSERT trigger
+        // which creates the profile row. We will upsert after this.
+        await new Promise(r => setTimeout(r, 1000));
+        setStep('step-profile', 'done');
+
+        // ── STEP 4: Upsert profile with correct school_id ─────
+        // This is the authoritative write. It guarantees the profile row
+        // has the correct school_id regardless of whether the trigger
+        // was able to read it from app_metadata during the race window.
+        setStep('step-upsert', 'active');
+
+        const profileUpsertPayload = {
+            user_id: userId,
+            school_id: schoolId,       // INTEGER (null for super_admin)
+            first_name: firstName,
+            last_name: lastName,
+            is_active: true,
+            updated_at: new Date().toISOString()
+        };
+
+        console.log('📤 Step 4 — Profile upsert payload:', JSON.stringify(profileUpsertPayload, null, 2));
+
+        // Use the Supabase REST API to upsert the profile row.
+        // The service key bypasses RLS so this always works.
+        // on_conflict=user_id means: insert if not exists, update if exists.
+        const upsertRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?on_conflict=user_id`, {
+            method: 'POST',
+            headers: {
+                'apikey': SUPABASE_SERVICE_KEY,
+                'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
+                'Content-Type': 'application/json',
+                'Prefer': 'resolution=merge-duplicates'
+            },
+            body: JSON.stringify(profileUpsertPayload)
+        });
+
+        if (!upsertRes.ok) {
+            const upsertErr = await upsertRes.text();
+            console.error('⚠ Profile upsert failed (non-fatal):', upsertErr);
+            setStep('step-upsert', 'error');
+            // Non-fatal — the trigger may have already created it correctly.
+            // Continue to login.
+        } else {
+            console.log('✅ Step 4 — Profile upserted with school_id:', schoolId);
+            setStep('step-upsert', 'done');
+        }
+
+        // ── STEP 5: Login to get JWT ──────────────────────────
+        setStep('step-login', 'active');
+
         const loginRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
             method: 'POST',
             headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
@@ -733,10 +812,18 @@ async function handleSignup() {
         const loginData = await loginRes.json();
 
         if (loginRes.ok) {
-            showSuccess(`✅ User created! UUID: ${userId} — Check console (F12) for full debug log.`);
-            displayResult(loginData.access_token, userId, email, `Created: ${role} | school_id: ${schoolIdStr}`);
+            setStep('step-login', 'done');
+            showSuccess(`✅ User created! UUID: ${userId}`);
+            displayResult(
+                loginData.access_token,
+                userId,
+                email,
+                `Created: ${role} | school_id: ${schoolId ?? 'NULL'}`
+            );
         } else {
-            showSuccess(`✅ User created! UUID: ${userId} — Login manually to get JWT.`);
+            setStep('step-login', 'error');
+            showError('User created but auto-login failed. Login manually above. Error: ' +
+                (loginData.error_description || loginData.message || ''));
         }
 
     } catch (e) {

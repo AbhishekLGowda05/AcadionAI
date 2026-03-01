@@ -9,8 +9,19 @@ from __future__ import annotations
 
 import datetime
 import uuid
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
+
+
+def _parse_datetime(v: object) -> datetime.datetime | object:
+    if isinstance(v, str):
+        # Python 3.10 fromisoformat() doesn't support 'Z' suffix
+        return datetime.datetime.fromisoformat(v.replace("Z", "+00:00"))
+    return v
+
+
+FlexibleDatetime = Annotated[datetime.datetime, BeforeValidator(_parse_datetime)]
 
 
 # ── Shared pagination wrapper ─────────────────────────────────────────
@@ -107,7 +118,7 @@ class BiometricLogEntry(BaseModel):
     biometric_user_id: str = Field(
         ..., description="User ID in the device's internal database",
     )
-    log_timestamp: datetime.datetime = Field(
+    log_timestamp: FlexibleDatetime = Field(
         ..., description="Timestamp of the punch event",
     )
     direction: str | None = Field(
