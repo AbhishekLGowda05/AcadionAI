@@ -3,880 +3,758 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AcadionAI — Developer Auth Portal</title>
+    <title>AcadionAI — Dev Auth Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
-        /* ============================================================
-           AcadionAI Developer Auth Portal — Styles
-           Single-file, dark developer-tool aesthetic
-           ============================================================ */
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg: #0a0a0f;
+            --surface: #111118;
+            --surface2: #1a1a24;
+            --border: #2a2a3a;
+            --accent: #6c63ff;
+            --accent2: #00d4aa;
+            --danger: #ff4d6a;
+            --warn: #ffb547;
+            --text: #e8e8f0;
+            --text2: #8888a0;
+            --mono: 'IBM Plex Mono', monospace;
+            --sans: 'Sora', sans-serif;
         }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: #0f1117;
-            color: #e0e0e0;
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--text);
             min-height: 100vh;
-            padding: 20px;
-        }
-
-        /* ----- Page Header ----- */
-
-        .page-header {
-            text-align: center;
-            padding: 30px 20px 10px;
-            max-width: 720px;
-            margin: 0 auto;
-        }
-
-        .page-header h1 {
-            font-size: 32px;
-            font-weight: 700;
-            color: #a78bfa;
-            letter-spacing: -0.5px;
-        }
-
-        .page-header h1 span {
-            color: #667eea;
-        }
-
-        .page-header .subtitle {
-            margin-top: 6px;
-            font-size: 14px;
-            color: #888;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
-
-        /* ----- Developer Warning Banner ----- */
-
-        .dev-banner {
-            max-width: 720px;
-            margin: 20px auto 30px;
-            padding: 14px 20px;
-            background: rgba(251, 191, 36, 0.1);
-            border: 1px solid rgba(251, 191, 36, 0.3);
-            border-radius: 10px;
-            color: #fbbf24;
-            font-size: 13px;
-            line-height: 1.6;
-            text-align: center;
-        }
-
-        /* ----- Card Containers ----- */
-
-        .cards-wrapper {
             display: flex;
-            gap: 24px;
-            max-width: 720px;
-            margin: 0 auto 30px;
-            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background-image: 
+                radial-gradient(ellipse at 20% 50%, rgba(108,99,255,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(0,212,170,0.06) 0%, transparent 50%);
         }
 
-        .card {
-            flex: 1;
-            min-width: 300px;
-            background: #1a1d27;
-            border: 1px solid #2a2d3a;
-            border-radius: 14px;
-            padding: 28px;
+        .container {
+            width: 100%;
+            max-width: 520px;
         }
 
-        .card-title {
-            font-size: 20px;
+        /* Header */
+        .header {
+            margin-bottom: 32px;
+        }
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,75,106,0.12);
+            border: 1px solid rgba(255,75,106,0.3);
+            color: var(--danger);
+            font-family: var(--mono);
+            font-size: 11px;
             font-weight: 600;
-            margin-bottom: 6px;
-        }
-
-        .card-title.signup { color: #a78bfa; }
-        .card-title.signin { color: #34d399; }
-
-        .card-subtitle {
-            font-size: 12px;
-            color: #666;
-            margin-bottom: 22px;
-        }
-
-        /* ----- Form Elements ----- */
-
-        .form-group {
+            padding: 4px 10px;
+            border-radius: 4px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
             margin-bottom: 16px;
         }
+        .header-badge::before { content: '⚠'; font-size: 12px; }
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--text) 0%, var(--text2) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 6px;
+        }
+        .header p {
+            color: var(--text2);
+            font-size: 13px;
+            font-family: var(--mono);
+        }
+
+        /* Card */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid var(--border);
+        }
+        .tab {
+            padding: 16px;
+            background: transparent;
+            border: none;
+            color: var(--text2);
+            font-family: var(--sans);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 0.02em;
+            position: relative;
+        }
+        .tab.active {
+            color: var(--text);
+            background: var(--surface2);
+        }
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0; right: 0;
+            height: 2px;
+            background: var(--accent);
+        }
+        .tab:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.03); }
+
+        /* Form body */
+        .form-body { padding: 28px; }
+
+        /* Messages */
+        .msg {
+            display: none;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: var(--mono);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .msg.show { display: block; }
+        .msg.error { background: rgba(255,75,106,0.1); border: 1px solid rgba(255,75,106,0.3); color: #ff8099; }
+        .msg.success { background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.3); color: #00d4aa; }
+
+        /* Form sections */
+        .form-section { display: none; }
+        .form-section.active { display: block; }
+
+        /* Form rows */
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        
+        .form-group { margin-bottom: 18px; }
+        .form-group:last-of-type { margin-bottom: 0; }
 
         label {
             display: block;
-            margin-bottom: 6px;
-            color: #aaa;
-            font-weight: 500;
-            font-size: 13px;
+            margin-bottom: 8px;
+            color: var(--text2);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            font-family: var(--mono);
         }
+        label span.required { color: var(--danger); margin-left: 2px; }
 
         input, select {
             width: 100%;
             padding: 11px 14px;
-            background: #12141c;
-            border: 1px solid #333;
+            background: var(--surface2);
+            border: 1px solid var(--border);
             border-radius: 8px;
-            color: #e0e0e0;
+            color: var(--text);
+            font-family: var(--mono);
             font-size: 14px;
-            transition: border-color 0.2s;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            -webkit-appearance: none;
         }
-
-        input::placeholder { color: #555; }
-
+        input::placeholder { color: #44445a; }
         input:focus, select:focus {
             outline: none;
-            border-color: #667eea;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
         }
+        select option { background: var(--surface2); }
 
-        select option {
-            background: #1a1d27;
-            color: #e0e0e0;
-        }
-
-        .role-warning {
+        .role-hint {
             margin-top: 6px;
             font-size: 11px;
-            color: #f59e0b;
-            line-height: 1.4;
+            font-family: var(--mono);
+            color: var(--text2);
         }
+        #school-hint { margin-top: 6px; font-size: 11px; font-family: var(--mono); color: var(--warn); display: none; }
 
-        /* ----- Buttons ----- */
+        /* Divider */
+        .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
 
+        /* Button */
         .btn {
             width: 100%;
-            padding: 12px;
-            border: none;
-            border-radius: 8px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: opacity 0.2s;
-            margin-top: 4px;
-        }
-
-        .btn:hover { opacity: 0.85; }
-
-        .btn:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-
-        .btn-signup {
-            background: #a78bfa;
-            color: #0f1117;
-        }
-
-        .btn-signin {
-            background: #34d399;
-            color: #0f1117;
-        }
-
-        /* ----- Feedback Messages ----- */
-
-        .msg {
-            display: none;
-            padding: 14px 16px;
-            border-radius: 8px;
-            margin-bottom: 16px;
-            font-size: 13px;
-            line-height: 1.6;
-            white-space: pre-line;
-        }
-
-        .msg.show { display: block; }
-
-        .msg.error {
-            background: rgba(239, 68, 68, 0.12);
-            border: 1px solid rgba(239, 68, 68, 0.3);
-            color: #f87171;
-        }
-
-        .msg.success {
-            background: rgba(52, 211, 153, 0.1);
-            border: 1px solid rgba(52, 211, 153, 0.3);
-            color: #6ee7b7;
-        }
-
-        /* ----- Token Display Panel ----- */
-
-        .token-panel {
-            display: none;
-            margin-top: 20px;
-            background: #12141c;
-            border: 1px solid #2a2d3a;
-            border-radius: 10px;
-            padding: 20px;
-        }
-
-        .token-panel.show { display: block; }
-
-        .token-panel h3 {
-            font-size: 15px;
-            font-weight: 600;
-            color: #34d399;
-            margin-bottom: 16px;
-        }
-
-        .token-meta {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-
-        .meta-item {
-            background: #1a1d27;
-            border-radius: 6px;
-            padding: 10px 12px;
-        }
-
-        .meta-item .meta-label {
-            font-size: 10px;
-            color: #666;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 4px;
-        }
-
-        .meta-item .meta-value {
-            font-size: 13px;
-            color: #e0e0e0;
-            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
-            word-break: break-all;
-        }
-
-        .meta-item .meta-value.warn {
-            color: #f59e0b;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            font-size: 12px;
-        }
-
-        .token-textarea-wrapper {
-            position: relative;
-            margin-bottom: 12px;
-        }
-
-        .token-textarea-wrapper label {
-            font-size: 11px;
-            color: #666;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 8px;
-        }
-
-        .token-textarea {
-            width: 100%;
-            height: 100px;
-            padding: 12px;
-            background: #0f1117;
-            border: 1px solid #333;
-            border-radius: 6px;
-            color: #a78bfa;
-            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
-            font-size: 12px;
-            resize: vertical;
-            line-height: 1.5;
-        }
-
-        .token-textarea:focus { outline: none; border-color: #667eea; }
-
-        .copy-btn {
-            padding: 10px 20px;
-            background: #667eea;
+            padding: 14px;
+            background: var(--accent);
             color: white;
             border: none;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 600;
+            border-radius: 8px;
+            font-family: var(--sans);
+            font-size: 15px;
+            font-weight: 700;
             cursor: pointer;
-            transition: opacity 0.2s;
-            width: 100%;
-        }
-
-        .copy-btn:hover { opacity: 0.85; }
-
-        .decoded-section {
-            margin-top: 16px;
-            padding-top: 16px;
-            border-top: 1px solid #2a2d3a;
-        }
-
-        .decoded-section summary {
-            font-size: 12px;
-            color: #888;
-            cursor: pointer;
-            margin-bottom: 10px;
-        }
-
-        .decoded-pre {
-            background: #0f1117;
-            border: 1px solid #2a2d3a;
-            border-radius: 6px;
-            padding: 14px;
-            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
-            font-size: 12px;
-            color: #a5b4fc;
-            overflow-x: auto;
-            line-height: 1.5;
-            white-space: pre-wrap;
-            word-break: break-all;
-        }
-
-        /* ----- SQL Reference Panel ----- */
-
-        .sql-reference {
-            max-width: 720px;
-            margin: 0 auto 40px;
-            background: #1a1d27;
-            border: 1px solid #2a2d3a;
-            border-radius: 14px;
-            overflow: hidden;
-        }
-
-        .sql-reference > summary {
-            padding: 18px 24px;
-            font-size: 16px;
-            font-weight: 600;
-            color: #a78bfa;
-            cursor: pointer;
-            user-select: none;
-            list-style: none;
-        }
-
-        .sql-reference > summary::-webkit-details-marker { display: none; }
-
-        .sql-reference > summary::before {
-            content: '▸ ';
-            transition: transform 0.2s;
-        }
-
-        .sql-reference[open] > summary::before {
-            content: '▾ ';
-        }
-
-        .sql-section {
-            padding: 0 24px 24px;
-        }
-
-        .sql-section h4 {
-            font-size: 14px;
-            color: #e0e0e0;
-            margin-bottom: 12px;
+            transition: background 0.2s, transform 0.1s;
+            letter-spacing: 0.02em;
             margin-top: 20px;
         }
-
-        .sql-section h4:first-child { margin-top: 0; }
-
-        .sql-block {
-            position: relative;
-            margin-bottom: 16px;
+        .btn:hover { background: #7c74ff; }
+        .btn:active { transform: scale(0.99); }
+        .btn:disabled { background: #2a2a3a; color: var(--text2); cursor: not-allowed; }
+        .btn.secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text2);
+            font-size: 13px;
+            padding: 10px;
+            margin-top: 10px;
         }
+        .btn.secondary:hover { border-color: var(--accent); color: var(--text); background: rgba(108,99,255,0.08); }
 
-        .sql-block pre {
-            background: #0f1117;
-            border: 1px solid #2a2d3a;
-            border-radius: 8px;
+        /* Spinner */
+        .spinner {
+            display: inline-block;
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Result panel */
+        .result-panel {
+            display: none;
+            margin-top: 20px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .result-panel.show { display: block; }
+        .result-header {
+            padding: 12px 16px;
+            background: rgba(0,212,170,0.1);
+            border-bottom: 1px solid rgba(0,212,170,0.2);
+            color: var(--accent2);
+            font-size: 13px;
+            font-weight: 700;
+            font-family: var(--mono);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .result-grid {
             padding: 16px;
-            padding-top: 40px;
-            font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
-            font-size: 12px;
-            color: #a5b4fc;
-            overflow-x: auto;
-            line-height: 1.6;
-            white-space: pre-wrap;
-            word-break: break-all;
+            display: grid;
+            gap: 12px;
         }
+        .result-item label {
+            color: #55556a;
+            font-size: 10px;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .result-value {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--text);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 10px;
+            word-break: break-all;
+            line-height: 1.5;
+        }
+        .result-value.token { font-size: 10px; max-height: 80px; overflow-y: auto; }
+        .result-value.json-block { font-size: 11px; max-height: 200px; overflow-y: auto; white-space: pre; }
+        .result-value.highlight { color: var(--accent2); border-color: rgba(0,212,170,0.3); }
 
-        .sql-copy-btn {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            padding: 4px 12px;
-            background: #2a2d3a;
-            color: #aaa;
-            border: 1px solid #333;
-            border-radius: 4px;
-            font-size: 11px;
+        .copy-btn {
+            display: block;
+            width: calc(100% - 32px);
+            margin: 0 16px 16px;
+            padding: 10px;
+            background: rgba(0,212,170,0.15);
+            border: 1px solid rgba(0,212,170,0.3);
+            border-radius: 6px;
+            color: var(--accent2);
+            font-family: var(--mono);
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.2s;
-            z-index: 2;
+            letter-spacing: 0.04em;
         }
+        .copy-btn:hover { background: rgba(0,212,170,0.25); }
 
-        .sql-copy-btn:hover {
-            background: #667eea;
-            color: white;
-            border-color: #667eea;
-        }
-
-        /* ----- Spinner ----- */
-
-        .spinner {
-            border: 2px solid transparent;
-            border-top: 2px solid currentColor;
-            border-radius: 50%;
-            width: 16px;
-            height: 16px;
-            animation: spin 0.7s linear infinite;
-            display: inline-block;
-            vertical-align: middle;
-            margin-right: 8px;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        /* ----- Responsive ----- */
-
-        @media (max-width: 700px) {
-            .cards-wrapper { flex-direction: column; }
-            .card { min-width: unset; }
-            .token-meta { grid-template-columns: 1fr; }
+        /* Claims warning */
+        .claims-warning {
+            margin: 12px 16px;
+            padding: 10px 12px;
+            background: rgba(255,181,71,0.1);
+            border: 1px solid rgba(255,181,71,0.3);
+            border-radius: 6px;
+            font-size: 11px;
+            font-family: var(--mono);
+            color: var(--warn);
+            line-height: 1.5;
         }
     </style>
 </head>
 <body>
+<div class="container">
 
-    <!-- ============================================================
-         Page Header
-         ============================================================ -->
-    <div class="page-header">
-        <h1>🎓 <span>Acadion</span>AI</h1>
-        <div class="subtitle">Developer Auth Portal &middot; Preview Database &middot; Internal Use Only</div>
+    <div class="header">
+        <div class="header-badge">Dev Tool Only — Never Deploy</div>
+        <h1>AcadionAI Auth Portal</h1>
+        <p>// preview branch · feat/student-management-tests</p>
     </div>
 
-    <!-- ============================================================
-         Developer Warning Banner
-         ============================================================ -->
-    <div class="dev-banner">
-        🔧 This portal is for AcadionAI developers only. This page uses the <strong>anon key</strong> and
-        <strong>cannot assign roles</strong>. Roles are assigned manually via SQL after user creation.
-    </div>
-
-    <!-- ============================================================
-         Sign Up & Sign In Cards
-         ============================================================ -->
-    <div class="cards-wrapper">
-
-        <!-- ---- Sign Up Card ---- -->
-        <div class="card">
-            <div class="card-title signup">Create Account</div>
-            <div class="card-subtitle">Register a new Supabase Auth user</div>
-
-            <div id="signup-error" class="msg error"></div>
-            <div id="signup-success" class="msg success"></div>
-
-            <div class="form-group">
-                <label for="signupEmail">Email</label>
-                <input type="email" id="signupEmail" placeholder="newuser@springfield.test">
-            </div>
-
-            <div class="form-group">
-                <label for="signupPassword">Password</label>
-                <input type="password" id="signupPassword" placeholder="Min 6 characters">
-            </div>
-
-            <div class="form-group">
-                <label for="signupRole">Role (for your reference only)</label>
-                <select id="signupRole">
-                    <option value="">-- Select role you are creating --</option>
-                    <option value="super_admin">super_admin</option>
-                    <option value="admin">admin</option>
-                    <option value="teacher">teacher</option>
-                    <option value="parent">parent</option>
-                    <option value="student">student</option>
-                    <option value="front_office">front_office</option>
-                    <option value="accountant">accountant</option>
-                    <option value="librarian">librarian</option>
-                    <option value="transport_admin">transport_admin</option>
-                </select>
-                <div class="role-warning">⚠️ This is a UI label only. Role is assigned via SQL after signup — this page cannot set roles.</div>
-            </div>
-
-            <div class="form-group">
-                <label for="signupSchool">School ID (reference only)</label>
-                <input type="number" id="signupSchool" placeholder="1" value="1">
-            </div>
-
-            <button class="btn btn-signup" id="signupBtn" onclick="handleSignup()">
-                Create Account
-            </button>
+    <div class="card">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('login', this)">🔐 Login</button>
+            <button class="tab" onclick="switchTab('signup', this)">➕ Create User</button>
         </div>
 
-        <!-- ---- Sign In Card ---- -->
-        <div class="card">
-            <div class="card-title signin">Sign In</div>
-            <div class="card-subtitle">Log in to get your JWT token for API testing</div>
+        <div class="form-body">
+            <div id="error-msg" class="msg error"></div>
+            <div id="success-msg" class="msg success"></div>
 
-            <div id="signin-error" class="msg error"></div>
-            <div id="signin-success" class="msg success"></div>
-
-            <div class="form-group">
-                <label for="signinEmail">Email</label>
-                <input type="email" id="signinEmail" placeholder="admin@springfield.test">
+            <!-- ══════════════════════════════════════
+                 LOGIN FORM
+            ══════════════════════════════════════ -->
+            <div id="login-form" class="form-section active">
+                <div class="form-group">
+                    <label>Email <span class="required">*</span></label>
+                    <input type="email" id="login-email" placeholder="admin@testschool.com">
+                </div>
+                <div class="form-group">
+                    <label>Password <span class="required">*</span></label>
+                    <input type="password" id="login-password" placeholder="Your password">
+                </div>
+                <button class="btn" onclick="handleLogin()" id="login-btn">Login & Get JWT</button>
             </div>
 
-            <div class="form-group">
-                <label for="signinPassword">Password</label>
-                <input type="password" id="signinPassword" placeholder="Your password">
-            </div>
+            <!-- ══════════════════════════════════════
+                 SIGNUP FORM
+            ══════════════════════════════════════ -->
+            <div id="signup-form" class="form-section">
 
-            <button class="btn btn-signin" id="signinBtn" onclick="handleSignin()">
-                Sign In &amp; Get Token
-            </button>
-
-            <!-- Token Display (shown after successful login) -->
-            <div id="tokenPanel" class="token-panel">
-                <h3>🔑 Your JWT Token</h3>
-
-                <div class="token-meta">
-                    <div class="meta-item">
-                        <div class="meta-label">User ID</div>
-                        <div class="meta-value" id="metaUserId">—</div>
+                <!-- Name row -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>First Name <span class="required">*</span></label>
+                        <input type="text" id="signup-firstname" placeholder="Priya">
                     </div>
-                    <div class="meta-item">
-                        <div class="meta-label">Email</div>
-                        <div class="meta-value" id="metaEmail">—</div>
-                    </div>
-                    <div class="meta-item">
-                        <div class="meta-label">app_role</div>
-                        <div class="meta-value" id="metaRole">—</div>
-                    </div>
-                    <div class="meta-item">
-                        <div class="meta-label">school_id</div>
-                        <div class="meta-value" id="metaSchool">—</div>
-                    </div>
-                    <div class="meta-item">
-                        <div class="meta-label">Token Expires</div>
-                        <div class="meta-value" id="metaExpiry">—</div>
+                    <div class="form-group">
+                        <label>Last Name <span class="required">*</span></label>
+                        <input type="text" id="signup-lastname" placeholder="Sharma">
                     </div>
                 </div>
 
-                <div class="token-textarea-wrapper">
-                    <label>Access Token (paste into Thunder Client / Postman as Bearer token)</label>
-                    <textarea class="token-textarea" id="tokenTextarea" readonly></textarea>
+                <div class="form-group">
+                    <label>Email <span class="required">*</span></label>
+                    <input type="email" id="signup-email" placeholder="admin@springfield.test">
                 </div>
 
-                <button class="copy-btn" id="copyTokenBtn" onclick="copyToken()">📋 Copy Token to Clipboard</button>
+                <div class="form-group">
+                    <label>Password <span class="required">*</span></label>
+                    <input type="password" id="signup-password" placeholder="Min 6 characters">
+                </div>
 
-                <details class="decoded-section">
-                    <summary>View decoded JWT payload</summary>
-                    <pre class="decoded-pre" id="decodedJwt"></pre>
-                </details>
-            </div>
-        </div>
-    </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Role <span class="required">*</span></label>
+                        <select id="signup-role" onchange="handleRoleChange(this.value)">
+                            <option value="super_admin">super_admin</option>
+                            <option value="admin" selected>admin</option>
+                            <option value="teacher">teacher</option>
+                            <option value="student">student</option>
+                            <option value="parent">parent</option>
+                            <option value="accountant">accountant</option>
+                            <option value="front_office">front_office</option>
+                            <option value="librarian">librarian</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>School ID <span class="required">*</span></label>
+                        <input type="text" id="signup-school" placeholder="2" value="2">
+                        <div id="school-hint">super_admin → use school_id 1</div>
+                    </div>
+                </div>
+                <div class="role-hint" id="role-hint">school_id=2 → Springfield Academy (test school)</div>
 
-    <!-- ============================================================
-         Post-Signup SQL Reference (collapsible)
-         ============================================================ -->
-    <details class="sql-reference">
-        <summary>📋 Post-Signup SQL Reference</summary>
-        <div class="sql-section">
-
-            <h4>Section A — Role Assignment SQL (run in Supabase SQL Editor)</h4>
-            <div class="sql-block" id="sqlBlockA">
-                <button class="sql-copy-btn" onclick="copySqlBlock('sqlCodeA')">Copy</button>
-                <pre id="sqlCodeA">-- Replace PASTE_USER_UUID_HERE with the UUID from Supabase Dashboard → Auth → Users
--- Replace ROLE_NAME_HERE with one of: super_admin, admin, teacher, accountant, front_office, parent, librarian, transport_admin
-DO $$
-DECLARE
-  v_user_id UUID := 'PASTE_USER_UUID_HERE';
-  v_role_id INTEGER;
-BEGIN
-  SELECT role_id INTO v_role_id FROM public.roles_definition
-  WHERE role_name = 'ROLE_NAME_HERE';
-
-  UPDATE public.profiles SET
-    school_id = 1,  -- Set to NULL for super_admin
-    is_active = true,
-    full_name = 'Test User Name'
-  WHERE user_id = v_user_id;
-
-  INSERT INTO public.user_roles (user_id, role_id)
-  VALUES (v_user_id, v_role_id)
-  ON CONFLICT DO NOTHING;
-
-  -- Only for super_admin: also run this
-  -- INSERT INTO public.admin_school_access (user_id, school_id)
-  -- VALUES (v_user_id, 1) ON CONFLICT DO NOTHING;
-END $$;</pre>
+                <button class="btn" onclick="handleSignup()" id="signup-btn">Create User & Populate DB</button>
+                <button class="btn secondary" onclick="resetSignupForm()">Clear Form</button>
             </div>
 
-            <h4>Section B — app_metadata curl command (run in terminal)</h4>
-            <div class="sql-block" id="sqlBlockB">
-                <button class="sql-copy-btn" onclick="copySqlBlock('sqlCodeB')">Copy</button>
-                <pre id="sqlCodeB"># Replace the placeholders below:
-# YOUR_PROJECT_REF  → found in Supabase Dashboard URL (e.g., oyaxecuzvkwizkbwcari)
-# YOUR_SERVICE_ROLE_KEY → Supabase Dashboard → Settings → API → service_role key
-# USER_UUID → the user's UUID from Auth dashboard
-# APP_ROLE → the role_name string (e.g., super_admin, admin, teacher)
-# SCHOOL_ID → 1 for most roles, null for super_admin
+            <!-- ══════════════════════════════════════
+                 RESULT PANEL (both tabs share this)
+            ══════════════════════════════════════ -->
+            <div id="result-panel" class="result-panel">
+                <div class="result-header">✅ <span id="result-title">Success</span></div>
+                <div class="result-grid">
+                    <div class="result-item">
+                        <label>User ID</label>
+                        <div class="result-value highlight" id="res-user-id">-</div>
+                    </div>
+                    <div class="result-item">
+                        <label>Email</label>
+                        <div class="result-value" id="res-email">-</div>
+                    </div>
+                    <div class="result-item" id="res-role-row">
+                        <label>Role (from JWT app_metadata)</label>
+                        <div class="result-value" id="res-role">-</div>
+                    </div>
+                    <div class="result-item" id="res-school-row">
+                        <label>School ID (from JWT app_metadata)</label>
+                        <div class="result-value" id="res-school">-</div>
+                    </div>
+                    <div class="result-item">
+                        <label>JWT Token — paste into Thunder Client Bearer</label>
+                        <div class="result-value token" id="res-token">-</div>
+                    </div>
+                </div>
+                <button class="copy-btn" onclick="copyToken()">📋 Copy Bearer Token to Clipboard</button>
+                <div id="claims-warning" class="claims-warning" style="display:none"></div>
+                <div class="result-grid" style="padding-top:0">
+                    <div class="result-item">
+                        <label>Full Decoded JWT Payload</label>
+                        <div class="result-value json-block" id="res-jwt-decoded">-</div>
+                    </div>
+                </div>
+            </div>
 
-curl -X PUT 'https://YOUR_PROJECT_REF.supabase.co/auth/v1/admin/users/USER_UUID' \
-  -H 'apikey: YOUR_SERVICE_ROLE_KEY' \
-  -H 'Authorization: Bearer YOUR_SERVICE_ROLE_KEY' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "app_metadata": {
-      "app_role": "APP_ROLE",
-      "school_id": SCHOOL_ID,
-      "is_active": true
+        </div><!-- /form-body -->
+    </div><!-- /card -->
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// CONFIGURATION
+// Both keys must match the PREVIEW BRANCH project.
+// Get from: Supabase Dashboard → feat/student-management-tests
+//   → Settings → API
+//
+// ⚠️ DEV TOOL ONLY: service key is safe here because this file
+// is opened locally, never served over the internet.
+// ════════════════════════════════════════════════════════════
+const SUPABASE_URL      = 'https://iskxnogulbwwvlecibby.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlza3hub2d1bGJ3d3ZsZWNpYmJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5ODk0NDksImV4cCI6MjA4NzU2NTQ0OX0.WusIeQYBi_Lpjsbi77LNmpvh2znFA2TrHKMHdO-L2EM';
+const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlza3hub2d1bGJ3d3ZsZWNpYmJ5Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MTk4OTQ0OSwiZXhwIjoyMDg3NTY1NDQ5fQ.ER60ccHuejGnWytrF5dywlpPJMloBq1vnpZXo9-lPZo';
+// ════════════════════════════════════════════════════════════
+// UI HELPERS
+// ════════════════════════════════════════════════════════════
+
+function switchTab(tab, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
+    document.getElementById(`${tab}-form`).classList.add('active');
+    hideMessages();
+    document.getElementById('result-panel').classList.remove('show');
+}
+
+function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.textContent = msg;
+    el.classList.add('show');
+    document.getElementById('success-msg').classList.remove('show');
+}
+
+function showSuccess(msg) {
+    const el = document.getElementById('success-msg');
+    el.textContent = msg;
+    el.classList.add('show');
+    document.getElementById('error-msg').classList.remove('show');
+}
+
+function hideMessages() {
+    document.getElementById('error-msg').classList.remove('show');
+    document.getElementById('success-msg').classList.remove('show');
+}
+
+function handleRoleChange(role) {
+    const hint = document.getElementById('role-hint');
+    const schoolHint = document.getElementById('school-hint');
+    const schoolInput = document.getElementById('signup-school');
+
+    if (role === 'super_admin') {
+        schoolInput.value = '1';
+        schoolHint.style.display = 'block';
+        hint.textContent = 'school_id=1 → AcadionAI Internal (platform account)';
+    } else {
+        schoolInput.value = '2';
+        schoolHint.style.display = 'none';
+        hint.textContent = 'school_id=2 → Springfield Academy (test school)';
     }
-  }'</pre>
-            </div>
+}
 
-        </div>
-    </details>
+function resetSignupForm() {
+    ['signup-firstname','signup-lastname','signup-email','signup-password'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+    document.getElementById('signup-role').value = 'admin';
+    document.getElementById('signup-school').value = '2';
+    handleRoleChange('admin');
+    hideMessages();
+    document.getElementById('result-panel').classList.remove('show');
+}
 
-    <!-- ============================================================
-         JavaScript — All logic inline, single-file
-         ============================================================ -->
-    <script>
-        // ============================================
-        // CONFIGURATION — UPDATE THESE IF PROJECT CHANGES
-        // ============================================
-        const SUPABASE_URL = 'https://ceeqrvuiwqmtjtabkaua.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlZXFydnVpd3FtdGp0YWJrYXVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0OTY1ODcsImV4cCI6MjA4NzA3MjU4N30.xFGTQe_up75CAEF6pAib2l_eoPZkRi01e2JYgSgnScQ';
+// ════════════════════════════════════════════════════════════
+// JWT DECODE
+// ════════════════════════════════════════════════════════════
 
-        // ============================================
-        // HELPERS
-        // ============================================
+function decodeJWT(token) {
+    try {
+        const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(decodeURIComponent(
+            atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
+        ));
+    } catch { return null; }
+}
 
-        /** Show an error message in the given card. */
-        function showError(prefix, message) {
-            const el = document.getElementById(`${prefix}-error`);
-            el.textContent = message;
-            el.classList.add('show');
-        }
+// ════════════════════════════════════════════════════════════
+// DISPLAY RESULT PANEL
+// ════════════════════════════════════════════════════════════
 
-        /** Show a success message in the given card. */
-        function showSuccess(prefix, message) {
-            const el = document.getElementById(`${prefix}-success`);
-            el.textContent = message;
-            el.classList.add('show');
-        }
+function displayResult(token, userId, email, titleText) {
+    const decoded = decodeJWT(token);
+    const appMeta = decoded?.app_metadata || {};
 
-        /** Hide both messages in the given card. */
-        function hideMessages(prefix) {
-            document.getElementById(`${prefix}-error`).classList.remove('show');
-            document.getElementById(`${prefix}-success`).classList.remove('show');
-        }
+    document.getElementById('result-title').textContent = titleText;
+    document.getElementById('res-user-id').textContent = userId || decoded?.sub || '—';
+    document.getElementById('res-email').textContent = email || decoded?.email || '—';
+    document.getElementById('res-role').textContent = appMeta.app_role || appMeta.role || '⚠ Not set in JWT';
+    document.getElementById('res-school').textContent = appMeta.school_id ?? '⚠ Not set in JWT';
+    document.getElementById('res-token').textContent = token;
+    document.getElementById('res-jwt-decoded').textContent = JSON.stringify(decoded, null, 2);
+    document.getElementById('result-panel').classList.add('show');
 
-        /**
-         * Decode the payload segment of a JWT.
-         * Returns the parsed JSON object, or null on failure.
-         */
-        function decodeJwtPayload(token) {
-            try {
-                const seg = token.split('.')[1];
-                const base64 = seg.replace(/-/g, '+').replace(/_/g, '/');
-                const json = decodeURIComponent(
-                    atob(base64)
-                        .split('')
-                        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-                        .join('')
-                );
-                return JSON.parse(json);
-            } catch (_) {
-                return null;
-            }
-        }
+    // Warn if app_metadata is missing school_id or role in the JWT
+    // (means JWT hook is not registered in the dashboard)
+    const warn = document.getElementById('claims-warning');
+    if (!appMeta.school_id && !appMeta.app_role && !appMeta.role) {
+        warn.style.display = 'block';
+        warn.textContent = '⚠ JWT app_metadata is missing school_id and role. ' +
+            'This means the custom_access_token_hook is not registered. ' +
+            'Go to: Dashboard → Authentication → Auth Hooks → Add Hook → ' +
+            'Custom Access Token → public.custom_access_token_hook';
+    } else {
+        warn.style.display = 'none';
+    }
+}
 
-        /**
-         * Format a UNIX epoch (seconds) as a human-readable local datetime string.
-         */
-        function formatExpiry(epoch) {
-            if (!epoch) return '—';
-            return new Date(epoch * 1000).toLocaleString();
-        }
+function copyToken() {
+    const token = document.getElementById('res-token').textContent;
+    navigator.clipboard.writeText(`Bearer ${token}`).then(() => {
+        const btn = event.target;
+        const orig = btn.textContent;
+        btn.textContent = '✅ Copied to Clipboard!';
+        setTimeout(() => btn.textContent = orig, 2000);
+    });
+}
 
-        // ============================================
-        // SIGN UP
-        // ============================================
+// ════════════════════════════════════════════════════════════
+// LOGIN
+// ════════════════════════════════════════════════════════════
 
-        async function handleSignup() {
-            hideMessages('signup');
+async function handleLogin() {
+    hideMessages();
+    const email    = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
 
-            const email    = document.getElementById('signupEmail').value.trim();
-            const password = document.getElementById('signupPassword').value;
-            const role     = document.getElementById('signupRole').value;
+    if (!email || !password) { showError('Email and password are required.'); return; }
 
-            if (!email || !password) { showError('signup', 'Please enter email and password.'); return; }
-            if (password.length < 6)  { showError('signup', 'Password must be at least 6 characters.'); return; }
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Logging in...';
 
-            const btn = document.getElementById('signupBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner"></span>Creating account…';
-
-            try {
-                const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
-                    method: 'POST',
-                    headers: {
-                        'apikey': SUPABASE_ANON_KEY,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ email, password }),
-                });
-
-                const data = await res.json();
-
-                if (res.ok) {
-                    const roleLabel = role || 'No role selected';
-                    const msg =
-`✅ User created successfully!
-Email: ${email}
-Selected role label: ${roleLabel}
-
-NEXT STEPS — run these in Supabase SQL Editor:
-1. Find this user's UUID in Supabase Dashboard → Auth → Users
-2. Run the role-assignment SQL from the SQL Reference panel below
-3. Run the app_metadata curl command with your SERVICE_ROLE_KEY
-4. Log in on the right to collect your JWT token`;
-
-                    showSuccess('signup', msg);
-                } else {
-                    showError('signup', data.error_description || data.msg || 'Signup failed.');
-                }
-            } catch (err) {
-                showError('signup', 'Network error: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = 'Create Account';
-            }
-        }
-
-        // ============================================
-        // SIGN IN
-        // ============================================
-
-        async function handleSignin() {
-            hideMessages('signin');
-            document.getElementById('tokenPanel').classList.remove('show');
-
-            const email    = document.getElementById('signinEmail').value.trim();
-            const password = document.getElementById('signinPassword').value;
-
-            if (!email || !password) { showError('signin', 'Please enter email and password.'); return; }
-
-            const btn = document.getElementById('signinBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner"></span>Signing in…';
-
-            try {
-                const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-                    method: 'POST',
-                    headers: {
-                        'apikey': SUPABASE_ANON_KEY,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ email, password }),
-                });
-
-                const data = await res.json();
-
-                if (res.ok) {
-                    const token   = data.access_token;
-                    const decoded = decodeJwtPayload(token);
-                    const appMeta = decoded?.app_metadata || {};
-
-                    // Populate meta fields
-                    document.getElementById('metaUserId').textContent = decoded?.sub || data.user?.id || '—';
-                    document.getElementById('metaEmail').textContent  = decoded?.email || email;
-                    document.getElementById('metaExpiry').textContent = formatExpiry(decoded?.exp);
-
-                    // app_role
-                    const roleEl = document.getElementById('metaRole');
-                    if (appMeta.app_role) {
-                        roleEl.textContent = appMeta.app_role;
-                        roleEl.classList.remove('warn');
-                    } else {
-                        roleEl.textContent = '⚠️ No app_role in JWT — role assignment SQL has not been run yet for this user.';
-                        roleEl.classList.add('warn');
-                    }
-
-                    // school_id
-                    const schoolEl = document.getElementById('metaSchool');
-                    if (appMeta.school_id != null) {
-                        schoolEl.textContent = appMeta.school_id;
-                        schoolEl.classList.remove('warn');
-                    } else {
-                        schoolEl.textContent = '⚠️ No school_id in JWT — this is expected for super_admin, otherwise run the SQL.';
-                        schoolEl.classList.add('warn');
-                    }
-
-                    // Token textarea
-                    document.getElementById('tokenTextarea').value = token;
-
-                    // Decoded JSON
-                    document.getElementById('decodedJwt').textContent = JSON.stringify(decoded, null, 2);
-
-                    // Show panel
-                    document.getElementById('tokenPanel').classList.add('show');
-                    showSuccess('signin', 'Login successful! Token is displayed below.');
-                } else {
-                    showError('signin', data.error_description || data.msg || 'Login failed.');
-                }
-            } catch (err) {
-                showError('signin', 'Network error: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = 'Sign In &amp; Get Token';
-            }
-        }
-
-        // ============================================
-        // CLIPBOARD HELPERS
-        // ============================================
-
-        /** Copy the JWT from the textarea to clipboard. */
-        function copyToken() {
-            const token = document.getElementById('tokenTextarea').value;
-            if (!token) return;
-
-            navigator.clipboard.writeText(token).then(() => {
-                const btn = document.getElementById('copyTokenBtn');
-                const orig = btn.textContent;
-                btn.textContent = '✅ Copied!';
-                setTimeout(() => { btn.textContent = orig; }, 2000);
-            });
-        }
-
-        /** Copy a SQL/curl code block to clipboard. */
-        function copySqlBlock(preId) {
-            const text = document.getElementById(preId).textContent;
-            const btn  = event.currentTarget;
-            const orig = btn.textContent;
-
-            navigator.clipboard.writeText(text).then(() => {
-                btn.textContent = '✅ Copied!';
-                setTimeout(() => { btn.textContent = orig; }, 2000);
-            });
-        }
-
-        // ============================================
-        // KEYBOARD SHORTCUT — Enter to submit
-        // ============================================
-
-        document.addEventListener('keypress', (e) => {
-            if (e.key !== 'Enter') return;
-            const active = document.activeElement;
-            if (!active) return;
-
-            // Determine which card the focused input belongs to
-            const card = active.closest('.card');
-            if (!card) return;
-
-            if (card.querySelector('#signupBtn'))  handleSignup();
-            if (card.querySelector('#signinBtn'))   handleSignin();
+    try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+            method: 'POST',
+            headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
         });
-    </script>
+        const data = await res.json();
 
+        if (res.ok) {
+            showSuccess('Login successful — JWT ready below.');
+            displayResult(data.access_token, data.user?.id, data.user?.email, 'Login Successful');
+        } else {
+            showError(data.error_description || data.message || data.msg || 'Login failed.');
+        }
+    } catch (e) {
+        showError('Network error: ' + e.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Login & Get JWT';
+    }
+}
+
+// ════════════════════════════════════════════════════════════
+// SIGNUP — THE FIXED VERSION
+//
+// ROOT CAUSE OF PREVIOUS BUG:
+//   Supabase Admin API silently drops INTEGER values from
+//   app_metadata on user creation. school_id was parsed as
+//   parseInt() → integer → dropped silently.
+//
+// THE FIX:
+//   1. Send school_id as a STRING in app_metadata: String(schoolId)
+//      Supabase stores it; handle_new_user trigger casts it back
+//      to INTEGER with ::INTEGER when reading it.
+//   2. After creation, call PATCH /auth/v1/admin/users/:id to set
+//      app_metadata again — this is a belt-and-suspenders approach
+//      that guarantees the metadata arrives correctly.
+//   3. Send first_name + last_name in user_metadata so the trigger
+//      can populate profiles.first_name and profiles.last_name.
+// ════════════════════════════════════════════════════════════
+
+async function handleSignup() {
+    hideMessages();
+
+    const firstName   = document.getElementById('signup-firstname').value.trim();
+    const lastName    = document.getElementById('signup-lastname').value.trim();
+    const email       = document.getElementById('signup-email').value.trim();
+    const password    = document.getElementById('signup-password').value;
+    const role        = document.getElementById('signup-role').value;
+    // Read school_id at submit time, convert to string explicitly
+    const schoolIdStr = String(document.getElementById('signup-school').value.trim());
+
+    if (!firstName)   { showError('First name is required.'); return; }
+    if (!lastName)    { showError('Last name is required.'); return; }
+    if (!email)       { showError('Email is required.'); return; }
+    if (password.length < 6) { showError('Password must be at least 6 characters.'); return; }
+    if (!schoolIdStr || isNaN(Number(schoolIdStr))) { showError('School ID must be a number.'); return; }
+
+    // ✅ VERIFICATION LOG — open browser console (F12) to confirm
+    // exactly what is being sent to Supabase before the request fires
+    console.log('📤 Creating user with:', {
+        email, role,
+        school_id: schoolIdStr,    // must be a STRING like "2", not integer 2
+        school_id_type: typeof schoolIdStr,  // must show "string"
+        first_name: firstName,
+        last_name: lastName
+    });
+
+    const btn = document.getElementById('signup-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Creating user...';
+
+    try {
+        // STEP 1: Create user
+        const payload = {
+            email,
+            password,
+            email_confirm: true,
+            app_metadata: {
+                role:      role,
+                school_id: schoolIdStr   // STRING — Supabase drops integers silently
+            },
+            user_metadata: {
+                first_name: firstName,
+                last_name:  lastName
+            }
+        };
+
+        console.log('📦 Full payload:', JSON.stringify(payload, null, 2));
+
+        const createRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
+            method: 'POST',
+            headers: {
+                'apikey': SUPABASE_SERVICE_KEY,
+                'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const createData = await createRes.json();
+        console.log('📥 Create response:', createData);
+
+        if (!createRes.ok) {
+            showError(createData.message || createData.msg || JSON.stringify(createData));
+            return;
+        }
+
+        const userId = createData.id;
+        console.log('✅ User created:', userId);
+        console.log('📋 app_metadata received:', createData.app_metadata);
+        console.log('📋 user_metadata received:', createData.user_metadata);
+
+        // STEP 2: PATCH to guarantee app_metadata is correct
+        // (belt-and-suspenders — in case Step 1 dropped school_id)
+        const patchPayload = {
+            app_metadata: {
+                role:      role,
+                school_id: schoolIdStr
+            },
+            user_metadata: {
+                first_name: firstName,
+                last_name:  lastName
+            }
+        };
+
+        console.log('🔧 PATCHing app_metadata:', JSON.stringify(patchPayload));
+
+        const patchRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
+            method: 'PUT',
+            headers: {
+                'apikey': SUPABASE_SERVICE_KEY,
+                'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(patchPayload)
+        });
+
+        const patchData = await patchRes.json();
+        console.log('📥 PATCH response app_metadata:', patchData.app_metadata);
+
+        // STEP 3: Login to get JWT
+        const loginRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+            method: 'POST',
+            headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const loginData = await loginRes.json();
+
+        if (loginRes.ok) {
+            showSuccess(`✅ User created! UUID: ${userId} — Check console (F12) for full debug log.`);
+            displayResult(loginData.access_token, userId, email, `Created: ${role} | school_id: ${schoolIdStr}`);
+        } else {
+            showSuccess(`✅ User created! UUID: ${userId} — Login manually to get JWT.`);
+        }
+
+    } catch (e) {
+        showError('Network error: ' + e.message);
+        console.error('❌ Error:', e);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Create User & Populate DB';
+    }
+}
+
+// Enter key support
+document.addEventListener('keypress', e => {
+    if (e.key !== 'Enter') return;
+    const active = document.querySelector('.form-section.active');
+    if (active?.id === 'login-form') handleLogin();
+    else handleSignup();
+});
+</script>
 </body>
 </html>

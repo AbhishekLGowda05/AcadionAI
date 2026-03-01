@@ -17,7 +17,7 @@ import datetime as dt
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -53,6 +53,9 @@ class SchoolSetting(Base):
     """
 
     __tablename__ = "school_settings"
+    __table_args__ = (
+        UniqueConstraint("school_id", "setting_key", name="uq_school_setting"),
+    )
 
     id: Mapped[int] = mapped_column(
         Integer,

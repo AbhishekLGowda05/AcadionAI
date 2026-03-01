@@ -1647,7 +1647,7 @@ class TestExamTypeRepository:
     ) -> None:
         repo = ExamTypeRepository(db_session)
         et = await repo.create_exam_type(
-            school_a.school_id, {"type_name": "Unit Test"},
+            school_a.school_id, {"type_name": "Unit Test", "code": "UT"},
         )
         assert et.exam_type_id is not None
         assert et.type_name == "Unit Test"
@@ -2190,19 +2190,22 @@ class TestGradeDefinitionRepository:
 
     @pytest.mark.asyncio
     async def test_resolve_grade(
-        self, db_session: AsyncSession, school_a: School, make_grade_definition,
+        self, db_session: AsyncSession, school_a: School,
+        make_grading_scale, make_grade_definition,
     ) -> None:
+        scale = await make_grading_scale(school_id=school_a.school_id)
         await make_grade_definition(
             school_id=school_a.school_id,
             grade_name="A1", min_percentage=91.0, max_percentage=100.0,
+            scale_id=scale.id,
         )
         await make_grade_definition(
             school_id=school_a.school_id,
             grade_name="A2", min_percentage=81.0, max_percentage=90.0,
-            grade_point=9.0,
+            grade_point=9.0, scale_id=scale.id,
         )
         repo = GradeDefinitionRepository(db_session)
-        result = await repo.resolve_grade(school_a.school_id, 95.0)
+        result = await repo.resolve_grade(school_a.school_id, 95.0, scale_id=scale.id)
         assert result is not None
         assert result.grade_name == "A1"
 
@@ -2333,11 +2336,23 @@ class TestObjectiveExamRepository:
     @pytest.mark.asyncio
     async def test_create_exam(
         self, db_session: AsyncSession, school_a: School,
+        academic_year_a: AcademicYear, make_subject, make_class,
     ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="OE")
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
         repo = ObjectiveExamRepository(db_session)
         exam = await repo.create_exam(
             school_a.school_id,
-            {"title": "Quiz 1", "exam_key": f"EK-{uuid4().hex[:8]}"},
+            {
+                "title": "Quiz 1",
+                "exam_key": f"EK-{uuid4().hex[:8]}",
+                "subject_id": sub.subject_id,
+                "class_id": cls.class_id,
+                "exam_date": dt.date.today(),
+            },
         )
         assert exam.exam_id is not None
 
@@ -2851,11 +2866,10 @@ class TestBaselineAssessmentScoreRepository:
         score = await repo.create_score(
             school_a.school_id,
             {
-                "assessment_id": ba.id,
+                "baseline_id": ba.id,
                 "student_id": sid,
-                "subject_id": sub.subject_id,
-                "marks_obtained": 72.0,
-                "max_marks": 100.0,
+                "skill_area": "Mathematics",
+                "score": 72.0,
             },
         )
         assert score.id is not None
@@ -2882,11 +2896,10 @@ class TestBaselineAssessmentScoreRepository:
         score = await repo.create_score(
             school_a.school_id,
             {
-                "assessment_id": ba.id,
+                "baseline_id": ba.id,
                 "student_id": sid,
-                "subject_id": sub.subject_id,
-                "marks_obtained": 72.0,
-                "max_marks": 100.0,
+                "skill_area": "Mathematics",
+                "score": 72.0,
             },
         )
         fetched = await repo.get_score(score.id, school_a.school_id)
@@ -2913,15 +2926,15 @@ class TestBaselineAssessmentScoreRepository:
         repo = BaselineAssessmentScoreRepository(db_session)
         await repo.create_score(
             school_a.school_id,
-            {"assessment_id": ba.id, "student_id": s1,
-             "subject_id": sub.subject_id, "marks_obtained": 72.0, "max_marks": 100.0},
+            {"baseline_id": ba.id, "student_id": s1,
+             "skill_area": "Mathematics", "score": 72.0},
         )
         await repo.create_score(
             school_a.school_id,
-            {"assessment_id": ba.id, "student_id": s2,
-             "subject_id": sub.subject_id, "marks_obtained": 65.0, "max_marks": 100.0},
+            {"baseline_id": ba.id, "student_id": s2,
+             "skill_area": "Mathematics", "score": 65.0},
         )
-        results = await repo.list_by_assessment(ba.id, school_a.school_id)
+        results = await repo.list_by_baseline(school_a.school_id, ba.id)
         assert len(results) == 2
 
     @pytest.mark.asyncio
@@ -2952,15 +2965,15 @@ class TestBaselineAssessmentScoreRepository:
         repo = BaselineAssessmentScoreRepository(db_session)
         await repo.create_score(
             school_a.school_id,
-            {"assessment_id": ba1.id, "student_id": sid,
-             "subject_id": sub1.subject_id, "marks_obtained": 80.0, "max_marks": 100.0},
+            {"baseline_id": ba1.id, "student_id": sid,
+             "skill_area": "Mathematics", "score": 80.0},
         )
         await repo.create_score(
             school_a.school_id,
-            {"assessment_id": ba2.id, "student_id": sid,
-             "subject_id": sub2.subject_id, "marks_obtained": 60.0, "max_marks": 100.0},
+            {"baseline_id": ba2.id, "student_id": sid,
+             "skill_area": "Science", "score": 60.0},
         )
-        results = await repo.list_by_student(sid, school_a.school_id)
+        results = await repo.list_by_student(school_a.school_id, sid)
         assert len(results) == 2
 
     @pytest.mark.asyncio
@@ -2983,14 +2996,14 @@ class TestBaselineAssessmentScoreRepository:
         repo = BaselineAssessmentScoreRepository(db_session)
         score = await repo.create_score(
             school_a.school_id,
-            {"assessment_id": ba.id, "student_id": sid,
-             "subject_id": sub.subject_id, "marks_obtained": 72.0, "max_marks": 100.0},
+            {"baseline_id": ba.id, "student_id": sid,
+             "skill_area": "Mathematics", "score": 72.0},
         )
         updated = await repo.update_score(
-            score.id, school_a.school_id, {"marks_obtained": 85.0},
+            score.id, school_a.school_id, {"score": 85.0},
         )
         assert updated is not None
-        assert updated.marks_obtained == 85.0
+        assert updated.score == 85.0
 
     @pytest.mark.asyncio
     async def test_delete_score(
@@ -3012,8 +3025,8 @@ class TestBaselineAssessmentScoreRepository:
         repo = BaselineAssessmentScoreRepository(db_session)
         score = await repo.create_score(
             school_a.school_id,
-            {"assessment_id": ba.id, "student_id": sid,
-             "subject_id": sub.subject_id, "marks_obtained": 72.0, "max_marks": 100.0},
+            {"baseline_id": ba.id, "student_id": sid,
+             "skill_area": "Mathematics", "score": 72.0},
         )
         assert await repo.delete_score(score.id, school_a.school_id) is True
         assert await repo.get_score(score.id, school_a.school_id) is None
@@ -3039,8 +3052,8 @@ class TestBaselineAssessmentScoreRepository:
         repo = BaselineAssessmentScoreRepository(db_session)
         score = await repo.create_score(
             school_a.school_id,
-            {"assessment_id": ba.id, "student_id": sid,
-             "subject_id": sub.subject_id, "marks_obtained": 72.0, "max_marks": 100.0},
+            {"baseline_id": ba.id, "student_id": sid,
+             "skill_area": "Mathematics", "score": 72.0},
         )
         assert await repo.get_score(score.id, school_b.school_id) is None
 
@@ -3073,11 +3086,10 @@ class TestCoScholasticGradeRepository:
         grade = await repo.create_grade(
             school_a.school_id,
             {
-                "area_id": area.id,
+                "co_scholastic_area_id": area.id,
                 "student_id": sid,
                 "academic_year_id": academic_year_a.id,
-                "grade": "A",
-                "term": "Term 1",
+                "grade_obtained": "A",
             },
         )
         assert grade.id is not None
@@ -3101,16 +3113,15 @@ class TestCoScholasticGradeRepository:
         grade = await repo.create_grade(
             school_a.school_id,
             {
-                "area_id": area.id,
+                "co_scholastic_area_id": area.id,
                 "student_id": sid,
                 "academic_year_id": academic_year_a.id,
-                "grade": "A",
-                "term": "Term 1",
+                "grade_obtained": "A",
             },
         )
         fetched = await repo.get_grade(grade.id, school_a.school_id)
         assert fetched is not None
-        assert fetched.grade == "A"
+        assert fetched.grade_obtained == "A"
 
     @pytest.mark.asyncio
     async def test_list_by_student(
@@ -3135,17 +3146,17 @@ class TestCoScholasticGradeRepository:
         repo = CoScholasticGradeRepository(db_session)
         await repo.create_grade(
             school_a.school_id,
-            {"area_id": area1.id, "student_id": sid,
+            {"co_scholastic_area_id": area1.id, "student_id": sid,
              "academic_year_id": academic_year_a.id,
-             "grade": "A", "term": "Term 1"},
+             "grade_obtained": "A"},
         )
         await repo.create_grade(
             school_a.school_id,
-            {"area_id": area2.id, "student_id": sid,
+            {"co_scholastic_area_id": area2.id, "student_id": sid,
              "academic_year_id": academic_year_a.id,
-             "grade": "B", "term": "Term 1"},
+             "grade_obtained": "B"},
         )
-        results = await repo.list_by_student(sid, school_a.school_id)
+        results = await repo.list_by_student(school_a.school_id, sid)
         assert len(results) == 2
 
     @pytest.mark.asyncio
@@ -3155,28 +3166,38 @@ class TestCoScholasticGradeRepository:
         school_a: School,
         academic_year_a: AcademicYear,
         make_co_scholastic_area,
+        make_exam_type,
+        make_exam,
         make_student,
     ) -> None:
         area = await make_co_scholastic_area(
             school_id=school_a.school_id,
             academic_year_id=academic_year_a.id,
         )
+        et = await make_exam_type(school_id=school_a.school_id, type_name="CS-Exam")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
         s1 = await make_student(school_id=school_a.school_id)
         s2 = await make_student(school_id=school_a.school_id)
         repo = CoScholasticGradeRepository(db_session)
         await repo.create_grade(
             school_a.school_id,
-            {"area_id": area.id, "student_id": s1,
+            {"co_scholastic_area_id": area.id, "student_id": s1,
              "academic_year_id": academic_year_a.id,
-             "grade": "A", "term": "Term 1"},
+             "exam_id": exam.id,
+             "grade_obtained": "A"},
         )
         await repo.create_grade(
             school_a.school_id,
-            {"area_id": area.id, "student_id": s2,
+            {"co_scholastic_area_id": area.id, "student_id": s2,
              "academic_year_id": academic_year_a.id,
-             "grade": "B", "term": "Term 1"},
+             "exam_id": exam.id,
+             "grade_obtained": "B"},
         )
-        results = await repo.list_by_area(area.id, school_a.school_id)
+        results = await repo.list_by_exam(school_a.school_id, exam.id, area_id=area.id)
         assert len(results) == 2
 
     @pytest.mark.asyncio
@@ -3196,15 +3217,15 @@ class TestCoScholasticGradeRepository:
         repo = CoScholasticGradeRepository(db_session)
         grade = await repo.create_grade(
             school_a.school_id,
-            {"area_id": area.id, "student_id": sid,
+            {"co_scholastic_area_id": area.id, "student_id": sid,
              "academic_year_id": academic_year_a.id,
-             "grade": "B", "term": "Term 1"},
+             "grade_obtained": "B"},
         )
         updated = await repo.update_grade(
-            grade.id, school_a.school_id, {"grade": "A"},
+            grade.id, school_a.school_id, {"grade_obtained": "A"},
         )
         assert updated is not None
-        assert updated.grade == "A"
+        assert updated.grade_obtained == "A"
 
     @pytest.mark.asyncio
     async def test_delete_grade(
@@ -3223,9 +3244,9 @@ class TestCoScholasticGradeRepository:
         repo = CoScholasticGradeRepository(db_session)
         grade = await repo.create_grade(
             school_a.school_id,
-            {"area_id": area.id, "student_id": sid,
+            {"co_scholastic_area_id": area.id, "student_id": sid,
              "academic_year_id": academic_year_a.id,
-             "grade": "A", "term": "Term 1"},
+             "grade_obtained": "A"},
         )
         assert await repo.delete_grade(grade.id, school_a.school_id) is True
         assert await repo.get_grade(grade.id, school_a.school_id) is None
@@ -3248,9 +3269,9 @@ class TestCoScholasticGradeRepository:
         repo = CoScholasticGradeRepository(db_session)
         grade = await repo.create_grade(
             school_a.school_id,
-            {"area_id": area.id, "student_id": sid,
+            {"co_scholastic_area_id": area.id, "student_id": sid,
              "academic_year_id": academic_year_a.id,
-             "grade": "A", "term": "Term 1"},
+             "grade_obtained": "A"},
         )
         assert await repo.get_grade(grade.id, school_b.school_id) is None
 

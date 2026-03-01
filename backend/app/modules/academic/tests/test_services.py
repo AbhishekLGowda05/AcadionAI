@@ -1337,7 +1337,7 @@ class TestExamTypeService:
     ) -> None:
         svc = ExamTypeService(db_session)
         et = await svc.create_exam_type(
-            school_a.school_id, {"type_name": "Unit Test"},
+            school_a.school_id, {"type_name": "Unit Test", "code": "UT"},
         )
         fetched = await svc.get_exam_type(et.exam_type_id, school_a.school_id)
         assert fetched.type_name == "Unit Test"
@@ -1377,7 +1377,7 @@ class TestExamTypeService:
     ) -> None:
         svc = ExamTypeService(db_session)
         et = await svc.create_exam_type(
-            school_a.school_id, {"type_name": "UT"},
+            school_a.school_id, {"type_name": "UT", "code": "UT"},
         )
         with pytest.raises(ResourceNotFoundError):
             await svc.get_exam_type(et.exam_type_id, school_b.school_id)
@@ -1400,7 +1400,7 @@ class TestExamService:
     ) -> None:
         et_svc = ExamTypeService(db_session)
         et_b = await et_svc.create_exam_type(
-            school_b.school_id, {"type_name": "UT"},
+            school_b.school_id, {"type_name": "UT", "code": "UT"},
         )
         svc = ExamService(db_session)
         with pytest.raises(ResourceNotFoundError):
@@ -1463,8 +1463,8 @@ class TestExamService:
                     "exam_name": "Test",
                     "start_date": dt.date(2025, 9, 1),
                     "end_date": dt.date(2025, 9, 15),
+                    "class_ids": [cls_b.class_id],
                 },
-                class_ids=[cls_b.class_id],
             )
 
     @pytest.mark.asyncio
@@ -1870,8 +1870,9 @@ class TestGradeDefinitionService:
 
     @pytest.mark.asyncio
     async def test_create_valid_definition(
-        self, db_session: AsyncSession, school_a: School,
+        self, db_session: AsyncSession, school_a: School, make_grading_scale,
     ) -> None:
+        scale = await make_grading_scale(school_id=school_a.school_id)
         svc = GradeDefinitionService(db_session)
         gd = await svc.create_definition(
             school_a.school_id,
@@ -1880,22 +1881,25 @@ class TestGradeDefinitionService:
                 "min_percentage": 91.0,
                 "max_percentage": 100.0,
                 "grade_point": 10.0,
+                "scale_id": scale.id,
             },
         )
         assert gd.id is not None
 
     @pytest.mark.asyncio
     async def test_resolve_grade_not_found(
-        self, db_session: AsyncSession, school_a: School,
+        self, db_session: AsyncSession, school_a: School, make_grading_scale,
     ) -> None:
+        scale = await make_grading_scale(school_id=school_a.school_id)
         svc = GradeDefinitionService(db_session)
         with pytest.raises(ResourceNotFoundError):
-            await svc.resolve_grade(school_a.school_id, 50.0)
+            await svc.resolve_grade(school_a.school_id, 50.0, scale_id=scale.id)
 
     @pytest.mark.asyncio
     async def test_resolve_grade_success(
-        self, db_session: AsyncSession, school_a: School,
+        self, db_session: AsyncSession, school_a: School, make_grading_scale,
     ) -> None:
+        scale = await make_grading_scale(school_id=school_a.school_id)
         svc = GradeDefinitionService(db_session)
         await svc.create_definition(
             school_a.school_id,
@@ -1904,9 +1908,10 @@ class TestGradeDefinitionService:
                 "min_percentage": 91.0,
                 "max_percentage": 100.0,
                 "grade_point": 10.0,
+                "scale_id": scale.id,
             },
         )
-        result = await svc.resolve_grade(school_a.school_id, 95.0)
+        result = await svc.resolve_grade(school_a.school_id, 95.0, scale_id=scale.id)
         assert result.grade_name == "A1"
 
     @pytest.mark.asyncio
@@ -2110,8 +2115,11 @@ class TestObjectiveExamService:
         with pytest.raises(ResourceNotFoundError):
             await svc.create_exam(
                 school_a.school_id,
-                {"title": "Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
-                question_ids=[q_b.question_id],
+                {
+                    "title": "Quiz",
+                    "exam_key": f"EK-{uuid4().hex[:8]}",
+                    "question_ids": [q_b.question_id],
+                },
             )
 
     @pytest.mark.asyncio
@@ -2119,10 +2127,13 @@ class TestObjectiveExamService:
         self,
         db_session: AsyncSession,
         school_a: School,
+        academic_year_a: AcademicYear,
         make_subject,
+        make_class,
         make_question,
     ) -> None:
         sub = await make_subject(school_id=school_a.school_id, short_code="MATH")
+        cls = await make_class(school_id=school_a.school_id, academic_year_id=academic_year_a.id)
         q1 = await make_question(
             school_id=school_a.school_id, subject_id=sub.subject_id,
             question_text="Q1",
@@ -2134,8 +2145,14 @@ class TestObjectiveExamService:
         svc = ObjectiveExamService(db_session)
         exam = await svc.create_exam(
             school_a.school_id,
-            {"title": "Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
-            question_ids=[q1.question_id, q2.question_id],
+            {
+                "title": "Quiz",
+                "exam_key": f"EK-{uuid4().hex[:8]}",
+                "subject_id": sub.subject_id,
+                "class_id": cls.class_id,
+                "exam_date": dt.date.today(),
+                "question_ids": [q1.question_id, q2.question_id],
+            },
         )
         assert exam.exam_id is not None
 
@@ -2144,11 +2161,22 @@ class TestObjectiveExamService:
         self,
         db_session: AsyncSession,
         school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_class,
     ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="PH")
+        cls = await make_class(school_id=school_a.school_id, academic_year_id=academic_year_a.id)
         svc = ObjectiveExamService(db_session)
         exam = await svc.create_exam(
             school_a.school_id,
-            {"title": "Empty Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
+            {
+                "title": "Empty Quiz",
+                "exam_key": f"EK-{uuid4().hex[:8]}",
+                "subject_id": sub.subject_id,
+                "class_id": cls.class_id,
+                "exam_date": dt.date.today(),
+            },
         )
         with pytest.raises(InvalidDataError):
             await svc.publish_exam(exam.exam_id, school_a.school_id)
@@ -2159,9 +2187,13 @@ class TestObjectiveExamService:
         db_session: AsyncSession,
         school_a: School,
         school_b: School,
+        academic_year_a: AcademicYear,
         make_subject,
+        make_class,
         make_question,
     ) -> None:
+        sub_a = await make_subject(school_id=school_a.school_id, short_code="MA")
+        cls_a = await make_class(school_id=school_a.school_id, academic_year_id=academic_year_a.id)
         sub_b = await make_subject(school_id=school_b.school_id, short_code="PHY")
         q_b = await make_question(
             school_id=school_b.school_id, subject_id=sub_b.subject_id,
@@ -2169,7 +2201,13 @@ class TestObjectiveExamService:
         svc = ObjectiveExamService(db_session)
         exam = await svc.create_exam(
             school_a.school_id,
-            {"title": "Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
+            {
+                "title": "Quiz",
+                "exam_key": f"EK-{uuid4().hex[:8]}",
+                "subject_id": sub_a.subject_id,
+                "class_id": cls_a.class_id,
+                "exam_date": dt.date.today(),
+            },
         )
         with pytest.raises(ResourceNotFoundError):
             await svc.add_question(
@@ -2181,11 +2219,22 @@ class TestObjectiveExamService:
         self,
         db_session: AsyncSession,
         school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_class,
     ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="CH")
+        cls = await make_class(school_id=school_a.school_id, academic_year_id=academic_year_a.id)
         svc = ObjectiveExamService(db_session)
         exam = await svc.create_exam(
             school_a.school_id,
-            {"title": "Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
+            {
+                "title": "Quiz",
+                "exam_key": f"EK-{uuid4().hex[:8]}",
+                "subject_id": sub.subject_id,
+                "class_id": cls.class_id,
+                "exam_date": dt.date.today(),
+            },
         )
         with pytest.raises(ResourceNotFoundError):
             await svc.remove_question(exam.exam_id, school_a.school_id, 999999)
@@ -2524,7 +2573,7 @@ class TestBaselineAssessmentScoreService:
         svc = BaselineAssessmentScoreService(db_session)
         score = await svc.create_score(
             school_a.school_id,
-            {"baseline_id": ba.id, "student_id": sid, "marks_obtained": 70.0},
+            {"baseline_id": ba.id, "student_id": sid, "skill_area": "Reading", "score": 70.0},
         )
         with pytest.raises(InvalidDataError):
             await svc.update_score(
@@ -3019,8 +3068,8 @@ class TestExtendedTransactionSafety:
                     "exam_name": "Test",
                     "start_date": dt.date(2025, 9, 1),
                     "end_date": dt.date(2025, 9, 15),
+                    "class_ids": [999999],
                 },
-                class_ids=[999999],
             )
         # Exam should NOT have been created
         exams = await svc.list_exams(school_a.school_id)
@@ -3036,8 +3085,11 @@ class TestExtendedTransactionSafety:
         with pytest.raises(ResourceNotFoundError):
             await svc.create_exam(
                 school_a.school_id,
-                {"title": "Ghost Quiz", "exam_key": f"EK-{uuid4().hex[:8]}"},
-                question_ids=[999999],
+                {
+                    "title": "Ghost Quiz",
+                    "exam_key": f"EK-{uuid4().hex[:8]}",
+                    "question_ids": [999999],
+                },
             )
         exams = await svc.list_exams(school_a.school_id)
         assert not any(e.title == "Ghost Quiz" for e in exams)

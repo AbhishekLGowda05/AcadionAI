@@ -314,5 +314,3 @@ class Settings(BaseSettings):
 # ------------------------------------------------------------------
 settings = Settings()  # type: ignore[call-arg]
 
-print("SUPABASE URL:", settings.SUPABASE_URL)
-

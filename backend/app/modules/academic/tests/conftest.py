@@ -8,21 +8,28 @@ is never mutated between tests.
 from __future__ import annotations
 
 # ======================================================================
-# 0. Set env vars BEFORE any app imports
+# 0. Load .env.test and set env vars BEFORE any app imports
 # ======================================================================
 import os
 import datetime as dt
+from pathlib import Path
 from uuid import uuid4
 
-os.environ["SUPABASE_URL"] = os.environ.get("SUPABASE_URL", "https://test.supabase.co")
-os.environ["SUPABASE_ANON_KEY"] = os.environ.get("SUPABASE_ANON_KEY", "test-anon-key")
-os.environ["SUPABASE_SERVICE_ROLE_KEY"] = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
-os.environ["SUPABASE_JWT_SECRET"] = os.environ.get("SUPABASE_JWT_SECRET", "super-secret-jwt-key-for-testing-only-12345")
-os.environ["DATABASE_URL"] = os.environ.get("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/test_db")
-os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
-os.environ["GEMINI_API_KEY"] = os.environ.get("GEMINI_API_KEY", "test-gemini-key")
-os.environ["ENCRYPTION_KEY"] = os.environ.get("ENCRYPTION_KEY", "MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=")
-os.environ["HMAC_SIGNING_SECRET"] = os.environ.get("HMAC_SIGNING_SECRET", "test-hmac-secret")
+from dotenv import load_dotenv
+
+_env_test = Path(__file__).resolve().parents[5] / ".env.test"
+if _env_test.exists():
+    load_dotenv(_env_test, override=False)
+
+os.environ.setdefault("SUPABASE_URL", "https://test.supabase.co")
+os.environ.setdefault("SUPABASE_ANON_KEY", "test-anon-key")
+os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
+os.environ.setdefault("SUPABASE_JWT_SECRET", "super-secret-jwt-key-for-testing-only-12345")
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/test_db")
+os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
+os.environ.setdefault("GEMINI_API_KEY", "test-gemini-key")
+os.environ.setdefault("ENCRYPTION_KEY", "MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=")
+os.environ.setdefault("HMAC_SIGNING_SECRET", "test-hmac-secret")
 os.environ["ENVIRONMENT"] = "test"
 
 # ======================================================================
@@ -98,10 +105,22 @@ if "students" not in Base.metadata.tables:
     )
 
 # ---------------------------------------------------------------------------
-TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL",
-    "postgresql+asyncpg://postgres:postgres@localhost:5432/acadion_test",
-)
+# Resolve test database URL: explicit TEST_DATABASE_URL > DATABASE_URL from
+# .env.test (loaded above) > fail fast.
+# ---------------------------------------------------------------------------
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+if not TEST_DATABASE_URL:
+    _db_url = os.environ.get("DATABASE_URL", "")
+    if _db_url:
+        if not _db_url.startswith("postgresql+asyncpg://"):
+            _db_url = _db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+        TEST_DATABASE_URL = _db_url
+
+if not TEST_DATABASE_URL:
+    raise RuntimeError(
+        "TEST_DATABASE_URL is not set and DATABASE_URL is not available. "
+        "Ensure .env.test exists with a valid DATABASE_URL, or export TEST_DATABASE_URL."
+    )
 
 
 # ======================================================================
@@ -599,14 +618,22 @@ def make_syllabus_coverage(db_session: AsyncSession):
 
 @pytest_asyncio.fixture()
 def make_exam_type(db_session: AsyncSession):
+    _counter = 0
+
     async def _make(
         school_id: int,
         type_name: str = "Unit Test",
+        code: str | None = None,
         **kwargs: Any,
     ) -> ExamType:
+        nonlocal _counter
+        _counter += 1
+        if code is None:
+            code = f"ET{_counter}"
         obj = ExamType(
             school_id=school_id,
             type_name=type_name,
+            code=code,
             **kwargs,
         )
         db_session.add(obj)
@@ -757,7 +784,7 @@ def make_question(db_session: AsyncSession):
         question_text: str = "What is 2+2?",
         question_type: str = "mcq",
         complexity_level: str = "easy",
-        topic_tag: str | None = None,
+        topic_tags: list[str] | None = None,
         **kwargs: Any,
     ) -> QuestionBank:
         obj = QuestionBank(
@@ -766,7 +793,7 @@ def make_question(db_session: AsyncSession):
             question_text=question_text,
             question_type=question_type,
             complexity_level=complexity_level,
-            topic_tag=topic_tag,
+            topic_tags=topic_tags,
             **kwargs,
         )
         db_session.add(obj)
@@ -778,19 +805,33 @@ def make_question(db_session: AsyncSession):
 
 
 @pytest_asyncio.fixture()
-def make_objective_exam(db_session: AsyncSession):
+def make_objective_exam(db_session: AsyncSession, make_subject, make_class, academic_year_a):
     async def _make(
         school_id: int,
         title: str = "Quiz 1",
         exam_key: str | None = None,
         academic_year_id: int | None = None,
+        subject_id: int | None = None,
+        class_id: int | None = None,
+        exam_date: Any | None = None,
         **kwargs: Any,
     ) -> ObjectiveExam:
+        if subject_id is None:
+            sub = await make_subject(school_id=school_id, name=f"Sub-{uuid4().hex[:6]}", short_code=f"S{uuid4().hex[:4]}")
+            subject_id = sub.subject_id
+        if class_id is None:
+            cls_ = await make_class(school_id=school_id, academic_year_id=academic_year_a.id, section=f"X{uuid4().hex[:2]}")
+            class_id = cls_.class_id
+        if exam_date is None:
+            exam_date = dt.date.today()
         obj = ObjectiveExam(
             school_id=school_id,
             title=title,
             exam_key=exam_key or f"EK-{uuid4().hex[:8]}",
             academic_year_id=academic_year_id,
+            subject_id=subject_id,
+            class_id=class_id,
+            exam_date=exam_date,
             **kwargs,
         )
         db_session.add(obj)

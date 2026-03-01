@@ -99,7 +99,7 @@ async def _load_school_config_from_db(
     # ---------- Enabled modules ----------
     modules_result = await db.execute(
         text("""
-            SELECT m.slug, m.name, sm.is_enabled, sm.config
+            SELECT m.slug, m.name, sm.enabled, sm.settings
             FROM school_modules sm
             JOIN modules m ON m.id = sm.module_id
             WHERE sm.school_id = :school_id
@@ -109,8 +109,8 @@ async def _load_school_config_from_db(
     for row in modules_result.mappings():
         config["modules"][row["slug"]] = {
             "name": row["name"],
-            "enabled": bool(row["is_enabled"]),
-            "config": row["config"] or {},
+            "enabled": bool(row["enabled"]),
+            "config": row["settings"] or {},
         }
 
     # ---------- Feature flags ----------

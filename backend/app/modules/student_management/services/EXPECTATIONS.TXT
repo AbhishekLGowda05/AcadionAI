@@ -1,0 +1,453 @@
+
+
+> **Think like a principal of an Indian school.**
+> Not like a developer.
+> Not like a SaaS founder.
+> Like someone running a CBSE/ICSE/state board school in India.
+
+You already have a very strong schema and API surface (as visible in your Student Management spec  and schema layer ). Now I will tell you what *services* I, as a principal, would expect to exist in this module.
+
+No code. Only requirements.
+
+---
+
+# 🎓 PRINCIPAL MODE ACTIVATED
+
+When I open “Student Management” in my ERP, I expect it to run my school smoothly, legally, and operationally.
+
+Below is a **complete service catalogue** I would expect.
+
+---
+
+# 1️⃣ STUDENT ENROLLMENT & ADMISSIONS SERVICES
+
+### 1.1 Enroll New Student Service
+
+* Create student enrollment record
+* Assign admission number automatically (school-configurable format)
+* Assign initial class
+* Create initial class history record
+* Validate no duplicate user_id
+* Validate admission number uniqueness per school
+* Update class strength
+
+### 1.2 Bulk Student Enrollment Service
+
+* Excel import
+* Validate duplicates
+* Validate class capacity
+* Reject invalid rows with downloadable error sheet
+* Atomic commit (all or none)
+
+### 1.3 Admission Number Generator Service
+
+* Configurable format:
+
+  * `2026-001`
+  * `ACA/2026/123`
+* Auto-increment scoped to school
+
+### 1.4 Lateral Entry Admission Service
+
+* Admit into mid-year
+* Mark reason in class history
+* Preserve academic year integrity
+
+---
+
+# 2️⃣ STUDENT PROFILE & IDENTITY SERVICES
+
+### 2.1 Full Student Profile Fetch Service
+
+* Join student + profile + contacts
+* Include academic status
+* Include current class
+* Mask sensitive medical data based on role
+
+### 2.2 Student Search Service
+
+Search by:
+
+* Name
+* Admission number
+* Roll number
+* Class
+* Parent phone number
+
+Must be fast (indexed search).
+
+### 2.3 Student Dashboard Summary Service
+
+Returns:
+
+* Academic status
+* Current class
+* Attendance summary (cross-module)
+* Fees due (cross-module)
+* Transport status (cross-module)
+* Documents pending verification
+
+As principal, I want a one-screen view.
+
+---
+
+# 3️⃣ CLASS ASSIGNMENT & PROMOTION SERVICES
+
+### 3.1 Assign Student to Class Service
+
+* Validate class belongs to school
+* Validate academic year active
+* Close previous history
+* Update current_class_id
+
+Atomic transaction required.
+
+### 3.2 Bulk Promotion Service (VERY IMPORTANT)
+
+Every year:
+
+* Promote all students in Class 1 → Class 2
+* Handle repeaters
+* Move alumni (Class 12) to alumni status
+* Update academic_status
+* Update class strength
+
+Must:
+
+* Be previewable
+* Be rollback-safe
+* Be transactional
+
+### 3.3 Section Transfer Service
+
+* Mid-year section change
+* Preserve academic year
+* Log reason
+
+### 3.4 Alumni Graduation Service
+
+* Mark academic_status = alumni
+* Close class history
+* Archive record
+
+---
+
+# 4️⃣ STUDENT STATUS MANAGEMENT SERVICES
+
+### 4.1 Change Academic Status Service
+
+Transitions:
+
+* Active → Inactive (medical leave)
+* Active → Transferred_out
+* Active → Alumni
+* Active → Deceased
+
+Must:
+
+* Log reason
+* Enforce valid transitions
+* Prevent invalid transitions
+
+### 4.2 Transfer Out Service
+
+* Mark status transferred_out
+* Generate Transfer Certificate request entry
+* Lock marks editing
+* Lock attendance entry
+
+### 4.3 Reinstate Student Service
+
+* Inactive → Active
+* Restore class
+* Log reason
+
+---
+
+# 5️⃣ PARENT / GUARDIAN MANAGEMENT SERVICES
+
+### 5.1 Add Guardian Service
+
+* Add contact
+* Validate phone
+* Validate relationship
+* Optionally link to portal login
+
+### 5.2 Set Primary Guardian Service
+
+* Ensure only one primary
+* Atomic update
+
+### 5.3 Custody Compliance Service (CRITICAL IN INDIA)
+
+* Prevent non-custodial parent from being pickup authorized
+* Block deletion of sole guardian
+
+### 5.4 Parent Portal Access Service
+
+* Link profile_user_id
+* Enable / disable portal access
+* Trigger notification email
+
+---
+
+# 6️⃣ DOCUMENT MANAGEMENT SERVICES
+
+### 6.1 Register Student Document Service
+
+* Validate type
+* Store metadata
+* Track uploaded_by
+
+### 6.2 Document Verification Service
+
+Front desk workflow:
+
+* Mark verified
+* Store verified_by
+* Timestamp verification
+
+### 6.3 Pending Documents Report Service
+
+As principal, I want:
+
+* List of students missing Aadhaar
+* List missing birth certificate
+* Compliance report
+
+### 6.4 Document Expiry Tracking Service
+
+* Income certificate expiry
+* Medical certificate expiry
+* Send reminders
+
+---
+
+# 7️⃣ UNIFORM & MEASUREMENT SERVICES
+
+### 7.1 Upsert Measurements Service
+
+* Single record per student
+* Update yearly
+* Track measured_date
+
+### 7.2 Uniform Requirement Report Service
+
+* Class-wise shirt size count
+* Shoe size count
+* Procurement forecasting
+
+As principal, this is extremely useful before academic year starts.
+
+---
+
+# 8️⃣ REPORTING SERVICES (VERY IMPORTANT FOR INDIAN SCHOOLS)
+
+### 8.1 Class Register Report Service
+
+Printable:
+
+* Admission no
+* Name
+* DOB
+* Blood group
+* Parent phone
+
+### 8.2 Gender Ratio Report
+
+For:
+
+* Government compliance
+* Internal analytics
+
+### 8.3 Category/Caste Compliance Report
+
+If applicable (for aided schools).
+
+### 8.4 Student Strength Report
+
+* Class-wise strength
+* Section-wise strength
+* Academic year comparison
+
+### 8.5 Medical Alert Report
+
+List of:
+
+* Students with allergies
+* Students with medical_conditions
+
+Access restricted to admin only.
+
+---
+
+# 9️⃣ SAFETY & EMERGENCY SERVICES
+
+### 9.1 Emergency Contact Lookup Service
+
+Search by:
+
+* Student name
+* Quickly return emergency contacts
+
+### 9.2 Pickup Authorization Service
+
+* Validate if parent can_pickup = True
+* Prevent unauthorized pickup
+
+---
+
+# 🔟 MULTI-TENANCY & SECURITY SERVICES
+
+As principal I don’t see this, but I expect:
+
+### 10.1 School Isolation Enforcement
+
+* All queries scoped to school_id
+
+### 10.2 Role-Based Field Masking
+
+Example:
+
+* Teacher cannot see medical_conditions
+* Parent cannot see custody_notes
+* Front desk cannot edit academic_status
+
+### 10.3 Audit Logging Service
+
+Every:
+
+* Status change
+* Class change
+* Document verification
+* Guardian modification
+
+Must log:
+
+* user_id
+* timestamp
+* old value
+* new value
+
+---
+
+# 1️⃣1️⃣ BULK & ADMIN OPERATIONS
+
+### 11.1 Bulk Deactivation Service
+
+When students leave mid-year.
+
+### 11.2 Data Correction Service
+
+* Fix wrong admission number
+* Fix wrong enrollment date
+* Append audit note
+
+### 11.3 Merge Duplicate Students Service
+
+If accidentally enrolled twice.
+
+---
+
+# 1️⃣2️⃣ CROSS-MODULE AGGREGATION SERVICES
+
+As principal, I expect student module to give me:
+
+### 12.1 Student Financial Summary (Read-Only)
+
+From finance module:
+
+* Fees paid
+* Fees due
+* Discount status
+
+### 12.2 Student Attendance Summary
+
+* Attendance percentage
+* Absence alerts
+
+### 12.3 Transport Assignment Summary
+
+* Route
+* Driver
+* Bus number
+
+Student module should act as identity hub.
+
+---
+
+# 1️⃣3️⃣ AI-READY SERVICES (Since your ERP is AI-driven)
+
+### 13.1 At-Risk Student Detection Service
+
+Based on:
+
+* Attendance
+* Academic performance
+* Fee default
+* Behavior logs
+
+### 13.2 Dropout Risk Prediction
+
+Based on:
+
+* Frequent absence
+* Fee default
+* Academic decline
+
+### 13.3 Enrollment Forecasting
+
+Based on historical admissions.
+
+---
+
+# 🚨 WHAT YOU MAY BE MISSING RIGHT NOW
+
+From reading your student management spec  and schema layer , here are likely missing service-level features:
+
+* Bulk promotion workflow
+* Compliance reporting services
+* Pickup authorization enforcement
+* Admission number generator
+* Duplicate detection service
+* Document expiry tracking
+* Audit trail service
+* Emergency contact quick lookup
+* Bulk import/export service
+* Data correction service
+
+These are not schema problems.
+They are service-layer completeness problems.
+
+---
+
+# 🧠 Final Principal Verdict
+
+If I were evaluating Acadion AI as a school principal:
+
+I would expect:
+
+* Zero data leakage across schools
+* Zero accidental class promotions
+* Bulletproof promotion workflow
+* Legal compliance readiness
+* Strong audit logs
+* Easy bulk operations
+* Clear guardian control
+* Safety-first design
+* Clean printable reports
+
+Your foundation is strong.
+Now your service layer must become operationally complete.
+
+---
+
+If you want next:
+I can now give you:
+
+* 🧱 “Minimal Viable Student Module Services”
+* 🚀 “Enterprise-Grade Student Module Services”
+* 🛡 “Production Hardening Checklist”
+* 🧠 “AI-Enhanced Student Module Design”
+
+Tell me which layer you want to design next.

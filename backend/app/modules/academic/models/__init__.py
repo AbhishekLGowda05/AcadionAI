@@ -36,14 +36,19 @@ Model inventory (6 models across 6 files):
     - ``ObjectiveExamQuestion``     — Exam ↔ Question link
     - ``StudentObjectiveAnswer``    — Student answers (partitioned)
     - ``ObjectiveExamResult``       — Aggregated results per student per exam
+
+RULE: This __init__.py must NEVER import database sessions, engines, or
+config objects.  Those trigger engine creation at import time and corrupt
+the test environment.
+
+Safe to import here: models, schemas, service classes, enums
+NOT safe to import here: get_db, create_engine, settings, session
 """
 
 from app.modules.academic.models.stream import Stream
 from app.modules.academic.models.subjects import Subject
 from app.modules.academic.models.stream_subjects import StreamSubject
 from app.modules.academic.models.classes import Class
-from app.modules.academic.models.teacher_stub import Teacher
-from app.modules.academic.models.student_stub import Student
 from app.modules.academic.models.class_subjects import ClassSubject
 from app.modules.academic.models.class_periods import ClassPeriod
 from app.modules.academic.models.curriculum_structure import CurriculumStructure
@@ -77,10 +82,8 @@ from app.modules.academic.models.assessments_reports import (
 __all__ = [
     "Stream",
     "Subject",
-    "Student",
     "StreamSubject",
     "Class",
-    "Teacher",
     "ClassSubject",
     "ClassPeriod",
     "CurriculumStructure",

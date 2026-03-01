@@ -40,8 +40,8 @@ class Profile(Base):
     ----------
     user_id : UUID
         Primary key — same as ``auth.users.id``.
-    school_id : int
-        FK → ``schools.school_id``.
+    school_id : int | None
+        FK → ``schools.school_id``.  NULL for super_admin (platform-level).
     first_name, last_name : str | None
         Display name components.
     phone_number : str | None
@@ -80,12 +80,12 @@ class Profile(Base):
     # ------------------------------------------------------------------
     # Multi-tenancy
     # ------------------------------------------------------------------
-    school_id: Mapped[int] = mapped_column(
+    school_id: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("schools.school_id"),
-        nullable=False,
+        nullable=True,
         index=True,
-        comment="Home school for this user",
+        comment="Home school for this user; NULL for platform-level super_admin accounts",
     )
 
     # ------------------------------------------------------------------

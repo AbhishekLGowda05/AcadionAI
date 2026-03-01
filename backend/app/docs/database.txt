@@ -23,17 +23,6 @@ CREATE TABLE public.achievement_categories (
   CONSTRAINT achievement_categories_pkey PRIMARY KEY (id),
   CONSTRAINT achievement_categories_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
 );
-CREATE TABLE public.admin_school_access (
-  access_id integer NOT NULL DEFAULT nextval('admin_school_access_access_id_seq'::regclass),
-  user_id uuid NOT NULL,
-  school_id integer NOT NULL,
-  granted_at timestamp with time zone DEFAULT now(),
-  granted_by uuid,
-  CONSTRAINT admin_school_access_pkey PRIMARY KEY (access_id),
-  CONSTRAINT admin_school_access_granted_by_fkey FOREIGN KEY (granted_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT admin_school_access_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT admin_school_access_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
-);
 CREATE TABLE public.admission_leads (
   id bigint NOT NULL DEFAULT nextval('admission_leads_id_seq'::regclass),
   school_id integer NOT NULL,
@@ -43,15 +32,15 @@ CREATE TABLE public.admission_leads (
   email character varying,
   target_grade integer NOT NULL,
   academic_year_id integer,
-  source character varying CHECK (source::text = ANY (ARRAY['website'::character varying::text, 'walk_in'::character varying::text, 'referral'::character varying::text, 'social_media'::character varying::text])),
+  source character varying CHECK (source::text = ANY (ARRAY['website'::character varying, 'walk_in'::character varying, 'referral'::character varying, 'social_media'::character varying]::text[])),
   lead_score integer DEFAULT 0,
-  status character varying DEFAULT 'new'::character varying CHECK (status::text = ANY (ARRAY['new'::character varying::text, 'contacted'::character varying::text, 'visited'::character varying::text, 'exam_scheduled'::character varying::text, 'admitted'::character varying::text, 'lost'::character varying::text])),
+  status character varying DEFAULT 'new'::character varying CHECK (status::text = ANY (ARRAY['new'::character varying, 'contacted'::character varying, 'visited'::character varying, 'exam_scheduled'::character varying, 'admitted'::character varying, 'lost'::character varying]::text[])),
   assigned_counselor_id uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT admission_leads_pkey PRIMARY KEY (id),
+  CONSTRAINT admission_leads_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT admission_leads_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT admission_leads_assigned_counselor_id_fkey FOREIGN KEY (assigned_counselor_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT admission_leads_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT admission_leads_assigned_counselor_id_fkey FOREIGN KEY (assigned_counselor_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.ai_usage_records (
   id bigint NOT NULL DEFAULT nextval('ai_usage_records_id_seq'::regclass),
@@ -74,9 +63,9 @@ CREATE TABLE public.ai_usage_records (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
+  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id)
 );
 CREATE TABLE public.ai_usage_records_2026_01 (
   id bigint NOT NULL DEFAULT nextval('ai_usage_records_id_seq'::regclass),
@@ -384,20 +373,26 @@ CREATE TABLE public.announcements (
   title character varying NOT NULL,
   content text,
   attachment_urls ARRAY,
-  target_audience character varying CHECK (target_audience::text = ANY (ARRAY['all'::character varying::text, 'students'::character varying::text, 'parents'::character varying::text, 'teachers'::character varying::text, 'staff'::character varying::text])),
+  target_audience character varying CHECK (target_audience::text = ANY (ARRAY['all'::character varying, 'students'::character varying, 'parents'::character varying, 'teachers'::character varying, 'staff'::character varying]::text[])),
   target_grade_levels ARRAY,
   is_active boolean DEFAULT true,
   priority character varying DEFAULT 'normal'::character varying,
   requires_approval boolean DEFAULT false,
-  approval_status character varying DEFAULT 'draft'::character varying CHECK (approval_status::text = ANY (ARRAY['draft'::character varying::text, 'pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'published'::character varying::text])),
+  approval_status character varying DEFAULT 'draft'::character varying CHECK (approval_status::text = ANY (ARRAY['draft'::character varying, 'pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'published'::character varying]::text[])),
   approved_by uuid,
   published_at timestamp with time zone,
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT announcements_pkey PRIMARY KEY (id),
+  CONSTRAINT announcements_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT announcements_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT announcements_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT announcements_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT announcements_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
+);
+CREATE TABLE public.apscheduler_jobs (
+  id character varying NOT NULL,
+  next_run_time double precision,
+  job_state bytea NOT NULL,
+  CONSTRAINT apscheduler_jobs_pkey PRIMARY KEY (id)
 );
 CREATE TABLE public.audit_logs (
   id bigint NOT NULL DEFAULT nextval('audit_logs_id_seq'::regclass),
@@ -640,11 +635,11 @@ CREATE TABLE public.baseline_assessment_scores (
   student_id integer NOT NULL,
   skill_area character varying NOT NULL,
   score numeric,
-  proficiency_level character varying CHECK (proficiency_level::text = ANY (ARRAY['below'::character varying::text, 'basic'::character varying::text, 'proficient'::character varying::text, 'advanced'::character varying::text])),
+  proficiency_level character varying CHECK (proficiency_level::text = ANY (ARRAY['below'::character varying, 'basic'::character varying, 'proficient'::character varying, 'advanced'::character varying]::text[])),
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT baseline_assessment_scores_pkey PRIMARY KEY (id),
-  CONSTRAINT baseline_assessment_scores_baseline_id_fkey FOREIGN KEY (baseline_id) REFERENCES public.baseline_assessments(id),
   CONSTRAINT baseline_assessment_scores_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT baseline_assessment_scores_baseline_id_fkey FOREIGN KEY (baseline_id) REFERENCES public.baseline_assessments(id),
   CONSTRAINT baseline_assessment_scores_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
 );
 CREATE TABLE public.baseline_assessments (
@@ -657,8 +652,8 @@ CREATE TABLE public.baseline_assessments (
   assessment_date date,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT baseline_assessments_pkey PRIMARY KEY (id),
-  CONSTRAINT baseline_assessments_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT baseline_assessments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT baseline_assessments_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT baseline_assessments_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id)
 );
 CREATE TABLE public.biometric_devices (
@@ -668,7 +663,7 @@ CREATE TABLE public.biometric_devices (
   device_ip character varying,
   device_serial character varying NOT NULL,
   location character varying,
-  status character varying DEFAULT 'active'::character varying CHECK (status::text = ANY (ARRAY['active'::character varying::text, 'offline'::character varying::text, 'maintenance'::character varying::text])),
+  status character varying DEFAULT 'active'::character varying CHECK (status::text = ANY (ARRAY['active'::character varying, 'offline'::character varying, 'maintenance'::character varying]::text[])),
   last_sync_at timestamp with time zone,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT biometric_devices_pkey PRIMARY KEY (id),
@@ -681,12 +676,12 @@ CREATE TABLE public.biometric_logs (
   user_id uuid,
   biometric_user_id character varying,
   log_timestamp timestamp with time zone NOT NULL,
-  direction character varying CHECK (direction::text = ANY (ARRAY['in'::character varying::text, 'out'::character varying::text, 'auto'::character varying::text])),
+  direction character varying CHECK (direction::text = ANY (ARRAY['in'::character varying, 'out'::character varying, 'auto'::character varying]::text[])),
   processed boolean DEFAULT false,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT biometric_logs_pkey PRIMARY KEY (id),
-  CONSTRAINT biometric_logs_device_id_fkey FOREIGN KEY (device_id) REFERENCES public.biometric_devices(id),
   CONSTRAINT biometric_logs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT biometric_logs_device_id_fkey FOREIGN KEY (device_id) REFERENCES public.biometric_devices(id),
   CONSTRAINT biometric_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.campaign_recipients (
@@ -694,9 +689,9 @@ CREATE TABLE public.campaign_recipients (
   campaign_id integer NOT NULL,
   school_id integer NOT NULL,
   recipient_user_id uuid,
-  recipient_type character varying CHECK (recipient_type::text = ANY (ARRAY['parent'::character varying::text, 'student'::character varying::text, 'teacher'::character varying::text, 'staff'::character varying::text])),
+  recipient_type character varying CHECK (recipient_type::text = ANY (ARRAY['parent'::character varying, 'student'::character varying, 'teacher'::character varying, 'staff'::character varying]::text[])),
   contact_info character varying,
-  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'delivered'::character varying::text, 'failed'::character varying::text, 'bounced'::character varying::text])),
+  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying, 'sent'::character varying, 'delivered'::character varying, 'failed'::character varying, 'bounced'::character varying]::text[])),
   sent_at timestamp with time zone,
   delivered_at timestamp with time zone,
   failure_reason text,
@@ -719,10 +714,10 @@ CREATE TABLE public.certificate_issuance (
   generated_file_url character varying,
   issued_by uuid,
   CONSTRAINT certificate_issuance_pkey PRIMARY KEY (id),
-  CONSTRAINT certificate_issuance_issued_by_fkey FOREIGN KEY (issued_by) REFERENCES public.profiles(user_id),
   CONSTRAINT certificate_issuance_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT certificate_issuance_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.certificate_templates(id),
   CONSTRAINT certificate_issuance_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
-  CONSTRAINT certificate_issuance_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.certificate_templates(id)
+  CONSTRAINT certificate_issuance_issued_by_fkey FOREIGN KEY (issued_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.certificate_templates (
   id integer NOT NULL DEFAULT nextval('certificate_templates_id_seq'::regclass),
@@ -746,10 +741,10 @@ CREATE TABLE public.class_diary_entries (
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT class_diary_entries_pkey PRIMARY KEY (id),
-  CONSTRAINT class_diary_entries_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
-  CONSTRAINT class_diary_entries_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
   CONSTRAINT class_diary_entries_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT class_diary_entries_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id)
+  CONSTRAINT class_diary_entries_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
+  CONSTRAINT class_diary_entries_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
+  CONSTRAINT class_diary_entries_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.class_fee_structure (
   id integer NOT NULL DEFAULT nextval('class_fee_structure_id_seq'::regclass),
@@ -772,12 +767,12 @@ CREATE TABLE public.class_history (
   is_current boolean DEFAULT true,
   created_by uuid,
   CONSTRAINT class_history_pkey PRIMARY KEY (id),
-  CONSTRAINT class_history_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
+  CONSTRAINT class_history_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
   CONSTRAINT class_history_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
-  CONSTRAINT class_history_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT class_history_moved_from_class_id_fkey FOREIGN KEY (moved_from_class_id) REFERENCES public.classes(class_id),
+  CONSTRAINT class_history_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT class_history_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT class_history_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT class_history_moved_from_class_id_fkey FOREIGN KEY (moved_from_class_id) REFERENCES public.classes(class_id),
+  CONSTRAINT class_history_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.class_periods (
   period_id integer NOT NULL DEFAULT nextval('class_periods_period_id_seq'::regclass),
@@ -791,8 +786,8 @@ CREATE TABLE public.class_periods (
   is_active boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT class_periods_pkey PRIMARY KEY (period_id),
-  CONSTRAINT class_periods_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT class_periods_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT class_periods_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT class_periods_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id)
 );
 CREATE TABLE public.class_subjects (
   id integer NOT NULL DEFAULT nextval('class_subjects_id_seq'::regclass),
@@ -804,9 +799,9 @@ CREATE TABLE public.class_subjects (
   primary_teacher_id integer,
   CONSTRAINT class_subjects_pkey PRIMARY KEY (id),
   CONSTRAINT class_subjects_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
-  CONSTRAINT class_subjects_primary_teacher_id_fkey FOREIGN KEY (primary_teacher_id) REFERENCES public.teachers(teacher_id),
+  CONSTRAINT class_subjects_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
   CONSTRAINT class_subjects_stream_id_fkey FOREIGN KEY (stream_id) REFERENCES public.streams(id),
-  CONSTRAINT class_subjects_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id)
+  CONSTRAINT class_subjects_primary_teacher_id_fkey FOREIGN KEY (primary_teacher_id) REFERENCES public.teachers(teacher_id)
 );
 CREATE TABLE public.classes (
   class_id integer NOT NULL DEFAULT nextval('classes_class_id_seq'::regclass),
@@ -823,10 +818,10 @@ CREATE TABLE public.classes (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT classes_pkey PRIMARY KEY (class_id),
-  CONSTRAINT classes_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT classes_class_teacher_id_fkey FOREIGN KEY (class_teacher_id) REFERENCES public.teachers(teacher_id),
   CONSTRAINT classes_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT classes_stream_id_fkey FOREIGN KEY (stream_id) REFERENCES public.streams(id)
+  CONSTRAINT classes_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
+  CONSTRAINT classes_stream_id_fkey FOREIGN KEY (stream_id) REFERENCES public.streams(id),
+  CONSTRAINT classes_class_teacher_id_fkey FOREIGN KEY (class_teacher_id) REFERENCES public.teachers(teacher_id)
 );
 CREATE TABLE public.club_activities (
   id integer NOT NULL DEFAULT nextval('club_activities_id_seq'::regclass),
@@ -838,15 +833,15 @@ CREATE TABLE public.club_activities (
   is_public boolean DEFAULT false,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT club_activities_pkey PRIMARY KEY (id),
-  CONSTRAINT club_activities_club_id_fkey FOREIGN KEY (club_id) REFERENCES public.clubs(id),
-  CONSTRAINT club_activities_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT club_activities_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT club_activities_club_id_fkey FOREIGN KEY (club_id) REFERENCES public.clubs(id)
 );
 CREATE TABLE public.club_activity_participation (
   id bigint NOT NULL DEFAULT nextval('club_activity_participation_id_seq'::regclass),
   school_id integer NOT NULL,
   schedule_id bigint NOT NULL,
   student_id integer NOT NULL,
-  attendance_status character varying CHECK (attendance_status::text = ANY (ARRAY['present'::character varying::text, 'absent'::character varying::text, 'late'::character varying::text, 'excused'::character varying::text])),
+  attendance_status character varying CHECK (attendance_status::text = ANY (ARRAY['present'::character varying, 'absent'::character varying, 'late'::character varying, 'excused'::character varying]::text[])),
   check_in_time timestamp with time zone,
   performance_rating integer CHECK (performance_rating >= 1 AND performance_rating <= 5),
   points_earned integer DEFAULT 0,
@@ -854,10 +849,10 @@ CREATE TABLE public.club_activity_participation (
   recorded_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT club_activity_participation_pkey PRIMARY KEY (id),
-  CONSTRAINT club_activity_participation_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT club_activity_participation_schedule_id_fkey FOREIGN KEY (schedule_id) REFERENCES public.club_activity_schedule(id),
   CONSTRAINT club_activity_participation_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT club_activity_participation_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT club_activity_participation_schedule_id_fkey FOREIGN KEY (schedule_id) REFERENCES public.club_activity_schedule(id),
+  CONSTRAINT club_activity_participation_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT club_activity_participation_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.club_activity_schedule (
   id bigint NOT NULL DEFAULT nextval('club_activity_schedule_id_seq'::regclass),
@@ -868,26 +863,26 @@ CREATE TABLE public.club_activity_schedule (
   end_time time without time zone NOT NULL,
   venue character varying,
   instructor_id integer,
-  status character varying DEFAULT 'scheduled'::character varying CHECK (status::text = ANY (ARRAY['scheduled'::character varying::text, 'ongoing'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])),
+  status character varying DEFAULT 'scheduled'::character varying CHECK (status::text = ANY (ARRAY['scheduled'::character varying, 'ongoing'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])),
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT club_activity_schedule_pkey PRIMARY KEY (id),
+  CONSTRAINT club_activity_schedule_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT club_activity_schedule_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.club_activities(id),
-  CONSTRAINT club_activity_schedule_instructor_id_fkey FOREIGN KEY (instructor_id) REFERENCES public.teachers(teacher_id),
-  CONSTRAINT club_activity_schedule_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT club_activity_schedule_instructor_id_fkey FOREIGN KEY (instructor_id) REFERENCES public.teachers(teacher_id)
 );
 CREATE TABLE public.club_memberships (
   id integer NOT NULL DEFAULT nextval('club_memberships_id_seq'::regclass),
   school_id integer NOT NULL,
   club_id integer NOT NULL,
   student_id integer NOT NULL,
-  status character varying DEFAULT 'active'::character varying CHECK (status::text = ANY (ARRAY['active'::character varying::text, 'inactive'::character varying::text, 'removed'::character varying::text])),
+  status character varying DEFAULT 'active'::character varying CHECK (status::text = ANY (ARRAY['active'::character varying, 'inactive'::character varying, 'removed'::character varying]::text[])),
   role character varying DEFAULT 'member'::character varying,
   joined_at date DEFAULT CURRENT_DATE,
   left_at date,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT club_memberships_pkey PRIMARY KEY (id),
-  CONSTRAINT club_memberships_club_id_fkey FOREIGN KEY (club_id) REFERENCES public.clubs(id),
   CONSTRAINT club_memberships_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT club_memberships_club_id_fkey FOREIGN KEY (club_id) REFERENCES public.clubs(id),
   CONSTRAINT club_memberships_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
 );
 CREATE TABLE public.club_position_holders (
@@ -898,16 +893,16 @@ CREATE TABLE public.club_position_holders (
   academic_year_id integer NOT NULL,
   appointed_date date DEFAULT CURRENT_DATE,
   end_date date,
-  status character varying DEFAULT 'active'::character varying CHECK (status::text = ANY (ARRAY['active'::character varying::text, 'resigned'::character varying::text, 'term_ended'::character varying::text, 'removed'::character varying::text])),
+  status character varying DEFAULT 'active'::character varying CHECK (status::text = ANY (ARRAY['active'::character varying, 'resigned'::character varying, 'term_ended'::character varying, 'removed'::character varying]::text[])),
   appointed_by uuid,
   remarks text,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT club_position_holders_pkey PRIMARY KEY (id),
-  CONSTRAINT club_position_holders_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT club_position_holders_appointed_by_fkey FOREIGN KEY (appointed_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT club_position_holders_club_position_id_fkey FOREIGN KEY (club_position_id) REFERENCES public.club_positions(id),
   CONSTRAINT club_position_holders_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT club_position_holders_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT club_position_holders_club_position_id_fkey FOREIGN KEY (club_position_id) REFERENCES public.club_positions(id),
+  CONSTRAINT club_position_holders_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT club_position_holders_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
+  CONSTRAINT club_position_holders_appointed_by_fkey FOREIGN KEY (appointed_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.club_positions (
   id integer NOT NULL DEFAULT nextval('club_positions_id_seq'::regclass),
@@ -919,8 +914,8 @@ CREATE TABLE public.club_positions (
   is_active boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT club_positions_pkey PRIMARY KEY (id),
-  CONSTRAINT club_positions_club_id_fkey FOREIGN KEY (club_id) REFERENCES public.clubs(id),
-  CONSTRAINT club_positions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT club_positions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT club_positions_club_id_fkey FOREIGN KEY (club_id) REFERENCES public.clubs(id)
 );
 CREATE TABLE public.clubs (
   id integer NOT NULL DEFAULT nextval('clubs_id_seq'::regclass),
@@ -935,8 +930,8 @@ CREATE TABLE public.clubs (
   joining_criteria text,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT clubs_pkey PRIMARY KEY (id),
-  CONSTRAINT clubs_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT clubs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT clubs_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT clubs_teacher_in_charge_id_fkey FOREIGN KEY (teacher_in_charge_id) REFERENCES public.teachers(teacher_id)
 );
 CREATE TABLE public.co_scholastic_areas (
@@ -944,14 +939,14 @@ CREATE TABLE public.co_scholastic_areas (
   school_id integer NOT NULL,
   academic_year_id integer,
   area_name character varying NOT NULL,
-  area_type character varying CHECK (area_type::text = ANY (ARRAY['activity'::character varying::text, 'skill'::character varying::text, 'behavior'::character varying::text])),
+  area_type character varying CHECK (area_type::text = ANY (ARRAY['activity'::character varying, 'skill'::character varying, 'behavior'::character varying]::text[])),
   max_grade character varying,
   description text,
   display_order integer DEFAULT 0,
   is_active boolean DEFAULT true,
   CONSTRAINT co_scholastic_areas_pkey PRIMARY KEY (id),
-  CONSTRAINT co_scholastic_areas_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT co_scholastic_areas_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT co_scholastic_areas_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT co_scholastic_areas_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id)
 );
 CREATE TABLE public.co_scholastic_grades (
   id bigint NOT NULL DEFAULT nextval('co_scholastic_grades_id_seq'::regclass),
@@ -965,48 +960,48 @@ CREATE TABLE public.co_scholastic_grades (
   assessed_by uuid,
   assessed_at timestamp with time zone DEFAULT now(),
   CONSTRAINT co_scholastic_grades_pkey PRIMARY KEY (id),
-  CONSTRAINT co_scholastic_grades_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT co_scholastic_grades_assessed_by_fkey FOREIGN KEY (assessed_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT co_scholastic_grades_co_scholastic_area_id_fkey FOREIGN KEY (co_scholastic_area_id) REFERENCES public.co_scholastic_areas(id),
-  CONSTRAINT co_scholastic_grades_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id),
   CONSTRAINT co_scholastic_grades_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT co_scholastic_grades_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT co_scholastic_grades_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT co_scholastic_grades_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
+  CONSTRAINT co_scholastic_grades_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id),
+  CONSTRAINT co_scholastic_grades_co_scholastic_area_id_fkey FOREIGN KEY (co_scholastic_area_id) REFERENCES public.co_scholastic_areas(id),
+  CONSTRAINT co_scholastic_grades_assessed_by_fkey FOREIGN KEY (assessed_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.communication_approvals (
   id integer NOT NULL DEFAULT nextval('communication_approvals_id_seq'::regclass),
   school_id integer NOT NULL,
-  communication_type character varying CHECK (communication_type::text = ANY (ARRAY['announcement'::character varying::text, 'campaign'::character varying::text, 'voice'::character varying::text, 'diary'::character varying::text])),
+  communication_type character varying CHECK (communication_type::text = ANY (ARRAY['announcement'::character varying, 'campaign'::character varying, 'voice'::character varying, 'diary'::character varying]::text[])),
   communication_id integer NOT NULL,
   approval_level integer DEFAULT 1,
   approver_role_id integer,
   approver_user_id uuid,
-  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'escalated'::character varying::text])),
+  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'escalated'::character varying]::text[])),
   remarks text,
   action_at timestamp with time zone,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT communication_approvals_pkey PRIMARY KEY (id),
+  CONSTRAINT communication_approvals_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT communication_approvals_approver_role_id_fkey FOREIGN KEY (approver_role_id) REFERENCES public.roles_definition(role_id),
-  CONSTRAINT communication_approvals_approver_user_id_fkey FOREIGN KEY (approver_user_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT communication_approvals_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT communication_approvals_approver_user_id_fkey FOREIGN KEY (approver_user_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.communication_campaigns (
   id bigint NOT NULL DEFAULT nextval('communication_campaigns_id_seq'::regclass),
   school_id integer NOT NULL,
   name character varying NOT NULL,
-  channel character varying CHECK (channel::text = ANY (ARRAY['sms'::character varying::text, 'email'::character varying::text, 'whatsapp'::character varying::text, 'push'::character varying::text])),
+  channel character varying CHECK (channel::text = ANY (ARRAY['sms'::character varying, 'email'::character varying, 'whatsapp'::character varying, 'push'::character varying]::text[])),
   subject character varying,
   message_body text NOT NULL,
   target_criteria jsonb NOT NULL,
   scheduled_at timestamp with time zone,
-  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying::text, 'scheduled'::character varying::text, 'processing'::character varying::text, 'completed'::character varying::text, 'failed'::character varying::text])),
+  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying, 'scheduled'::character varying, 'processing'::character varying, 'completed'::character varying, 'failed'::character varying]::text[])),
   recipient_count integer DEFAULT 0,
   sent_count integer DEFAULT 0,
   failed_count integer DEFAULT 0,
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT communication_campaigns_pkey PRIMARY KEY (id),
-  CONSTRAINT communication_campaigns_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT communication_campaigns_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT communication_campaigns_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT communication_campaigns_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.curriculum_structure (
   id integer NOT NULL DEFAULT nextval('curriculum_structure_id_seq'::regclass),
@@ -1022,10 +1017,10 @@ CREATE TABLE public.curriculum_structure (
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT curriculum_structure_pkey PRIMARY KEY (id),
-  CONSTRAINT curriculum_structure_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT curriculum_structure_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
   CONSTRAINT curriculum_structure_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT curriculum_structure_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id)
+  CONSTRAINT curriculum_structure_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
+  CONSTRAINT curriculum_structure_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
+  CONSTRAINT curriculum_structure_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.device_tokens (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -1042,7 +1037,7 @@ CREATE TABLE public.discounts (
   id integer NOT NULL DEFAULT nextval('discounts_id_seq'::regclass),
   school_id integer NOT NULL,
   name character varying NOT NULL,
-  type character varying CHECK (type::text = ANY (ARRAY['percentage'::character varying::text, 'flat'::character varying::text])),
+  type character varying CHECK (type::text = ANY (ARRAY['percentage'::character varying, 'flat'::character varying]::text[])),
   value numeric NOT NULL CHECK (value > 0::numeric),
   is_active boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
@@ -1059,9 +1054,9 @@ CREATE TABLE public.employee_salary_structure (
   amount numeric NOT NULL DEFAULT 0.00,
   effective_from date DEFAULT CURRENT_DATE,
   CONSTRAINT employee_salary_structure_pkey PRIMARY KEY (id),
-  CONSTRAINT employee_salary_structure_component_id_fkey FOREIGN KEY (component_id) REFERENCES public.payroll_components(id),
   CONSTRAINT employee_salary_structure_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT employee_salary_structure_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT employee_salary_structure_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
+  CONSTRAINT employee_salary_structure_component_id_fkey FOREIGN KEY (component_id) REFERENCES public.payroll_components(id)
 );
 CREATE TABLE public.employment_statuses (
   status_id integer NOT NULL DEFAULT nextval('employment_statuses_status_id_seq'::regclass),
@@ -1076,14 +1071,14 @@ CREATE TABLE public.enquiry_follow_ups (
   id bigint NOT NULL DEFAULT nextval('enquiry_follow_ups_id_seq'::regclass),
   lead_id bigint NOT NULL,
   follow_up_date date DEFAULT CURRENT_DATE,
-  interaction_type character varying CHECK (interaction_type::text = ANY (ARRAY['call'::character varying::text, 'email'::character varying::text, 'meeting'::character varying::text, 'whatsapp'::character varying::text])),
+  interaction_type character varying CHECK (interaction_type::text = ANY (ARRAY['call'::character varying, 'email'::character varying, 'meeting'::character varying, 'whatsapp'::character varying]::text[])),
   notes text,
   next_follow_up_date date,
   conducted_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT enquiry_follow_ups_pkey PRIMARY KEY (id),
-  CONSTRAINT enquiry_follow_ups_conducted_by_fkey FOREIGN KEY (conducted_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT enquiry_follow_ups_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.admission_leads(id)
+  CONSTRAINT enquiry_follow_ups_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.admission_leads(id),
+  CONSTRAINT enquiry_follow_ups_conducted_by_fkey FOREIGN KEY (conducted_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.exam_class_mapping (
   id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
@@ -1092,8 +1087,8 @@ CREATE TABLE public.exam_class_mapping (
   is_active boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT exam_class_mapping_pkey PRIMARY KEY (id),
-  CONSTRAINT exam_class_mapping_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
-  CONSTRAINT exam_class_mapping_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id)
+  CONSTRAINT exam_class_mapping_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id),
+  CONSTRAINT exam_class_mapping_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id)
 );
 CREATE TABLE public.exam_types (
   exam_type_id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
@@ -1101,6 +1096,9 @@ CREATE TABLE public.exam_types (
   type_name character varying NOT NULL,
   description text,
   created_at timestamp with time zone DEFAULT now(),
+  code character varying NOT NULL,
+  weightage numeric CHECK (weightage IS NULL OR weightage >= 0::numeric AND weightage <= 100::numeric),
+  is_active boolean NOT NULL DEFAULT true,
   CONSTRAINT exam_types_pkey PRIMARY KEY (exam_type_id),
   CONSTRAINT exam_types_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
 );
@@ -1116,10 +1114,12 @@ CREATE TABLE public.exams (
   is_published boolean DEFAULT false,
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
+  total_marks numeric,
+  passing_marks numeric,
   CONSTRAINT exams_pkey PRIMARY KEY (id),
+  CONSTRAINT exams_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT exams_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT exams_exam_type_id_fkey FOREIGN KEY (exam_type_id) REFERENCES public.exam_types(exam_type_id),
-  CONSTRAINT exams_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT exams_exam_type_id_fkey FOREIGN KEY (exam_type_id) REFERENCES public.exam_types(exam_type_id)
 );
 CREATE TABLE public.feature_flags (
   id integer NOT NULL DEFAULT nextval('feature_flags_id_seq'::regclass),
@@ -1155,9 +1155,9 @@ CREATE TABLE public.fee_template_components (
   amount numeric NOT NULL CHECK (amount >= 0::numeric),
   fee_term_id integer,
   CONSTRAINT fee_template_components_pkey PRIMARY KEY (id),
+  CONSTRAINT fee_template_components_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.fee_templates(id),
   CONSTRAINT fee_template_components_component_id_fkey FOREIGN KEY (component_id) REFERENCES public.fee_components(id),
-  CONSTRAINT fee_template_components_fee_term_id_fkey FOREIGN KEY (fee_term_id) REFERENCES public.fee_terms(id),
-  CONSTRAINT fee_template_components_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.fee_templates(id)
+  CONSTRAINT fee_template_components_fee_term_id_fkey FOREIGN KEY (fee_term_id) REFERENCES public.fee_terms(id)
 );
 CREATE TABLE public.fee_templates (
   id integer NOT NULL DEFAULT nextval('fee_templates_id_seq'::regclass),
@@ -1172,8 +1172,8 @@ CREATE TABLE public.fee_templates (
   tax_percentage numeric DEFAULT 0.00,
   is_tax_inclusive boolean DEFAULT false,
   CONSTRAINT fee_templates_pkey PRIMARY KEY (id),
-  CONSTRAINT fee_templates_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT fee_templates_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT fee_templates_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT fee_templates_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id)
 );
 CREATE TABLE public.fee_terms (
   id integer NOT NULL DEFAULT nextval('fee_terms_id_seq'::regclass),
@@ -1184,8 +1184,8 @@ CREATE TABLE public.fee_terms (
   start_date date,
   end_date date,
   CONSTRAINT fee_terms_pkey PRIMARY KEY (id),
-  CONSTRAINT fee_terms_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT fee_terms_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT fee_terms_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT fee_terms_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id)
 );
 CREATE TABLE public.gateway_webhook_events (
   id bigint NOT NULL DEFAULT nextval('gateway_webhook_events_id_seq'::regclass),
@@ -1210,9 +1210,9 @@ CREATE TABLE public.goods_receipt_items (
   remarks text,
   CONSTRAINT goods_receipt_items_pkey PRIMARY KEY (id),
   CONSTRAINT goods_receipt_items_grn_id_fkey FOREIGN KEY (grn_id) REFERENCES public.goods_receipts(id),
+  CONSTRAINT goods_receipt_items_po_item_id_fkey FOREIGN KEY (po_item_id) REFERENCES public.purchase_order_items(id),
   CONSTRAINT goods_receipt_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id),
-  CONSTRAINT goods_receipt_items_location_id_fkey FOREIGN KEY (location_id) REFERENCES public.inventory_stock_locations(id),
-  CONSTRAINT goods_receipt_items_po_item_id_fkey FOREIGN KEY (po_item_id) REFERENCES public.purchase_order_items(id)
+  CONSTRAINT goods_receipt_items_location_id_fkey FOREIGN KEY (location_id) REFERENCES public.inventory_stock_locations(id)
 );
 CREATE TABLE public.goods_receipts (
   id integer NOT NULL DEFAULT nextval('goods_receipts_id_seq'::regclass),
@@ -1224,9 +1224,9 @@ CREATE TABLE public.goods_receipts (
   invoice_number character varying,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT goods_receipts_pkey PRIMARY KEY (id),
+  CONSTRAINT goods_receipts_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT goods_receipts_po_id_fkey FOREIGN KEY (po_id) REFERENCES public.purchase_orders(id),
-  CONSTRAINT goods_receipts_received_by_fkey FOREIGN KEY (received_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT goods_receipts_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT goods_receipts_received_by_fkey FOREIGN KEY (received_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.grade_definitions (
   id integer NOT NULL DEFAULT nextval('grade_definitions_id_seq'::regclass),
@@ -1239,23 +1239,25 @@ CREATE TABLE public.grade_definitions (
   description text,
   is_pass boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
+  scale_id bigint,
   CONSTRAINT grade_definitions_pkey PRIMARY KEY (id),
+  CONSTRAINT grade_definitions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT grade_definitions_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT grade_definitions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT grade_definitions_scale_id_fkey FOREIGN KEY (scale_id) REFERENCES public.grading_scales(id)
 );
 CREATE TABLE public.grading_scales (
   id integer NOT NULL DEFAULT nextval('grading_scales_id_seq'::regclass),
   school_id integer NOT NULL,
   academic_year_id integer,
   name character varying NOT NULL,
-  scale_type character varying CHECK (scale_type::text = ANY (ARRAY['percentage'::character varying::text, 'gpa'::character varying::text, 'letter'::character varying::text, 'custom'::character varying::text])),
+  scale_type character varying CHECK (scale_type::text = ANY (ARRAY['percentage'::character varying, 'gpa'::character varying, 'letter'::character varying, 'custom'::character varying]::text[])),
   min_value numeric,
   max_value numeric,
   is_active boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT grading_scales_pkey PRIMARY KEY (id),
-  CONSTRAINT grading_scales_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT grading_scales_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT grading_scales_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT grading_scales_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id)
 );
 CREATE TABLE public.inventory_categories (
   id integer NOT NULL DEFAULT nextval('inventory_categories_id_seq'::regclass),
@@ -1266,8 +1268,8 @@ CREATE TABLE public.inventory_categories (
   is_active boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT inventory_categories_pkey PRIMARY KEY (id),
-  CONSTRAINT inventory_categories_parent_category_id_fkey FOREIGN KEY (parent_category_id) REFERENCES public.inventory_categories(id),
-  CONSTRAINT inventory_categories_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT inventory_categories_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT inventory_categories_parent_category_id_fkey FOREIGN KEY (parent_category_id) REFERENCES public.inventory_categories(id)
 );
 CREATE TABLE public.inventory_damaged_items (
   id integer NOT NULL DEFAULT nextval('inventory_damaged_items_id_seq'::regclass),
@@ -1276,15 +1278,15 @@ CREATE TABLE public.inventory_damaged_items (
   location_id integer NOT NULL,
   damaged_quantity integer NOT NULL CHECK (damaged_quantity > 0),
   damage_date date DEFAULT CURRENT_DATE,
-  damage_type character varying CHECK (damage_type::text = ANY (ARRAY['broken'::character varying::text, 'expired'::character varying::text, 'lost'::character varying::text, 'stolen'::character varying::text, 'other'::character varying::text])),
+  damage_type character varying CHECK (damage_type::text = ANY (ARRAY['broken'::character varying, 'expired'::character varying, 'lost'::character varying, 'stolen'::character varying, 'other'::character varying]::text[])),
   description text,
   reported_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT inventory_damaged_items_pkey PRIMARY KEY (id),
+  CONSTRAINT inventory_damaged_items_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT inventory_damaged_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id),
   CONSTRAINT inventory_damaged_items_location_id_fkey FOREIGN KEY (location_id) REFERENCES public.inventory_stock_locations(id),
-  CONSTRAINT inventory_damaged_items_reported_by_fkey FOREIGN KEY (reported_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT inventory_damaged_items_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT inventory_damaged_items_reported_by_fkey FOREIGN KEY (reported_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.inventory_issue_items (
   id integer NOT NULL DEFAULT nextval('inventory_issue_items_id_seq'::regclass),
@@ -1302,14 +1304,14 @@ CREATE TABLE public.inventory_issues (
   id integer NOT NULL DEFAULT nextval('inventory_issues_id_seq'::regclass),
   school_id integer NOT NULL,
   issue_date date DEFAULT CURRENT_DATE,
-  issued_to_type character varying CHECK (issued_to_type::text = ANY (ARRAY['student'::character varying::text, 'teacher'::character varying::text, 'department'::character varying::text])),
+  issued_to_type character varying CHECK (issued_to_type::text = ANY (ARRAY['student'::character varying, 'teacher'::character varying, 'department'::character varying]::text[])),
   issued_to_id uuid,
   issued_by uuid,
-  status character varying DEFAULT 'issued'::character varying CHECK (status::text = ANY (ARRAY['issued'::character varying::text, 'returned'::character varying::text, 'lost'::character varying::text])),
+  status character varying DEFAULT 'issued'::character varying CHECK (status::text = ANY (ARRAY['issued'::character varying, 'returned'::character varying, 'lost'::character varying]::text[])),
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT inventory_issues_pkey PRIMARY KEY (id),
-  CONSTRAINT inventory_issues_issued_by_fkey FOREIGN KEY (issued_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT inventory_issues_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT inventory_issues_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT inventory_issues_issued_by_fkey FOREIGN KEY (issued_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.inventory_items (
   id integer NOT NULL DEFAULT nextval('inventory_items_id_seq'::regclass),
@@ -1325,8 +1327,8 @@ CREATE TABLE public.inventory_items (
   is_active boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT inventory_items_pkey PRIMARY KEY (id),
-  CONSTRAINT inventory_items_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.inventory_categories(id),
-  CONSTRAINT inventory_items_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT inventory_items_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT inventory_items_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.inventory_categories(id)
 );
 CREATE TABLE public.inventory_stock (
   id integer NOT NULL DEFAULT nextval('inventory_stock_id_seq'::regclass),
@@ -1338,9 +1340,9 @@ CREATE TABLE public.inventory_stock (
   available_quantity integer DEFAULT (current_quantity - reserved_quantity),
   last_updated timestamp with time zone DEFAULT now(),
   CONSTRAINT inventory_stock_pkey PRIMARY KEY (id),
+  CONSTRAINT inventory_stock_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT inventory_stock_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id),
-  CONSTRAINT inventory_stock_location_id_fkey FOREIGN KEY (location_id) REFERENCES public.inventory_stock_locations(id),
-  CONSTRAINT inventory_stock_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT inventory_stock_location_id_fkey FOREIGN KEY (location_id) REFERENCES public.inventory_stock_locations(id)
 );
 CREATE TABLE public.inventory_stock_locations (
   id integer NOT NULL DEFAULT nextval('inventory_stock_locations_id_seq'::regclass),
@@ -1350,8 +1352,8 @@ CREATE TABLE public.inventory_stock_locations (
   in_charge_user_id uuid,
   is_active boolean DEFAULT true,
   CONSTRAINT inventory_stock_locations_pkey PRIMARY KEY (id),
-  CONSTRAINT inventory_stock_locations_in_charge_user_id_fkey FOREIGN KEY (in_charge_user_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT inventory_stock_locations_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT inventory_stock_locations_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT inventory_stock_locations_in_charge_user_id_fkey FOREIGN KEY (in_charge_user_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.inventory_stock_transfer_items (
   id integer NOT NULL DEFAULT nextval('inventory_stock_transfer_items_id_seq'::regclass),
@@ -1359,8 +1361,8 @@ CREATE TABLE public.inventory_stock_transfer_items (
   item_id integer NOT NULL,
   transfer_quantity integer NOT NULL CHECK (transfer_quantity > 0),
   CONSTRAINT inventory_stock_transfer_items_pkey PRIMARY KEY (id),
-  CONSTRAINT inventory_stock_transfer_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id),
-  CONSTRAINT inventory_stock_transfer_items_transfer_id_fkey FOREIGN KEY (transfer_id) REFERENCES public.inventory_stock_transfers(id)
+  CONSTRAINT inventory_stock_transfer_items_transfer_id_fkey FOREIGN KEY (transfer_id) REFERENCES public.inventory_stock_transfers(id),
+  CONSTRAINT inventory_stock_transfer_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id)
 );
 CREATE TABLE public.inventory_stock_transfers (
   id integer NOT NULL DEFAULT nextval('inventory_stock_transfers_id_seq'::regclass),
@@ -1369,14 +1371,14 @@ CREATE TABLE public.inventory_stock_transfers (
   from_location_id integer NOT NULL,
   to_location_id integer NOT NULL,
   transfer_date date DEFAULT CURRENT_DATE,
-  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])),
+  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])),
   initiated_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT inventory_stock_transfers_pkey PRIMARY KEY (id),
-  CONSTRAINT inventory_stock_transfers_from_location_id_fkey FOREIGN KEY (from_location_id) REFERENCES public.inventory_stock_locations(id),
-  CONSTRAINT inventory_stock_transfers_initiated_by_fkey FOREIGN KEY (initiated_by) REFERENCES public.profiles(user_id),
   CONSTRAINT inventory_stock_transfers_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT inventory_stock_transfers_to_location_id_fkey FOREIGN KEY (to_location_id) REFERENCES public.inventory_stock_locations(id)
+  CONSTRAINT inventory_stock_transfers_from_location_id_fkey FOREIGN KEY (from_location_id) REFERENCES public.inventory_stock_locations(id),
+  CONSTRAINT inventory_stock_transfers_to_location_id_fkey FOREIGN KEY (to_location_id) REFERENCES public.inventory_stock_locations(id),
+  CONSTRAINT inventory_stock_transfers_initiated_by_fkey FOREIGN KEY (initiated_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.inventory_vendors (
   id integer NOT NULL DEFAULT nextval('inventory_vendors_id_seq'::regclass),
@@ -1400,8 +1402,8 @@ CREATE TABLE public.invoice_applied_discounts (
   amount_deducted numeric NOT NULL CHECK (amount_deducted > 0::numeric),
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT invoice_applied_discounts_pkey PRIMARY KEY (id),
-  CONSTRAINT invoice_applied_discounts_discount_id_fkey FOREIGN KEY (discount_id) REFERENCES public.discounts(id),
-  CONSTRAINT invoice_applied_discounts_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES public.invoices(id)
+  CONSTRAINT invoice_applied_discounts_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES public.invoices(id),
+  CONSTRAINT invoice_applied_discounts_discount_id_fkey FOREIGN KEY (discount_id) REFERENCES public.discounts(id)
 );
 CREATE TABLE public.invoice_items (
   id bigint NOT NULL DEFAULT nextval('invoice_items_id_seq'::regclass),
@@ -1411,8 +1413,8 @@ CREATE TABLE public.invoice_items (
   amount numeric NOT NULL DEFAULT 0.00,
   component_name_snapshot character varying,
   CONSTRAINT invoice_items_pkey PRIMARY KEY (id),
-  CONSTRAINT invoice_items_component_id_fkey FOREIGN KEY (component_id) REFERENCES public.fee_components(id),
-  CONSTRAINT invoice_items_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES public.invoices(id)
+  CONSTRAINT invoice_items_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES public.invoices(id),
+  CONSTRAINT invoice_items_component_id_fkey FOREIGN KEY (component_id) REFERENCES public.fee_components(id)
 );
 CREATE TABLE public.invoices (
   id bigint NOT NULL DEFAULT nextval('invoices_id_seq'::regclass),
@@ -1420,7 +1422,7 @@ CREATE TABLE public.invoices (
   student_id integer NOT NULL,
   academic_year_id integer NOT NULL,
   invoice_number character varying NOT NULL,
-  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying::text, 'issued'::character varying::text, 'paid'::character varying::text, 'partial'::character varying::text, 'overdue'::character varying::text, 'cancelled'::character varying::text])),
+  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying, 'issued'::character varying, 'paid'::character varying, 'partial'::character varying, 'overdue'::character varying, 'cancelled'::character varying]::text[])),
   issue_date date DEFAULT CURRENT_DATE,
   due_date date NOT NULL,
   subtotal numeric NOT NULL DEFAULT 0.00,
@@ -1436,9 +1438,9 @@ CREATE TABLE public.invoices (
   scholarship_ref character varying,
   notes text,
   CONSTRAINT invoices_pkey PRIMARY KEY (id),
-  CONSTRAINT invoices_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT invoices_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT invoices_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT invoices_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT invoices_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id)
 );
 CREATE TABLE public.issue_categories (
   id integer NOT NULL DEFAULT nextval('issue_categories_id_seq'::regclass),
@@ -1456,8 +1458,8 @@ CREATE TABLE public.issue_comments (
   commented_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT issue_comments_pkey PRIMARY KEY (id),
-  CONSTRAINT issue_comments_commented_by_fkey FOREIGN KEY (commented_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT issue_comments_issue_id_fkey FOREIGN KEY (issue_id) REFERENCES public.issues(id)
+  CONSTRAINT issue_comments_issue_id_fkey FOREIGN KEY (issue_id) REFERENCES public.issues(id),
+  CONSTRAINT issue_comments_commented_by_fkey FOREIGN KEY (commented_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.issues (
   id bigint NOT NULL DEFAULT nextval('issues_id_seq'::regclass),
@@ -1467,18 +1469,18 @@ CREATE TABLE public.issues (
   raised_by_user_id uuid NOT NULL,
   title character varying NOT NULL,
   description text,
-  priority character varying DEFAULT 'medium'::character varying CHECK (priority::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text, 'critical'::character varying::text])),
+  priority character varying DEFAULT 'medium'::character varying CHECK (priority::text = ANY (ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'critical'::character varying]::text[])),
   assigned_to_user_id uuid,
-  status character varying DEFAULT 'open'::character varying CHECK (status::text = ANY (ARRAY['open'::character varying::text, 'in_progress'::character varying::text, 'resolved'::character varying::text, 'closed'::character varying::text, 'reopened'::character varying::text])),
+  status character varying DEFAULT 'open'::character varying CHECK (status::text = ANY (ARRAY['open'::character varying, 'in_progress'::character varying, 'resolved'::character varying, 'closed'::character varying, 'reopened'::character varying]::text[])),
   resolution_summary text,
   rating integer CHECK (rating >= 1 AND rating <= 5),
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT issues_pkey PRIMARY KEY (id),
-  CONSTRAINT issues_assigned_to_user_id_fkey FOREIGN KEY (assigned_to_user_id) REFERENCES public.profiles(user_id),
+  CONSTRAINT issues_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT issues_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.issue_categories(id),
   CONSTRAINT issues_raised_by_user_id_fkey FOREIGN KEY (raised_by_user_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT issues_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT issues_assigned_to_user_id_fkey FOREIGN KEY (assigned_to_user_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.job_applications (
   id integer NOT NULL DEFAULT nextval('job_applications_id_seq'::regclass),
@@ -1489,12 +1491,12 @@ CREATE TABLE public.job_applications (
   phone character varying,
   resume_url character varying,
   cover_letter text,
-  status character varying DEFAULT 'applied'::character varying CHECK (status::text = ANY (ARRAY['applied'::character varying::text, 'screening'::character varying::text, 'interview'::character varying::text, 'offered'::character varying::text, 'rejected'::character varying::text, 'hired'::character varying::text])),
+  status character varying DEFAULT 'applied'::character varying CHECK (status::text = ANY (ARRAY['applied'::character varying, 'screening'::character varying, 'interview'::character varying, 'offered'::character varying, 'rejected'::character varying, 'hired'::character varying]::text[])),
   interviewer_notes text,
   applied_at timestamp with time zone DEFAULT now(),
   CONSTRAINT job_applications_pkey PRIMARY KEY (id),
-  CONSTRAINT job_applications_job_id_fkey FOREIGN KEY (job_id) REFERENCES public.job_postings(id),
-  CONSTRAINT job_applications_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT job_applications_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT job_applications_job_id_fkey FOREIGN KEY (job_id) REFERENCES public.job_postings(id)
 );
 CREATE TABLE public.job_postings (
   id integer NOT NULL DEFAULT nextval('job_postings_id_seq'::regclass),
@@ -1503,7 +1505,7 @@ CREATE TABLE public.job_postings (
   department character varying,
   description text,
   requirements ARRAY,
-  status character varying DEFAULT 'open'::character varying CHECK (status::text = ANY (ARRAY['open'::character varying::text, 'closed'::character varying::text, 'hold'::character varying::text])),
+  status character varying DEFAULT 'open'::character varying CHECK (status::text = ANY (ARRAY['open'::character varying, 'closed'::character varying, 'hold'::character varying]::text[])),
   posted_at timestamp with time zone DEFAULT now(),
   CONSTRAINT job_postings_pkey PRIMARY KEY (id),
   CONSTRAINT job_postings_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
@@ -1515,8 +1517,8 @@ CREATE TABLE public.library_book_categories (
   dewey_decimal character varying,
   parent_id integer,
   CONSTRAINT library_book_categories_pkey PRIMARY KEY (id),
-  CONSTRAINT library_book_categories_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.library_book_categories(id),
-  CONSTRAINT library_book_categories_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT library_book_categories_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT library_book_categories_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.library_book_categories(id)
 );
 CREATE TABLE public.library_book_copies (
   id integer NOT NULL DEFAULT nextval('library_book_copies_id_seq'::regclass),
@@ -1524,7 +1526,7 @@ CREATE TABLE public.library_book_copies (
   book_id integer NOT NULL,
   accession_number character varying NOT NULL,
   barcode character varying UNIQUE,
-  status character varying DEFAULT 'available'::character varying CHECK (status::text = ANY (ARRAY['available'::character varying::text, 'issued'::character varying::text, 'lost'::character varying::text, 'damaged'::character varying::text, 'maintenance'::character varying::text])),
+  status character varying DEFAULT 'available'::character varying CHECK (status::text = ANY (ARRAY['available'::character varying, 'issued'::character varying, 'lost'::character varying, 'damaged'::character varying, 'maintenance'::character varying]::text[])),
   condition character varying DEFAULT 'good'::character varying,
   CONSTRAINT library_book_copies_pkey PRIMARY KEY (id),
   CONSTRAINT library_book_copies_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.library_books(id),
@@ -1536,11 +1538,11 @@ CREATE TABLE public.library_book_reservations (
   book_id integer NOT NULL,
   user_id uuid NOT NULL,
   reservation_date date DEFAULT CURRENT_DATE,
-  status character varying DEFAULT 'active'::character varying CHECK (status::text = ANY (ARRAY['active'::character varying::text, 'fulfilled'::character varying::text, 'expired'::character varying::text, 'cancelled'::character varying::text])),
+  status character varying DEFAULT 'active'::character varying CHECK (status::text = ANY (ARRAY['active'::character varying, 'fulfilled'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])),
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT library_book_reservations_pkey PRIMARY KEY (id),
-  CONSTRAINT library_book_reservations_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.library_books(id),
   CONSTRAINT library_book_reservations_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT library_book_reservations_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.library_books(id),
   CONSTRAINT library_book_reservations_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.library_books (
@@ -1557,25 +1559,25 @@ CREATE TABLE public.library_books (
   digital_url character varying,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT library_books_pkey PRIMARY KEY (id),
+  CONSTRAINT library_books_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT library_books_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.library_book_categories(id),
-  CONSTRAINT library_books_publisher_id_fkey FOREIGN KEY (publisher_id) REFERENCES public.library_publishers(id),
-  CONSTRAINT library_books_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT library_books_publisher_id_fkey FOREIGN KEY (publisher_id) REFERENCES public.library_publishers(id)
 );
 CREATE TABLE public.library_digital_resources (
   id integer NOT NULL DEFAULT nextval('library_digital_resources_id_seq'::regclass),
   school_id integer NOT NULL,
   title character varying NOT NULL,
-  resource_type character varying CHECK (resource_type::text = ANY (ARRAY['ebook'::character varying::text, 'journal'::character varying::text, 'video'::character varying::text, 'audio'::character varying::text, 'article'::character varying::text])),
+  resource_type character varying CHECK (resource_type::text = ANY (ARRAY['ebook'::character varying, 'journal'::character varying, 'video'::character varying, 'audio'::character varying, 'article'::character varying]::text[])),
   category_id integer,
-  access_type character varying DEFAULT 'free'::character varying CHECK (access_type::text = ANY (ARRAY['free'::character varying::text, 'subscription'::character varying::text, 'purchased'::character varying::text])),
+  access_type character varying DEFAULT 'free'::character varying CHECK (access_type::text = ANY (ARRAY['free'::character varying, 'subscription'::character varying, 'purchased'::character varying]::text[])),
   file_path character varying,
   access_url character varying,
   subscription_end_date date,
   is_active boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT library_digital_resources_pkey PRIMARY KEY (id),
-  CONSTRAINT library_digital_resources_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.library_book_categories(id),
-  CONSTRAINT library_digital_resources_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT library_digital_resources_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT library_digital_resources_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.library_book_categories(id)
 );
 CREATE TABLE public.library_fine_settings (
   id integer NOT NULL DEFAULT nextval('library_fine_settings_id_seq'::regclass),
@@ -1606,14 +1608,14 @@ CREATE TABLE public.library_transactions (
   fine_paid boolean DEFAULT false,
   issued_by uuid,
   returned_by uuid,
-  status character varying DEFAULT 'issued'::character varying CHECK (status::text = ANY (ARRAY['issued'::character varying::text, 'returned'::character varying::text, 'overdue'::character varying::text, 'lost'::character varying::text])),
+  status character varying DEFAULT 'issued'::character varying CHECK (status::text = ANY (ARRAY['issued'::character varying, 'returned'::character varying, 'overdue'::character varying, 'lost'::character varying]::text[])),
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT library_transactions_pkey PRIMARY KEY (id),
-  CONSTRAINT library_transactions_copy_id_fkey FOREIGN KEY (copy_id) REFERENCES public.library_book_copies(id),
-  CONSTRAINT library_transactions_issued_by_fkey FOREIGN KEY (issued_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT library_transactions_returned_by_fkey FOREIGN KEY (returned_by) REFERENCES public.profiles(user_id),
   CONSTRAINT library_transactions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT library_transactions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT library_transactions_copy_id_fkey FOREIGN KEY (copy_id) REFERENCES public.library_book_copies(id),
+  CONSTRAINT library_transactions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
+  CONSTRAINT library_transactions_issued_by_fkey FOREIGN KEY (issued_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT library_transactions_returned_by_fkey FOREIGN KEY (returned_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.library_vendors (
   id integer NOT NULL DEFAULT nextval('library_vendors_id_seq'::regclass),
@@ -1637,18 +1639,18 @@ CREATE TABLE public.lms_assessment_attempts (
   submitted_at timestamp with time zone,
   marks_obtained numeric,
   percentage numeric,
-  status character varying DEFAULT 'in_progress'::character varying CHECK (status::text = ANY (ARRAY['in_progress'::character varying::text, 'submitted'::character varying::text, 'evaluated'::character varying::text])),
+  status character varying DEFAULT 'in_progress'::character varying CHECK (status::text = ANY (ARRAY['in_progress'::character varying, 'submitted'::character varying, 'evaluated'::character varying]::text[])),
   answers jsonb,
   CONSTRAINT lms_assessment_attempts_pkey PRIMARY KEY (id),
-  CONSTRAINT lms_assessment_attempts_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.lms_online_assessments(id),
   CONSTRAINT lms_assessment_attempts_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT lms_assessment_attempts_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.lms_online_assessments(id),
   CONSTRAINT lms_assessment_attempts_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
 );
 CREATE TABLE public.lms_assessment_questions (
   id bigint NOT NULL DEFAULT nextval('lms_assessment_questions_id_seq'::regclass),
   assessment_id bigint NOT NULL,
   question_text text NOT NULL,
-  question_type character varying CHECK (question_type::text = ANY (ARRAY['mcq'::character varying::text, 'true_false'::character varying::text, 'short_answer'::character varying::text])),
+  question_type character varying CHECK (question_type::text = ANY (ARRAY['mcq'::character varying, 'true_false'::character varying, 'short_answer'::character varying]::text[])),
   options jsonb,
   correct_answer text,
   marks numeric NOT NULL,
@@ -1665,13 +1667,13 @@ CREATE TABLE public.lms_assignment_submissions (
   submission_text text,
   file_urls ARRAY,
   submitted_at timestamp with time zone DEFAULT now(),
-  status character varying DEFAULT 'submitted'::character varying CHECK (status::text = ANY (ARRAY['submitted'::character varying::text, 'evaluated'::character varying::text, 'returned'::character varying::text])),
+  status character varying DEFAULT 'submitted'::character varying CHECK (status::text = ANY (ARRAY['submitted'::character varying, 'evaluated'::character varying, 'returned'::character varying]::text[])),
   marks_obtained numeric,
   teacher_feedback text,
   is_late boolean DEFAULT false,
   CONSTRAINT lms_assignment_submissions_pkey PRIMARY KEY (id),
-  CONSTRAINT lms_assignment_submissions_assignment_id_fkey FOREIGN KEY (assignment_id) REFERENCES public.lms_assignments(id),
   CONSTRAINT lms_assignment_submissions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT lms_assignment_submissions_assignment_id_fkey FOREIGN KEY (assignment_id) REFERENCES public.lms_assignments(id),
   CONSTRAINT lms_assignment_submissions_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
 );
 CREATE TABLE public.lms_assignments (
@@ -1681,8 +1683,8 @@ CREATE TABLE public.lms_assignments (
   description text,
   subject_id integer NOT NULL,
   class_ids ARRAY NOT NULL,
-  assignment_type character varying CHECK (assignment_type::text = ANY (ARRAY['homework'::character varying::text, 'project'::character varying::text, 'research'::character varying::text, 'presentation'::character varying::text])),
-  submission_type character varying CHECK (submission_type::text = ANY (ARRAY['online'::character varying::text, 'offline'::character varying::text, 'both'::character varying::text])),
+  assignment_type character varying CHECK (assignment_type::text = ANY (ARRAY['homework'::character varying, 'project'::character varying, 'research'::character varying, 'presentation'::character varying]::text[])),
+  submission_type character varying CHECK (submission_type::text = ANY (ARRAY['online'::character varying, 'offline'::character varying, 'both'::character varying]::text[])),
   assigned_date date DEFAULT CURRENT_DATE,
   due_date date NOT NULL,
   allow_late_submission boolean DEFAULT false,
@@ -1692,9 +1694,9 @@ CREATE TABLE public.lms_assignments (
   is_published boolean DEFAULT false,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT lms_assignments_pkey PRIMARY KEY (id),
-  CONSTRAINT lms_assignments_created_by_teacher_id_fkey FOREIGN KEY (created_by_teacher_id) REFERENCES public.teachers(teacher_id),
   CONSTRAINT lms_assignments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT lms_assignments_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id)
+  CONSTRAINT lms_assignments_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
+  CONSTRAINT lms_assignments_created_by_teacher_id_fkey FOREIGN KEY (created_by_teacher_id) REFERENCES public.teachers(teacher_id)
 );
 CREATE TABLE public.lms_online_assessments (
   id bigint NOT NULL DEFAULT nextval('lms_online_assessments_id_seq'::regclass),
@@ -1713,9 +1715,9 @@ CREATE TABLE public.lms_online_assessments (
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT lms_online_assessments_pkey PRIMARY KEY (id),
-  CONSTRAINT lms_online_assessments_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
   CONSTRAINT lms_online_assessments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT lms_online_assessments_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id)
+  CONSTRAINT lms_online_assessments_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
+  CONSTRAINT lms_online_assessments_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.login_attempts (
   id bigint NOT NULL DEFAULT nextval('login_attempts_id_seq'::regclass),
@@ -1738,13 +1740,13 @@ CREATE TABLE public.marks (
   grade_point numeric,
   remarks text,
   is_absent boolean DEFAULT false,
-  entry_mode character varying DEFAULT 'manual'::character varying CHECK (entry_mode::text = ANY (ARRAY['manual'::character varying::text, 'bulk_upload'::character varying::text, 'objective_exam'::character varying::text])),
+  entry_mode character varying DEFAULT 'manual'::character varying CHECK (entry_mode::text = ANY (ARRAY['manual'::character varying, 'bulk_upload'::character varying, 'objective_exam'::character varying]::text[])),
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT marks_pkey PRIMARY KEY (id),
-  CONSTRAINT marks_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id),
   CONSTRAINT marks_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT marks_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT marks_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id),
   CONSTRAINT marks_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id)
 );
 CREATE TABLE public.modules (
@@ -1788,8 +1790,8 @@ END,
   rank_in_class integer,
   evaluated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT objective_exam_results_pkey PRIMARY KEY (id),
-  CONSTRAINT objective_exam_results_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.objective_exams(exam_id),
   CONSTRAINT objective_exam_results_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT objective_exam_results_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.objective_exams(exam_id),
   CONSTRAINT objective_exam_results_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
 );
 CREATE TABLE public.objective_exams (
@@ -1803,10 +1805,17 @@ CREATE TABLE public.objective_exams (
   is_published boolean DEFAULT false,
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
+  subject_id integer NOT NULL,
+  class_id integer NOT NULL,
+  exam_date date NOT NULL,
+  passing_marks numeric,
+  instructions text,
   CONSTRAINT objective_exams_pkey PRIMARY KEY (exam_id),
+  CONSTRAINT objective_exams_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT objective_exams_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT objective_exams_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT objective_exams_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT fk_objective_exam_subject FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
+  CONSTRAINT fk_objective_exam_class FOREIGN KEY (class_id) REFERENCES public.classes(class_id)
 );
 CREATE TABLE public.payment_allocations (
   id bigint NOT NULL DEFAULT nextval('payment_allocations_id_seq'::regclass),
@@ -1815,8 +1824,8 @@ CREATE TABLE public.payment_allocations (
   amount_allocated numeric NOT NULL CHECK (amount_allocated > 0::numeric),
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT payment_allocations_pkey PRIMARY KEY (id),
-  CONSTRAINT payment_allocations_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES public.invoices(id),
-  CONSTRAINT payment_allocations_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id)
+  CONSTRAINT payment_allocations_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id),
+  CONSTRAINT payment_allocations_invoice_id_fkey FOREIGN KEY (invoice_id) REFERENCES public.invoices(id)
 );
 CREATE TABLE public.payment_reconciliation (
   id bigint NOT NULL DEFAULT nextval('payment_reconciliation_id_seq'::regclass),
@@ -1825,13 +1834,13 @@ CREATE TABLE public.payment_reconciliation (
   total_expected numeric DEFAULT 0.00,
   total_received numeric DEFAULT 0.00,
   variance numeric DEFAULT (total_expected - total_received),
-  status character varying CHECK (status::text = ANY (ARRAY['pending'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'discrepancy'::character varying::text])),
+  status character varying CHECK (status::text = ANY (ARRAY['pending'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'discrepancy'::character varying]::text[])),
   reconciled_by uuid,
   notes text,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT payment_reconciliation_pkey PRIMARY KEY (id),
-  CONSTRAINT payment_reconciliation_reconciled_by_fkey FOREIGN KEY (reconciled_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT payment_reconciliation_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT payment_reconciliation_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT payment_reconciliation_reconciled_by_fkey FOREIGN KEY (reconciled_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.payments (
   id bigint NOT NULL DEFAULT nextval('payments_id_seq'::regclass),
@@ -1841,7 +1850,7 @@ CREATE TABLE public.payments (
   payment_date date DEFAULT CURRENT_DATE,
   method character varying NOT NULL,
   reference_number character varying,
-  status character varying DEFAULT 'completed'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying::text, 'completed'::character varying::text, 'failed'::character varying::text, 'refunded'::character varying::text])),
+  status character varying DEFAULT 'completed'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying, 'completed'::character varying, 'failed'::character varying, 'refunded'::character varying]::text[])),
   gateway_name character varying,
   gateway_transaction_id character varying,
   recorded_by uuid,
@@ -1852,15 +1861,15 @@ CREATE TABLE public.payments (
   metadata jsonb DEFAULT '{}'::jsonb,
   error_description text,
   CONSTRAINT payments_pkey PRIMARY KEY (id),
-  CONSTRAINT payments_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES public.profiles(user_id),
   CONSTRAINT payments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT payments_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT payments_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT payments_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.payroll_components (
   id integer NOT NULL DEFAULT nextval('payroll_components_id_seq'::regclass),
   school_id integer NOT NULL,
   name character varying NOT NULL,
-  type character varying CHECK (type::text = ANY (ARRAY['earning'::character varying::text, 'deduction'::character varying::text])),
+  type character varying CHECK (type::text = ANY (ARRAY['earning'::character varying, 'deduction'::character varying]::text[])),
   is_taxable boolean DEFAULT true,
   is_active boolean DEFAULT true,
   CONSTRAINT payroll_components_pkey PRIMARY KEY (id),
@@ -1875,19 +1884,19 @@ CREATE TABLE public.payroll_entries (
   total_deductions numeric DEFAULT 0,
   net_pay numeric DEFAULT (gross_earnings - total_deductions),
   breakdown_json jsonb,
-  payment_status character varying DEFAULT 'pending'::character varying CHECK (payment_status::text = ANY (ARRAY['pending'::character varying::text, 'paid'::character varying::text, 'failed'::character varying::text])),
+  payment_status character varying DEFAULT 'pending'::character varying CHECK (payment_status::text = ANY (ARRAY['pending'::character varying, 'paid'::character varying, 'failed'::character varying]::text[])),
   transaction_ref character varying,
   CONSTRAINT payroll_entries_pkey PRIMARY KEY (id),
-  CONSTRAINT payroll_entries_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.payroll_runs(id),
   CONSTRAINT payroll_entries_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT payroll_entries_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT payroll_entries_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
+  CONSTRAINT payroll_entries_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.payroll_runs(id)
 );
 CREATE TABLE public.payroll_runs (
   id integer NOT NULL DEFAULT nextval('payroll_runs_id_seq'::regclass),
   school_id integer NOT NULL,
   month integer NOT NULL CHECK (month >= 1 AND month <= 12),
   year integer NOT NULL,
-  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying::text, 'processing'::character varying::text, 'completed'::character varying::text, 'paid'::character varying::text])),
+  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying, 'processing'::character varying, 'completed'::character varying, 'paid'::character varying]::text[])),
   processed_at timestamp with time zone,
   CONSTRAINT payroll_runs_pkey PRIMARY KEY (id),
   CONSTRAINT payroll_runs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
@@ -1899,7 +1908,7 @@ CREATE TABLE public.pre_admission_exams (
   exam_date timestamp with time zone NOT NULL,
   venue character varying,
   max_marks integer DEFAULT 100,
-  status character varying DEFAULT 'scheduled'::character varying CHECK (status::text = ANY (ARRAY['scheduled'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])),
+  status character varying DEFAULT 'scheduled'::character varying CHECK (status::text = ANY (ARRAY['scheduled'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])),
   CONSTRAINT pre_admission_exams_pkey PRIMARY KEY (id),
   CONSTRAINT pre_admission_exams_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
 );
@@ -1910,18 +1919,18 @@ CREATE TABLE public.pre_admission_registrations (
   registration_fee numeric DEFAULT 0.00,
   is_paid boolean DEFAULT false,
   marks_obtained numeric,
-  result_status character varying DEFAULT 'pending'::character varying CHECK (result_status::text = ANY (ARRAY['pending'::character varying::text, 'pass'::character varying::text, 'fail'::character varying::text])),
+  result_status character varying DEFAULT 'pending'::character varying CHECK (result_status::text = ANY (ARRAY['pending'::character varying, 'pass'::character varying, 'fail'::character varying]::text[])),
   CONSTRAINT pre_admission_registrations_pkey PRIMARY KEY (id),
   CONSTRAINT pre_admission_registrations_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.pre_admission_exams(id),
   CONSTRAINT pre_admission_registrations_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.admission_leads(id)
 );
 CREATE TABLE public.profiles (
   user_id uuid NOT NULL,
-  school_id integer NOT NULL,
+  school_id integer,
   first_name character varying,
   last_name character varying,
   phone_number character varying CHECK (phone_number IS NULL OR is_valid_phone(phone_number::text)),
-  gender character varying CHECK (gender IS NULL OR (gender::text = ANY (ARRAY['Male'::character varying::text, 'Female'::character varying::text, 'Other'::character varying::text, 'Prefer not to say'::character varying::text]))),
+  gender character varying CHECK (gender IS NULL OR (gender::text = ANY (ARRAY['Male'::character varying, 'Female'::character varying, 'Other'::character varying, 'Prefer not to say'::character varying]::text[]))),
   date_of_birth date CHECK (date_of_birth IS NULL OR date_of_birth <= CURRENT_DATE),
   profile_picture_url character varying,
   aadhaar_last4 character varying CHECK (aadhaar_last4 IS NULL OR is_valid_aadhaar_last4(aadhaar_last4::text)),
@@ -1932,8 +1941,8 @@ CREATE TABLE public.profiles (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT profiles_pkey PRIMARY KEY (user_id),
-  CONSTRAINT profiles_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT profiles_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id)
+  CONSTRAINT profiles_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id),
+  CONSTRAINT profiles_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
 );
 CREATE TABLE public.purchase_order_items (
   id integer NOT NULL DEFAULT nextval('purchase_order_items_id_seq'::regclass),
@@ -1944,8 +1953,8 @@ CREATE TABLE public.purchase_order_items (
   unit_price numeric DEFAULT 0.00,
   total_price numeric DEFAULT ((ordered_quantity)::numeric * unit_price),
   CONSTRAINT purchase_order_items_pkey PRIMARY KEY (id),
-  CONSTRAINT purchase_order_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id),
-  CONSTRAINT purchase_order_items_po_id_fkey FOREIGN KEY (po_id) REFERENCES public.purchase_orders(id)
+  CONSTRAINT purchase_order_items_po_id_fkey FOREIGN KEY (po_id) REFERENCES public.purchase_orders(id),
+  CONSTRAINT purchase_order_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id)
 );
 CREATE TABLE public.purchase_orders (
   id integer NOT NULL DEFAULT nextval('purchase_orders_id_seq'::regclass),
@@ -1956,14 +1965,14 @@ CREATE TABLE public.purchase_orders (
   order_date date DEFAULT CURRENT_DATE,
   expected_delivery_date date,
   total_amount numeric,
-  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying::text, 'sent'::character varying::text, 'partial'::character varying::text, 'received'::character varying::text, 'cancelled'::character varying::text])),
+  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'partial'::character varying, 'received'::character varying, 'cancelled'::character varying]::text[])),
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT purchase_orders_pkey PRIMARY KEY (id),
-  CONSTRAINT purchase_orders_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT purchase_orders_requisition_id_fkey FOREIGN KEY (requisition_id) REFERENCES public.purchase_requisitions(id),
   CONSTRAINT purchase_orders_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT purchase_orders_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.inventory_vendors(id)
+  CONSTRAINT purchase_orders_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.inventory_vendors(id),
+  CONSTRAINT purchase_orders_requisition_id_fkey FOREIGN KEY (requisition_id) REFERENCES public.purchase_requisitions(id),
+  CONSTRAINT purchase_orders_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.purchase_requisition_items (
   id integer NOT NULL DEFAULT nextval('purchase_requisition_items_id_seq'::regclass),
@@ -1972,8 +1981,8 @@ CREATE TABLE public.purchase_requisition_items (
   item_description character varying,
   quantity integer NOT NULL,
   CONSTRAINT purchase_requisition_items_pkey PRIMARY KEY (id),
-  CONSTRAINT purchase_requisition_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id),
-  CONSTRAINT purchase_requisition_items_requisition_id_fkey FOREIGN KEY (requisition_id) REFERENCES public.purchase_requisitions(id)
+  CONSTRAINT purchase_requisition_items_requisition_id_fkey FOREIGN KEY (requisition_id) REFERENCES public.purchase_requisitions(id),
+  CONSTRAINT purchase_requisition_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id)
 );
 CREATE TABLE public.purchase_requisitions (
   id integer NOT NULL DEFAULT nextval('purchase_requisitions_id_seq'::regclass),
@@ -1981,13 +1990,13 @@ CREATE TABLE public.purchase_requisitions (
   requisition_number character varying NOT NULL,
   requested_by uuid,
   department character varying,
-  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying::text, 'pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'ordered'::character varying::text])),
+  status character varying DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying, 'pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'ordered'::character varying]::text[])),
   approved_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT purchase_requisitions_pkey PRIMARY KEY (id),
-  CONSTRAINT purchase_requisitions_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT purchase_requisitions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT purchase_requisitions_requested_by_fkey FOREIGN KEY (requested_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT purchase_requisitions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT purchase_requisitions_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.purchase_rfqs (
   id integer NOT NULL DEFAULT nextval('purchase_rfqs_id_seq'::regclass),
@@ -1998,25 +2007,26 @@ CREATE TABLE public.purchase_rfqs (
   submission_deadline date,
   vendor_ids ARRAY,
   terms_and_conditions text,
-  status character varying DEFAULT 'sent'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying::text, 'sent'::character varying::text, 'closed'::character varying::text, 'cancelled'::character varying::text])),
+  status character varying DEFAULT 'sent'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'closed'::character varying, 'cancelled'::character varying]::text[])),
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT purchase_rfqs_pkey PRIMARY KEY (id),
   CONSTRAINT purchase_rfqs_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT purchase_rfqs_requisition_id_fkey FOREIGN KEY (requisition_id) REFERENCES public.purchase_requisitions(id),
-  CONSTRAINT purchase_rfqs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT purchase_rfqs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT purchase_rfqs_requisition_id_fkey FOREIGN KEY (requisition_id) REFERENCES public.purchase_requisitions(id)
 );
 CREATE TABLE public.question_bank (
   question_id bigint NOT NULL DEFAULT nextval('question_bank_question_id_seq'::regclass),
   school_id integer NOT NULL,
   subject_id integer,
-  topic_tag character varying,
-  complexity_level character varying CHECK (complexity_level::text = ANY (ARRAY['easy'::character varying::text, 'medium'::character varying::text, 'hard'::character varying::text])),
+  complexity_level character varying CHECK (complexity_level::text = ANY (ARRAY['easy'::character varying, 'medium'::character varying, 'hard'::character varying]::text[])),
   question_text text NOT NULL,
   question_type character varying NOT NULL DEFAULT 'mcq'::character varying,
   options jsonb,
   marks_default numeric DEFAULT 1.00,
   created_at timestamp with time zone DEFAULT now(),
+  correct_answer text,
+  topic_tags ARRAY,
   CONSTRAINT question_bank_pkey PRIMARY KEY (question_id),
   CONSTRAINT question_bank_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT question_bank_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id)
@@ -2030,8 +2040,8 @@ CREATE TABLE public.refunds (
   approved_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT refunds_pkey PRIMARY KEY (id),
-  CONSTRAINT refunds_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT refunds_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id)
+  CONSTRAINT refunds_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id),
+  CONSTRAINT refunds_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.report_card_templates (
   id integer NOT NULL DEFAULT nextval('report_card_templates_id_seq'::regclass),
@@ -2042,12 +2052,16 @@ CREATE TABLE public.report_card_templates (
   is_active boolean DEFAULT true,
   is_default boolean DEFAULT false,
   created_at timestamp with time zone DEFAULT now(),
+  academic_year_id integer,
+  header_content jsonb DEFAULT '{}'::jsonb,
+  footer_content jsonb DEFAULT '{}'::jsonb,
   CONSTRAINT report_card_templates_pkey PRIMARY KEY (id),
-  CONSTRAINT report_card_templates_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT report_card_templates_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT report_card_templates_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id)
 );
 CREATE TABLE public.roles_definition (
   role_id integer NOT NULL DEFAULT nextval('roles_definition_role_id_seq'::regclass),
-  role_name character varying NOT NULL UNIQUE CHECK (role_name::text = ANY (ARRAY['super_admin'::character varying::text, 'admin'::character varying::text, 'teacher'::character varying::text, 'parent'::character varying::text, 'student'::character varying::text, 'front_office'::character varying::text, 'accountant'::character varying::text, 'librarian'::character varying::text, 'transport_admin'::character varying::text])),
+  role_name character varying NOT NULL UNIQUE CHECK (role_name::text = ANY (ARRAY['super_admin'::character varying, 'admin'::character varying, 'teacher'::character varying, 'parent'::character varying, 'student'::character varying, 'front_office'::character varying, 'accountant'::character varying, 'librarian'::character varying, 'transport_admin'::character varying]::text[])),
   description text,
   permissions jsonb DEFAULT '[]'::jsonb,
   is_system_role boolean DEFAULT false,
@@ -2106,16 +2120,16 @@ CREATE TABLE public.school_feature_flags (
   enabled_by uuid,
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT school_feature_flags_pkey PRIMARY KEY (id),
-  CONSTRAINT school_feature_flags_enabled_by_fkey FOREIGN KEY (enabled_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT school_feature_flags_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT school_feature_flags_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
-  CONSTRAINT school_feature_flags_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT school_feature_flags_enabled_by_fkey FOREIGN KEY (enabled_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.school_modules (
   id integer NOT NULL DEFAULT nextval('school_modules_id_seq'::regclass),
   school_id integer NOT NULL,
   module_id integer NOT NULL,
   enabled boolean NOT NULL DEFAULT false,
-  plan character varying CHECK (plan::text = ANY (ARRAY['basic'::character varying::text, 'pro'::character varying::text, 'enterprise'::character varying::text, 'trial'::character varying::text, 'custom'::character varying::text])),
+  plan character varying CHECK (plan::text = ANY (ARRAY['basic'::character varying, 'pro'::character varying, 'enterprise'::character varying, 'trial'::character varying, 'custom'::character varying]::text[])),
   settings jsonb DEFAULT '{}'::jsonb,
   enabled_at timestamp with time zone,
   expires_at timestamp with time zone,
@@ -2124,9 +2138,9 @@ CREATE TABLE public.school_modules (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT school_modules_pkey PRIMARY KEY (id),
-  CONSTRAINT school_modules_enabled_by_fkey FOREIGN KEY (enabled_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT school_modules_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT school_modules_module_id_fkey FOREIGN KEY (module_id) REFERENCES public.modules(id),
-  CONSTRAINT school_modules_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT school_modules_enabled_by_fkey FOREIGN KEY (enabled_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.school_settings (
   id integer NOT NULL DEFAULT nextval('school_settings_id_seq'::regclass),
@@ -2163,13 +2177,15 @@ CREATE TABLE public.schools (
   data_retention_policy jsonb DEFAULT '{"audit_logs": "2 years", "student_records": "permanent"}'::jsonb,
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
-  CONSTRAINT schools_pkey PRIMARY KEY (school_id)
+  created_by uuid,
+  CONSTRAINT schools_pkey PRIMARY KEY (school_id),
+  CONSTRAINT schools_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id)
 );
 CREATE TABLE public.service_api_keys (
   id integer NOT NULL DEFAULT nextval('service_api_keys_id_seq'::regclass),
   school_id integer,
   key_name character varying NOT NULL,
-  key_type character varying NOT NULL CHECK (key_type::text = ANY (ARRAY['openrouter'::character varying::text, 'openai'::character varying::text, 'anthropic'::character varying::text, 'razorpay'::character varying::text, 'sms_gateway'::character varying::text, 'whatsapp'::character varying::text, 'internal_agent'::character varying::text, 'hmac_signing'::character varying::text])),
+  key_type character varying NOT NULL CHECK (key_type::text = ANY (ARRAY['openrouter'::character varying, 'openai'::character varying, 'anthropic'::character varying, 'razorpay'::character varying, 'sms_gateway'::character varying, 'whatsapp'::character varying, 'internal_agent'::character varying, 'hmac_signing'::character varying]::text[])),
   api_key_encrypted bytea NOT NULL,
   api_secret_encrypted bytea,
   webhook_secret_encrypted bytea,
@@ -2182,8 +2198,8 @@ CREATE TABLE public.service_api_keys (
   updated_at timestamp with time zone DEFAULT now(),
   created_by uuid,
   CONSTRAINT service_api_keys_pkey PRIMARY KEY (id),
-  CONSTRAINT service_api_keys_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT service_api_keys_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT service_api_keys_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT service_api_keys_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.skill_categories (
   id integer NOT NULL DEFAULT nextval('skill_categories_id_seq'::regclass),
@@ -2215,17 +2231,17 @@ CREATE TABLE public.staff_attendance (
   check_in_time timestamp with time zone,
   check_out_time timestamp with time zone,
   work_duration_minutes integer DEFAULT (EXTRACT(epoch FROM (check_out_time - check_in_time)) / (60)::numeric),
-  status character varying DEFAULT 'absent'::character varying CHECK (status::text = ANY (ARRAY['present'::character varying::text, 'absent'::character varying::text, 'half_day'::character varying::text, 'on_leave'::character varying::text, 'holiday'::character varying::text])),
+  status character varying DEFAULT 'absent'::character varying CHECK (status::text = ANY (ARRAY['present'::character varying, 'absent'::character varying, 'half_day'::character varying, 'on_leave'::character varying, 'holiday'::character varying]::text[])),
   is_late boolean DEFAULT false,
   late_minutes integer DEFAULT 0,
-  attendance_mode character varying DEFAULT 'manual'::character varying CHECK (attendance_mode::text = ANY (ARRAY['manual'::character varying::text, 'biometric'::character varying::text, 'app'::character varying::text, 'web'::character varying::text])),
+  attendance_mode character varying DEFAULT 'manual'::character varying CHECK (attendance_mode::text = ANY (ARRAY['manual'::character varying, 'biometric'::character varying, 'app'::character varying, 'web'::character varying]::text[])),
   remarks text,
   modified_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT staff_attendance_pkey PRIMARY KEY (id),
-  CONSTRAINT staff_attendance_modified_by_fkey FOREIGN KEY (modified_by) REFERENCES public.profiles(user_id),
   CONSTRAINT staff_attendance_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT staff_attendance_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT staff_attendance_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
+  CONSTRAINT staff_attendance_modified_by_fkey FOREIGN KEY (modified_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.staff_feedback (
   id integer NOT NULL DEFAULT nextval('staff_feedback_id_seq'::regclass),
@@ -2233,16 +2249,16 @@ CREATE TABLE public.staff_feedback (
   cycle_id integer NOT NULL,
   reviewee_id uuid NOT NULL,
   reviewer_id uuid NOT NULL,
-  feedback_type character varying CHECK (feedback_type::text = ANY (ARRAY['self'::character varying::text, 'peer'::character varying::text, 'supervisor'::character varying::text, 'subordinate'::character varying::text])),
+  feedback_type character varying CHECK (feedback_type::text = ANY (ARRAY['self'::character varying, 'peer'::character varying, 'supervisor'::character varying, 'subordinate'::character varying]::text[])),
   ratings jsonb,
   qualitative_feedback text,
   is_submitted boolean DEFAULT false,
   submitted_at timestamp with time zone,
   CONSTRAINT staff_feedback_pkey PRIMARY KEY (id),
+  CONSTRAINT staff_feedback_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT staff_feedback_cycle_id_fkey FOREIGN KEY (cycle_id) REFERENCES public.staff_feedback_cycles(id),
   CONSTRAINT staff_feedback_reviewee_id_fkey FOREIGN KEY (reviewee_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT staff_feedback_reviewer_id_fkey FOREIGN KEY (reviewer_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT staff_feedback_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT staff_feedback_reviewer_id_fkey FOREIGN KEY (reviewer_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.staff_feedback_cycles (
   id integer NOT NULL DEFAULT nextval('staff_feedback_cycles_id_seq'::regclass),
@@ -2263,11 +2279,11 @@ CREATE TABLE public.staff_inventory_assignments (
   inventory_serial_number character varying,
   assigned_date date DEFAULT CURRENT_DATE,
   return_date date,
-  status character varying DEFAULT 'assigned'::character varying CHECK (status::text = ANY (ARRAY['assigned'::character varying::text, 'returned'::character varying::text, 'lost'::character varying::text])),
+  status character varying DEFAULT 'assigned'::character varying CHECK (status::text = ANY (ARRAY['assigned'::character varying, 'returned'::character varying, 'lost'::character varying]::text[])),
   CONSTRAINT staff_inventory_assignments_pkey PRIMARY KEY (id),
-  CONSTRAINT staff_inventory_assignments_inventory_item_id_fkey FOREIGN KEY (inventory_item_id) REFERENCES public.inventory_items(id),
   CONSTRAINT staff_inventory_assignments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT staff_inventory_assignments_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT staff_inventory_assignments_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
+  CONSTRAINT staff_inventory_assignments_inventory_item_id_fkey FOREIGN KEY (inventory_item_id) REFERENCES public.inventory_items(id)
 );
 CREATE TABLE public.staff_late_arrivals (
   id integer NOT NULL DEFAULT nextval('staff_late_arrivals_id_seq'::regclass),
@@ -2291,20 +2307,20 @@ CREATE TABLE public.staff_leaves (
   start_date date NOT NULL,
   end_date date NOT NULL,
   reason text,
-  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text])),
+  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying]::text[])),
   approved_by uuid,
   approved_at timestamp with time zone,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT staff_leaves_pkey PRIMARY KEY (id),
-  CONSTRAINT staff_leaves_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id),
   CONSTRAINT staff_leaves_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT staff_leaves_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT staff_leaves_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
+  CONSTRAINT staff_leaves_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.staff_professional_development (
   id integer NOT NULL DEFAULT nextval('staff_professional_development_id_seq'::regclass),
   school_id integer NOT NULL,
   user_id uuid NOT NULL,
-  activity_type character varying CHECK (activity_type::text = ANY (ARRAY['workshop'::character varying::text, 'seminar'::character varying::text, 'certification'::character varying::text, 'course'::character varying::text])),
+  activity_type character varying CHECK (activity_type::text = ANY (ARRAY['workshop'::character varying, 'seminar'::character varying, 'certification'::character varying, 'course'::character varying]::text[])),
   title character varying NOT NULL,
   organizer character varying,
   start_date date,
@@ -2312,7 +2328,7 @@ CREATE TABLE public.staff_professional_development (
   duration_hours integer,
   skills_gained ARRAY,
   certificate_url character varying,
-  status character varying DEFAULT 'completed'::character varying CHECK (status::text = ANY (ARRAY['planned'::character varying::text, 'ongoing'::character varying::text, 'completed'::character varying::text])),
+  status character varying DEFAULT 'completed'::character varying CHECK (status::text = ANY (ARRAY['planned'::character varying, 'ongoing'::character varying, 'completed'::character varying]::text[])),
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT staff_professional_development_pkey PRIMARY KEY (id),
   CONSTRAINT staff_professional_development_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
@@ -2326,8 +2342,8 @@ CREATE TABLE public.staff_shift_assignments (
   effective_from date DEFAULT CURRENT_DATE,
   CONSTRAINT staff_shift_assignments_pkey PRIMARY KEY (id),
   CONSTRAINT staff_shift_assignments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT staff_shift_assignments_shift_id_fkey FOREIGN KEY (shift_id) REFERENCES public.staff_shifts(id),
-  CONSTRAINT staff_shift_assignments_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT staff_shift_assignments_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
+  CONSTRAINT staff_shift_assignments_shift_id_fkey FOREIGN KEY (shift_id) REFERENCES public.staff_shifts(id)
 );
 CREATE TABLE public.staff_shifts (
   id integer NOT NULL DEFAULT nextval('staff_shifts_id_seq'::regclass),
@@ -2349,16 +2365,16 @@ CREATE TABLE public.staff_tasks (
   description text,
   assigned_to uuid NOT NULL,
   assigned_by uuid,
-  priority character varying DEFAULT 'medium'::character varying CHECK (priority::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text, 'urgent'::character varying::text])),
-  status character varying DEFAULT 'assigned'::character varying CHECK (status::text = ANY (ARRAY['assigned'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])),
+  priority character varying DEFAULT 'medium'::character varying CHECK (priority::text = ANY (ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying]::text[])),
+  status character varying DEFAULT 'assigned'::character varying CHECK (status::text = ANY (ARRAY['assigned'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])),
   due_date date,
   completed_at timestamp with time zone,
   attachment_urls ARRAY,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT staff_tasks_pkey PRIMARY KEY (id),
-  CONSTRAINT staff_tasks_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT staff_tasks_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT staff_tasks_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.profiles(user_id),
-  CONSTRAINT staff_tasks_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT staff_tasks_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.staff_wall_comments (
   id bigint NOT NULL DEFAULT nextval('staff_wall_comments_id_seq'::regclass),
@@ -2368,9 +2384,9 @@ CREATE TABLE public.staff_wall_comments (
   commented_by uuid,
   commented_at timestamp with time zone DEFAULT now(),
   CONSTRAINT staff_wall_comments_pkey PRIMARY KEY (id),
-  CONSTRAINT staff_wall_comments_commented_by_fkey FOREIGN KEY (commented_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT staff_wall_comments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT staff_wall_comments_post_id_fkey FOREIGN KEY (post_id) REFERENCES public.staff_wall_posts(id),
-  CONSTRAINT staff_wall_comments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT staff_wall_comments_commented_by_fkey FOREIGN KEY (commented_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.staff_wall_likes (
   school_id integer NOT NULL,
@@ -2378,25 +2394,25 @@ CREATE TABLE public.staff_wall_likes (
   user_id uuid NOT NULL,
   liked_at timestamp with time zone DEFAULT now(),
   CONSTRAINT staff_wall_likes_pkey PRIMARY KEY (post_id, user_id),
-  CONSTRAINT staff_wall_likes_post_id_fkey FOREIGN KEY (post_id) REFERENCES public.staff_wall_posts(id),
+  CONSTRAINT staff_wall_likes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
   CONSTRAINT staff_wall_likes_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT staff_wall_likes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT staff_wall_likes_post_id_fkey FOREIGN KEY (post_id) REFERENCES public.staff_wall_posts(id)
 );
 CREATE TABLE public.staff_wall_posts (
   id bigint NOT NULL DEFAULT nextval('staff_wall_posts_id_seq'::regclass),
   school_id integer NOT NULL,
-  post_type character varying CHECK (post_type::text = ANY (ARRAY['announcement'::character varying::text, 'update'::character varying::text, 'achievement'::character varying::text, 'question'::character varying::text])),
+  post_type character varying CHECK (post_type::text = ANY (ARRAY['announcement'::character varying, 'update'::character varying, 'achievement'::character varying, 'question'::character varying]::text[])),
   content text NOT NULL,
   image_urls ARRAY,
   document_urls ARRAY,
-  visibility character varying DEFAULT 'all'::character varying CHECK (visibility::text = ANY (ARRAY['all'::character varying::text, 'teachers'::character varying::text, 'admins'::character varying::text, 'department'::character varying::text])),
+  visibility character varying DEFAULT 'all'::character varying CHECK (visibility::text = ANY (ARRAY['all'::character varying, 'teachers'::character varying, 'admins'::character varying, 'department'::character varying]::text[])),
   target_department character varying,
   is_pinned boolean DEFAULT false,
   posted_by uuid,
   posted_at timestamp with time zone DEFAULT now(),
   CONSTRAINT staff_wall_posts_pkey PRIMARY KEY (id),
-  CONSTRAINT staff_wall_posts_posted_by_fkey FOREIGN KEY (posted_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT staff_wall_posts_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT staff_wall_posts_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT staff_wall_posts_posted_by_fkey FOREIGN KEY (posted_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.store_order_items (
   id bigint NOT NULL DEFAULT nextval('store_order_items_id_seq'::regclass),
@@ -2407,8 +2423,8 @@ CREATE TABLE public.store_order_items (
   unit_price numeric,
   total_price numeric DEFAULT ((quantity)::numeric * unit_price),
   CONSTRAINT store_order_items_pkey PRIMARY KEY (id),
-  CONSTRAINT store_order_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id),
-  CONSTRAINT store_order_items_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.store_orders(id)
+  CONSTRAINT store_order_items_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.store_orders(id),
+  CONSTRAINT store_order_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id)
 );
 CREATE TABLE public.store_orders (
   id bigint NOT NULL DEFAULT nextval('store_orders_id_seq'::regclass),
@@ -2417,8 +2433,8 @@ CREATE TABLE public.store_orders (
   order_number character varying NOT NULL,
   order_date date DEFAULT CURRENT_DATE,
   total_amount numeric NOT NULL,
-  payment_status character varying DEFAULT 'pending'::character varying CHECK (payment_status::text = ANY (ARRAY['pending'::character varying::text, 'paid'::character varying::text, 'failed'::character varying::text])),
-  delivery_status character varying DEFAULT 'processing'::character varying CHECK (delivery_status::text = ANY (ARRAY['processing'::character varying::text, 'ready_for_pickup'::character varying::text, 'delivered'::character varying::text, 'cancelled'::character varying::text])),
+  payment_status character varying DEFAULT 'pending'::character varying CHECK (payment_status::text = ANY (ARRAY['pending'::character varying, 'paid'::character varying, 'failed'::character varying]::text[])),
+  delivery_status character varying DEFAULT 'processing'::character varying CHECK (delivery_status::text = ANY (ARRAY['processing'::character varying, 'ready_for_pickup'::character varying, 'delivered'::character varying, 'cancelled'::character varying]::text[])),
   delivery_date date,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT store_orders_pkey PRIMARY KEY (id),
@@ -2429,7 +2445,7 @@ CREATE TABLE public.store_size_groups (
   id integer NOT NULL DEFAULT nextval('store_size_groups_id_seq'::regclass),
   school_id integer NOT NULL,
   group_name character varying NOT NULL,
-  size_type character varying CHECK (size_type::text = ANY (ARRAY['shirt'::character varying::text, 'trouser'::character varying::text, 'shoe'::character varying::text, 'skirt'::character varying::text])),
+  size_type character varying CHECK (size_type::text = ANY (ARRAY['shirt'::character varying, 'trouser'::character varying, 'shoe'::character varying, 'skirt'::character varying]::text[])),
   available_sizes ARRAY,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT store_size_groups_pkey PRIMARY KEY (id),
@@ -2475,11 +2491,11 @@ CREATE TABLE public.student_achievements (
   certificate_number character varying,
   certificate_url character varying,
   CONSTRAINT student_achievements_pkey PRIMARY KEY (id),
+  CONSTRAINT student_achievements_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT student_achievements_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
   CONSTRAINT student_achievements_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT student_achievements_awarded_by_user_id_fkey FOREIGN KEY (awarded_by_user_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT student_achievements_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.achievement_categories(id),
-  CONSTRAINT student_achievements_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT student_achievements_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT student_achievements_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.achievement_categories(id)
 );
 CREATE TABLE public.student_additional_fees (
   id integer NOT NULL DEFAULT nextval('student_additional_fees_id_seq'::regclass),
@@ -2492,11 +2508,11 @@ CREATE TABLE public.student_additional_fees (
   assigned_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT student_additional_fees_pkey PRIMARY KEY (id),
-  CONSTRAINT student_additional_fees_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT student_additional_fees_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT student_additional_fees_component_id_fkey FOREIGN KEY (component_id) REFERENCES public.fee_components(id),
   CONSTRAINT student_additional_fees_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT student_additional_fees_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT student_additional_fees_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT student_additional_fees_component_id_fkey FOREIGN KEY (component_id) REFERENCES public.fee_components(id),
+  CONSTRAINT student_additional_fees_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
+  CONSTRAINT student_additional_fees_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.student_attendance (
   id bigint NOT NULL DEFAULT nextval('student_attendance_id_seq'::regclass),
@@ -2513,10 +2529,10 @@ CREATE TABLE public.student_attendance (
   absence_type character varying,
   is_half_day boolean DEFAULT false,
   CONSTRAINT student_attendance_pkey PRIMARY KEY (id, date),
-  CONSTRAINT student_attendance_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
-  CONSTRAINT student_attendance_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES public.profiles(user_id),
   CONSTRAINT student_attendance_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT student_attendance_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT student_attendance_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT student_attendance_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
+  CONSTRAINT student_attendance_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.student_attendance_2026_01 (
   id bigint NOT NULL DEFAULT nextval('student_attendance_id_seq'::regclass),
@@ -2765,7 +2781,7 @@ CREATE TABLE public.student_contacts (
   name character varying NOT NULL,
   phone character varying NOT NULL CHECK (is_valid_phone(phone::text)),
   email character varying CHECK (email IS NULL OR is_valid_email(email::text)),
-  relationship_type character varying NOT NULL CHECK (relationship_type::text = ANY (ARRAY['Father'::character varying::text, 'Mother'::character varying::text, 'Guardian'::character varying::text, 'Grandfather'::character varying::text, 'Grandmother'::character varying::text, 'Uncle'::character varying::text, 'Aunt'::character varying::text, 'Sibling'::character varying::text, 'Other'::character varying::text])),
+  relationship_type character varying NOT NULL CHECK (relationship_type::text = ANY (ARRAY['Father'::character varying, 'Mother'::character varying, 'Guardian'::character varying, 'Grandfather'::character varying, 'Grandmother'::character varying, 'Uncle'::character varying, 'Aunt'::character varying, 'Sibling'::character varying, 'Other'::character varying]::text[])),
   is_primary_contact boolean DEFAULT false,
   is_emergency_contact boolean DEFAULT false,
   has_custody boolean DEFAULT true,
@@ -2775,15 +2791,15 @@ CREATE TABLE public.student_contacts (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT student_contacts_pkey PRIMARY KEY (id),
-  CONSTRAINT student_contacts_profile_user_id_fkey FOREIGN KEY (profile_user_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT student_contacts_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT student_contacts_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT student_contacts_profile_user_id_fkey FOREIGN KEY (profile_user_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.student_diary_entries (
   id bigint NOT NULL DEFAULT nextval('student_diary_entries_id_seq'::regclass),
   school_id integer NOT NULL,
   student_id integer NOT NULL,
   entry_date date DEFAULT CURRENT_DATE,
-  type character varying CHECK (type::text = ANY (ARRAY['remark'::character varying::text, 'complaint'::character varying::text, 'appreciation'::character varying::text, 'homework_status'::character varying::text])),
+  type character varying CHECK (type::text = ANY (ARRAY['remark'::character varying, 'complaint'::character varying, 'appreciation'::character varying, 'homework_status'::character varying]::text[])),
   title character varying,
   content text NOT NULL,
   severity character varying DEFAULT 'neutral'::character varying,
@@ -2793,15 +2809,15 @@ CREATE TABLE public.student_diary_entries (
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT student_diary_entries_pkey PRIMARY KEY (id),
-  CONSTRAINT student_diary_entries_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
   CONSTRAINT student_diary_entries_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT student_diary_entries_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT student_diary_entries_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT student_diary_entries_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.student_documents (
   id bigint NOT NULL DEFAULT nextval('student_documents_id_seq'::regclass),
   student_id integer NOT NULL,
   school_id integer NOT NULL,
-  document_type character varying NOT NULL CHECK (document_type::text = ANY (ARRAY['aadhaar'::character varying::text, 'birth_certificate'::character varying::text, 'transfer_certificate'::character varying::text, 'marksheet'::character varying::text, 'photo'::character varying::text, 'medical_certificate'::character varying::text, 'income_certificate'::character varying::text, 'caste_certificate'::character varying::text, 'residence_proof'::character varying::text, 'other'::character varying::text])),
+  document_type character varying NOT NULL CHECK (document_type::text = ANY (ARRAY['aadhaar'::character varying, 'birth_certificate'::character varying, 'transfer_certificate'::character varying, 'marksheet'::character varying, 'photo'::character varying, 'medical_certificate'::character varying, 'income_certificate'::character varying, 'caste_certificate'::character varying, 'residence_proof'::character varying, 'other'::character varying]::text[])),
   document_name character varying NOT NULL,
   storage_path character varying NOT NULL,
   file_size_bytes bigint,
@@ -2815,10 +2831,10 @@ CREATE TABLE public.student_documents (
   uploaded_at timestamp with time zone DEFAULT now(),
   notes text,
   CONSTRAINT student_documents_pkey PRIMARY KEY (id),
-  CONSTRAINT student_documents_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT student_documents_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
-  CONSTRAINT student_documents_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT student_documents_verified_by_fkey FOREIGN KEY (verified_by) REFERENCES public.profiles(user_id)
+  CONSTRAINT student_documents_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT student_documents_verified_by_fkey FOREIGN KEY (verified_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT student_documents_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.student_fee_discounts (
   id integer NOT NULL DEFAULT nextval('student_fee_discounts_id_seq'::regclass),
@@ -2829,10 +2845,10 @@ CREATE TABLE public.student_fee_discounts (
   approved_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT student_fee_discounts_pkey PRIMARY KEY (id),
-  CONSTRAINT student_fee_discounts_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT student_fee_discounts_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT student_fee_discounts_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
   CONSTRAINT student_fee_discounts_discount_id_fkey FOREIGN KEY (discount_id) REFERENCES public.discounts(id),
-  CONSTRAINT student_fee_discounts_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT student_fee_discounts_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
+  CONSTRAINT student_fee_discounts_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.student_measurements (
   id integer NOT NULL DEFAULT nextval('student_measurements_id_seq'::regclass),
@@ -2857,7 +2873,11 @@ CREATE TABLE public.student_objective_answers (
   is_correct boolean,
   marks_obtained numeric,
   answered_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT student_objective_answers_pkey PRIMARY KEY (id, answered_at)
+  CONSTRAINT student_objective_answers_pkey PRIMARY KEY (id, answered_at),
+  CONSTRAINT student_objective_answers_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT student_objective_answers_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT student_objective_answers_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.objective_exams(exam_id),
+  CONSTRAINT student_objective_answers_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.question_bank(question_id)
 );
 CREATE TABLE public.student_objective_answers_2026_02 (
   id bigint NOT NULL DEFAULT nextval('student_objective_answers_id_seq'::regclass),
@@ -2869,7 +2889,11 @@ CREATE TABLE public.student_objective_answers_2026_02 (
   is_correct boolean,
   marks_obtained numeric,
   answered_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT student_objective_answers_2026_02_pkey PRIMARY KEY (id, answered_at)
+  CONSTRAINT student_objective_answers_2026_02_pkey PRIMARY KEY (id, answered_at),
+  CONSTRAINT student_objective_answers_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT student_objective_answers_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT student_objective_answers_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.objective_exams(exam_id),
+  CONSTRAINT student_objective_answers_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.question_bank(question_id)
 );
 CREATE TABLE public.student_objective_answers_2026_03 (
   id bigint NOT NULL DEFAULT nextval('student_objective_answers_id_seq'::regclass),
@@ -2881,7 +2905,11 @@ CREATE TABLE public.student_objective_answers_2026_03 (
   is_correct boolean,
   marks_obtained numeric,
   answered_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT student_objective_answers_2026_03_pkey PRIMARY KEY (id, answered_at)
+  CONSTRAINT student_objective_answers_2026_03_pkey PRIMARY KEY (id, answered_at),
+  CONSTRAINT student_objective_answers_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT student_objective_answers_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT student_objective_answers_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.objective_exams(exam_id),
+  CONSTRAINT student_objective_answers_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.question_bank(question_id)
 );
 CREATE TABLE public.student_report_cards (
   id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
@@ -2912,13 +2940,13 @@ CREATE TABLE public.student_report_cards (
   generated_by uuid,
   CONSTRAINT student_report_cards_pkey PRIMARY KEY (id),
   CONSTRAINT student_report_cards_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT student_report_cards_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
   CONSTRAINT student_report_cards_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id),
-  CONSTRAINT student_report_cards_generated_by_fkey FOREIGN KEY (generated_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT student_report_cards_published_by_fkey FOREIGN KEY (published_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT student_report_cards_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.report_card_templates(id),
   CONSTRAINT student_report_cards_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT student_report_cards_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
-  CONSTRAINT student_report_cards_template_id_fkey FOREIGN KEY (template_id) REFERENCES public.report_card_templates(id)
+  CONSTRAINT student_report_cards_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
+  CONSTRAINT student_report_cards_published_by_fkey FOREIGN KEY (published_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT student_report_cards_generated_by_fkey FOREIGN KEY (generated_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.student_skill_assessments (
   id bigint NOT NULL DEFAULT nextval('student_skill_assessments_id_seq'::regclass),
@@ -2927,23 +2955,23 @@ CREATE TABLE public.student_skill_assessments (
   academic_year_id integer NOT NULL,
   skill_id integer NOT NULL,
   assessment_term character varying,
-  proficiency_level character varying CHECK (proficiency_level::text = ANY (ARRAY['excellent'::character varying::text, 'good'::character varying::text, 'satisfactory'::character varying::text, 'needs_improvement'::character varying::text])),
+  proficiency_level character varying CHECK (proficiency_level::text = ANY (ARRAY['excellent'::character varying, 'good'::character varying, 'satisfactory'::character varying, 'needs_improvement'::character varying]::text[])),
   score numeric,
   remarks text,
   assessed_by uuid,
   assessed_at timestamp with time zone DEFAULT now(),
   CONSTRAINT student_skill_assessments_pkey PRIMARY KEY (id),
-  CONSTRAINT student_skill_assessments_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT student_skill_assessments_assessed_by_fkey FOREIGN KEY (assessed_by) REFERENCES public.profiles(user_id),
   CONSTRAINT student_skill_assessments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT student_skill_assessments_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT student_skill_assessments_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT student_skill_assessments_skill_id_fkey FOREIGN KEY (skill_id) REFERENCES public.skills(id),
-  CONSTRAINT student_skill_assessments_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT student_skill_assessments_assessed_by_fkey FOREIGN KEY (assessed_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.student_transport_assignments (
   id bigint NOT NULL DEFAULT nextval('student_transport_assignments_id_seq'::regclass),
   school_id integer NOT NULL,
   student_id integer NOT NULL,
-  transport_mode character varying DEFAULT 'school_bus'::character varying CHECK (transport_mode::text = ANY (ARRAY['school_bus'::character varying::text, 'parent_pickup'::character varying::text, 'private_transport'::character varying::text, 'walking'::character varying::text])),
+  transport_mode character varying DEFAULT 'school_bus'::character varying CHECK (transport_mode::text = ANY (ARRAY['school_bus'::character varying, 'parent_pickup'::character varying, 'private_transport'::character varying, 'walking'::character varying]::text[])),
   route_id integer,
   pickup_stop_id integer,
   drop_stop_id integer,
@@ -2955,13 +2983,13 @@ CREATE TABLE public.student_transport_assignments (
   assigned_by uuid,
   assigned_at timestamp with time zone DEFAULT now(),
   CONSTRAINT student_transport_assignments_pkey PRIMARY KEY (id),
-  CONSTRAINT student_transport_assignments_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT student_transport_assignments_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT student_transport_assignments_drop_stop_id_fkey FOREIGN KEY (drop_stop_id) REFERENCES public.transport_stops(id),
-  CONSTRAINT student_transport_assignments_pickup_stop_id_fkey FOREIGN KEY (pickup_stop_id) REFERENCES public.transport_stops(id),
-  CONSTRAINT student_transport_assignments_route_id_fkey FOREIGN KEY (route_id) REFERENCES public.transport_routes(id),
   CONSTRAINT student_transport_assignments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT student_transport_assignments_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT student_transport_assignments_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT student_transport_assignments_route_id_fkey FOREIGN KEY (route_id) REFERENCES public.transport_routes(id),
+  CONSTRAINT student_transport_assignments_pickup_stop_id_fkey FOREIGN KEY (pickup_stop_id) REFERENCES public.transport_stops(id),
+  CONSTRAINT student_transport_assignments_drop_stop_id_fkey FOREIGN KEY (drop_stop_id) REFERENCES public.transport_stops(id),
+  CONSTRAINT student_transport_assignments_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
+  CONSTRAINT student_transport_assignments_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.students (
   student_id integer NOT NULL DEFAULT nextval('students_student_id_seq'::regclass),
@@ -2984,10 +3012,10 @@ CREATE TABLE public.students (
   updated_at timestamp with time zone DEFAULT now(),
   school_id integer NOT NULL,
   CONSTRAINT students_pkey PRIMARY KEY (student_id),
+  CONSTRAINT students_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
   CONSTRAINT students_current_class_id_fkey FOREIGN KEY (current_class_id) REFERENCES public.classes(class_id),
   CONSTRAINT students_proctor_teacher_id_fkey FOREIGN KEY (proctor_teacher_id) REFERENCES public.teachers(teacher_id),
-  CONSTRAINT students_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT students_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT students_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
 );
 CREATE TABLE public.subjects (
   subject_id integer NOT NULL DEFAULT nextval('subjects_subject_id_seq'::regclass),
@@ -3015,15 +3043,15 @@ CREATE TABLE public.syllabus_coverage (
   unit_number integer,
   chapter_number integer,
   topic_name character varying,
-  status character varying DEFAULT 'not_started'::character varying CHECK (status::text = ANY (ARRAY['not_started'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'skipped'::character varying::text])),
+  status character varying DEFAULT 'not_started'::character varying CHECK (status::text = ANY (ARRAY['not_started'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'skipped'::character varying]::text[])),
   completion_date date,
   linked_teaching_plan_ids ARRAY,
   remarks text,
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT syllabus_coverage_pkey PRIMARY KEY (id),
-  CONSTRAINT syllabus_coverage_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
-  CONSTRAINT syllabus_coverage_curriculum_id_fkey FOREIGN KEY (curriculum_id) REFERENCES public.curriculum_structure(id),
   CONSTRAINT syllabus_coverage_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT syllabus_coverage_curriculum_id_fkey FOREIGN KEY (curriculum_id) REFERENCES public.curriculum_structure(id),
+  CONSTRAINT syllabus_coverage_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
   CONSTRAINT syllabus_coverage_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teachers(teacher_id)
 );
 CREATE TABLE public.tc_requests (
@@ -3031,16 +3059,16 @@ CREATE TABLE public.tc_requests (
   school_id integer NOT NULL,
   student_id integer NOT NULL,
   request_date date DEFAULT CURRENT_DATE,
-  reason_for_leaving character varying CHECK (reason_for_leaving::text = ANY (ARRAY['relocation'::character varying::text, 'completed_schooling'::character varying::text, 'health'::character varying::text, 'other'::character varying::text])),
-  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'issued'::character varying::text])),
+  reason_for_leaving character varying CHECK (reason_for_leaving::text = ANY (ARRAY['relocation'::character varying, 'completed_schooling'::character varying, 'health'::character varying, 'other'::character varying]::text[])),
+  status character varying DEFAULT 'pending'::character varying CHECK (status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'issued'::character varying]::text[])),
   approval_date date,
   approved_by uuid,
   no_dues_cleared boolean DEFAULT false,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT tc_requests_pkey PRIMARY KEY (id),
-  CONSTRAINT tc_requests_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id),
   CONSTRAINT tc_requests_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT tc_requests_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT tc_requests_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT tc_requests_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.teacher_subjects (
   id integer NOT NULL DEFAULT nextval('teacher_subjects_id_seq'::regclass),
@@ -3053,8 +3081,8 @@ CREATE TABLE public.teacher_subjects (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT teacher_subjects_pkey PRIMARY KEY (id),
-  CONSTRAINT teacher_subjects_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
-  CONSTRAINT teacher_subjects_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teachers(teacher_id)
+  CONSTRAINT teacher_subjects_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teachers(teacher_id),
+  CONSTRAINT teacher_subjects_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id)
 );
 CREATE TABLE public.teachers (
   teacher_id integer NOT NULL DEFAULT nextval('teachers_teacher_id_seq'::regclass),
@@ -3075,9 +3103,9 @@ CREATE TABLE public.teachers (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT teachers_pkey PRIMARY KEY (teacher_id),
-  CONSTRAINT teachers_employment_status_id_fkey FOREIGN KEY (employment_status_id) REFERENCES public.employment_statuses(status_id),
+  CONSTRAINT teachers_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
   CONSTRAINT teachers_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT teachers_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT teachers_employment_status_id_fkey FOREIGN KEY (employment_status_id) REFERENCES public.employment_statuses(status_id)
 );
 CREATE TABLE public.teaching_plan_templates (
   id integer NOT NULL DEFAULT nextval('teaching_plan_templates_id_seq'::regclass),
@@ -3107,21 +3135,21 @@ CREATE TABLE public.teaching_plans (
   learning_objectives ARRAY,
   teaching_methods ARRAY,
   resources_required ARRAY,
-  status character varying DEFAULT 'planned'::character varying CHECK (status::text = ANY (ARRAY['planned'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'postponed'::character varying::text])),
+  status character varying DEFAULT 'planned'::character varying CHECK (status::text = ANY (ARRAY['planned'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'postponed'::character varying]::text[])),
   completion_percentage integer DEFAULT 0,
-  supervisor_review_status character varying DEFAULT 'pending'::character varying CHECK (supervisor_review_status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'changes_requested'::character varying::text])),
+  supervisor_review_status character varying DEFAULT 'pending'::character varying CHECK (supervisor_review_status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'changes_requested'::character varying]::text[])),
   supervisor_comments text,
   supervisor_id uuid,
   attachment_urls ARRAY,
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT teaching_plans_pkey PRIMARY KEY (id),
-  CONSTRAINT teaching_plans_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
-  CONSTRAINT teaching_plans_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
   CONSTRAINT teaching_plans_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT teaching_plans_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teachers(teacher_id),
+  CONSTRAINT teaching_plans_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT teaching_plans_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
-  CONSTRAINT teaching_plans_supervisor_id_fkey FOREIGN KEY (supervisor_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT teaching_plans_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teachers(teacher_id)
+  CONSTRAINT teaching_plans_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
+  CONSTRAINT teaching_plans_supervisor_id_fkey FOREIGN KEY (supervisor_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.timetable (
   id integer NOT NULL DEFAULT nextval('timetable_id_seq'::regclass),
@@ -3135,10 +3163,10 @@ CREATE TABLE public.timetable (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT timetable_pkey PRIMARY KEY (id),
+  CONSTRAINT timetable_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT timetable_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT timetable_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(class_id),
   CONSTRAINT timetable_period_id_fkey FOREIGN KEY (period_id) REFERENCES public.class_periods(period_id),
-  CONSTRAINT timetable_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT timetable_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
   CONSTRAINT timetable_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teachers(teacher_id)
 );
@@ -3147,7 +3175,7 @@ CREATE TABLE public.transport_daily_reports (
   school_id integer NOT NULL,
   vehicle_id integer NOT NULL,
   report_date date NOT NULL DEFAULT CURRENT_DATE,
-  trip_type character varying CHECK (trip_type::text = ANY (ARRAY['morning_pickup'::character varying::text, 'afternoon_drop'::character varying::text, 'special'::character varying::text])),
+  trip_type character varying CHECK (trip_type::text = ANY (ARRAY['morning_pickup'::character varying, 'afternoon_drop'::character varying, 'special'::character varying]::text[])),
   total_students integer DEFAULT 0,
   students_picked integer DEFAULT 0,
   students_dropped integer DEFAULT 0,
@@ -3160,8 +3188,8 @@ CREATE TABLE public.transport_daily_reports (
   submitted_by uuid,
   submitted_at timestamp with time zone DEFAULT now(),
   CONSTRAINT transport_daily_reports_pkey PRIMARY KEY (id),
-  CONSTRAINT transport_daily_reports_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT transport_daily_reports_submitted_by_fkey FOREIGN KEY (submitted_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT transport_daily_reports_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT transport_daily_reports_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.transport_vehicles(id)
 );
 CREATE TABLE public.transport_route_changes (
@@ -3178,13 +3206,13 @@ CREATE TABLE public.transport_route_changes (
   changed_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT transport_route_changes_pkey PRIMARY KEY (id),
-  CONSTRAINT transport_route_changes_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT transport_route_changes_new_route_id_fkey FOREIGN KEY (new_route_id) REFERENCES public.transport_routes(id),
-  CONSTRAINT transport_route_changes_new_stop_id_fkey FOREIGN KEY (new_stop_id) REFERENCES public.transport_stops(id),
-  CONSTRAINT transport_route_changes_old_route_id_fkey FOREIGN KEY (old_route_id) REFERENCES public.transport_routes(id),
-  CONSTRAINT transport_route_changes_old_stop_id_fkey FOREIGN KEY (old_stop_id) REFERENCES public.transport_stops(id),
   CONSTRAINT transport_route_changes_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT transport_route_changes_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id)
+  CONSTRAINT transport_route_changes_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id),
+  CONSTRAINT transport_route_changes_old_route_id_fkey FOREIGN KEY (old_route_id) REFERENCES public.transport_routes(id),
+  CONSTRAINT transport_route_changes_new_route_id_fkey FOREIGN KEY (new_route_id) REFERENCES public.transport_routes(id),
+  CONSTRAINT transport_route_changes_old_stop_id_fkey FOREIGN KEY (old_stop_id) REFERENCES public.transport_stops(id),
+  CONSTRAINT transport_route_changes_new_stop_id_fkey FOREIGN KEY (new_stop_id) REFERENCES public.transport_stops(id),
+  CONSTRAINT transport_route_changes_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.transport_routes (
   id integer NOT NULL DEFAULT nextval('transport_routes_id_seq'::regclass),
@@ -3262,8 +3290,8 @@ CREATE TABLE public.transport_tracking_2026_03 (
   gps_device_id character varying,
   recorded_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT transport_tracking_2026_03_pkey PRIMARY KEY (id, recorded_at),
-  CONSTRAINT transport_vehicle_tracking_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT transport_vehicle_tracking_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.transport_vehicles(id)
+  CONSTRAINT transport_vehicle_tracking_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.transport_vehicles(id),
+  CONSTRAINT transport_vehicle_tracking_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
 );
 CREATE TABLE public.transport_tracking_2026_04 (
   id bigint NOT NULL DEFAULT nextval('transport_vehicle_tracking_id_seq'::regclass),
@@ -3422,7 +3450,7 @@ CREATE TABLE public.transport_vehicle_documents (
   id integer NOT NULL DEFAULT nextval('transport_vehicle_documents_id_seq'::regclass),
   school_id integer NOT NULL,
   vehicle_id integer NOT NULL,
-  document_type character varying CHECK (document_type::text = ANY (ARRAY['insurance'::character varying::text, 'permit'::character varying::text, 'fitness'::character varying::text, 'pollution'::character varying::text, 'tax'::character varying::text, 'other'::character varying::text])),
+  document_type character varying CHECK (document_type::text = ANY (ARRAY['insurance'::character varying, 'permit'::character varying, 'fitness'::character varying, 'pollution'::character varying, 'tax'::character varying, 'other'::character varying]::text[])),
   document_name character varying NOT NULL,
   document_number character varying,
   issue_date date,
@@ -3434,14 +3462,14 @@ CREATE TABLE public.transport_vehicle_documents (
   uploaded_at timestamp with time zone DEFAULT now(),
   CONSTRAINT transport_vehicle_documents_pkey PRIMARY KEY (id),
   CONSTRAINT transport_vehicle_documents_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT transport_vehicle_documents_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT transport_vehicle_documents_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.transport_vehicles(id)
+  CONSTRAINT transport_vehicle_documents_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.transport_vehicles(id),
+  CONSTRAINT transport_vehicle_documents_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.transport_vehicle_maintenance (
   id integer NOT NULL DEFAULT nextval('transport_vehicle_maintenance_id_seq'::regclass),
   school_id integer NOT NULL,
   vehicle_id integer NOT NULL,
-  maintenance_type character varying CHECK (maintenance_type::text = ANY (ARRAY['routine'::character varying::text, 'repair'::character varying::text, 'inspection'::character varying::text, 'emergency'::character varying::text])),
+  maintenance_type character varying CHECK (maintenance_type::text = ANY (ARRAY['routine'::character varying, 'repair'::character varying, 'inspection'::character varying, 'emergency'::character varying]::text[])),
   description text NOT NULL,
   scheduled_date date NOT NULL,
   completed_date date,
@@ -3451,13 +3479,13 @@ CREATE TABLE public.transport_vehicle_maintenance (
   parts_replaced ARRAY,
   next_service_date date,
   next_service_km integer,
-  status character varying DEFAULT 'scheduled'::character varying CHECK (status::text = ANY (ARRAY['scheduled'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])),
+  status character varying DEFAULT 'scheduled'::character varying CHECK (status::text = ANY (ARRAY['scheduled'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])),
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT transport_vehicle_maintenance_pkey PRIMARY KEY (id),
-  CONSTRAINT transport_vehicle_maintenance_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
   CONSTRAINT transport_vehicle_maintenance_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT transport_vehicle_maintenance_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.transport_vehicles(id)
+  CONSTRAINT transport_vehicle_maintenance_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.transport_vehicles(id),
+  CONSTRAINT transport_vehicle_maintenance_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.transport_vehicle_tracking (
   id bigint NOT NULL DEFAULT nextval('transport_vehicle_tracking_id_seq'::regclass),
@@ -3489,8 +3517,8 @@ CREATE TABLE public.transport_vehicles (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT transport_vehicles_pkey PRIMARY KEY (id),
-  CONSTRAINT transport_vehicles_driver_profile_id_fkey FOREIGN KEY (driver_profile_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT transport_vehicles_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT transport_vehicles_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT transport_vehicles_driver_profile_id_fkey FOREIGN KEY (driver_profile_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.user_preferences (
   user_id uuid NOT NULL,
@@ -3505,9 +3533,9 @@ CREATE TABLE public.user_roles (
   assigned_at timestamp with time zone DEFAULT now(),
   assigned_by uuid,
   CONSTRAINT user_roles_pkey PRIMARY KEY (user_id, role_id),
-  CONSTRAINT user_roles_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES public.profiles(user_id),
+  CONSTRAINT user_roles_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
   CONSTRAINT user_roles_role_id_fkey FOREIGN KEY (role_id) REFERENCES public.roles_definition(role_id),
-  CONSTRAINT user_roles_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
+  CONSTRAINT user_roles_assigned_by_fkey FOREIGN KEY (assigned_by) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.vendor_quotation_items (
   id integer NOT NULL DEFAULT nextval('vendor_quotation_items_id_seq'::regclass),
@@ -3518,8 +3546,8 @@ CREATE TABLE public.vendor_quotation_items (
   total_price numeric DEFAULT ((quoted_quantity)::numeric * unit_price),
   delivery_time_days integer,
   CONSTRAINT vendor_quotation_items_pkey PRIMARY KEY (id),
-  CONSTRAINT vendor_quotation_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id),
-  CONSTRAINT vendor_quotation_items_quotation_id_fkey FOREIGN KEY (quotation_id) REFERENCES public.vendor_quotations(id)
+  CONSTRAINT vendor_quotation_items_quotation_id_fkey FOREIGN KEY (quotation_id) REFERENCES public.vendor_quotations(id),
+  CONSTRAINT vendor_quotation_items_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inventory_items(id)
 );
 CREATE TABLE public.vendor_quotations (
   id integer NOT NULL DEFAULT nextval('vendor_quotations_id_seq'::regclass),
@@ -3534,8 +3562,8 @@ CREATE TABLE public.vendor_quotations (
   quotation_file_path character varying,
   submitted_at timestamp with time zone DEFAULT now(),
   CONSTRAINT vendor_quotations_pkey PRIMARY KEY (id),
-  CONSTRAINT vendor_quotations_rfq_id_fkey FOREIGN KEY (rfq_id) REFERENCES public.purchase_rfqs(id),
   CONSTRAINT vendor_quotations_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT vendor_quotations_rfq_id_fkey FOREIGN KEY (rfq_id) REFERENCES public.purchase_rfqs(id),
   CONSTRAINT vendor_quotations_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.inventory_vendors(id)
 );
 CREATE TABLE public.voice_announcement_deliveries (
@@ -3580,6 +3608,6 @@ CREATE TABLE public.voice_sms_campaigns (
   created_by uuid,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT voice_sms_campaigns_pkey PRIMARY KEY (id),
-  CONSTRAINT voice_sms_campaigns_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id),
-  CONSTRAINT voice_sms_campaigns_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+  CONSTRAINT voice_sms_campaigns_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT voice_sms_campaigns_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(user_id)
 );
