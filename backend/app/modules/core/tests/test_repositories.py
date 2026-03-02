@@ -23,10 +23,8 @@ from app.core.exceptions import DuplicateResourceError
 
 from .conftest import (
     make_academic_year,
-    make_admin_access,
     make_ai_quota,
     make_audit_log,
-    make_feature_flag,
     make_module,
     make_profile,
     make_role,
@@ -277,44 +275,6 @@ class TestRoleRepository:
         assert result is True
 
 
-class TestAdminAccessRepository:
-
-    @pytest.fixture(autouse=True)
-    def _setup(self, mock_session):
-        from app.modules.core.repositories import AdminAccessRepository
-        self.session = mock_session
-        self.repo = AdminAccessRepository(mock_session)
-
-    async def test_create_access(self):
-        self.session.flush = AsyncMock()
-        self.session.refresh = AsyncMock()
-        self.session.add = MagicMock()
-        await self.repo.create({
-            "user_id": uuid4(),
-            "school_id": 1,
-            "granted_by": uuid4(),
-        })
-        self.session.add.assert_called_once()
-
-    async def test_duplicate_access(self):
-        self.session.flush = AsyncMock(
-            side_effect=IntegrityError("dup", {}, None),
-        )
-        with pytest.raises(DuplicateResourceError):
-            await self.repo.create({
-                "user_id": uuid4(),
-                "school_id": 1,
-            })
-
-    async def test_list_access(self):
-        accesses = [make_admin_access(access_id=i) for i in range(2)]
-        self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalars_all=accesses),
-        )
-        result = await self.repo.list(school_id=1)
-        assert len(result) == 2
-
-
 class TestModuleRepository:
 
     @pytest.fixture(autouse=True)
@@ -353,39 +313,6 @@ class TestModuleRepository:
         self.session.add = MagicMock()
         await self.repo.create({"name": "Test Module", "slug": "test-mod"})
         self.session.add.assert_called_once()
-
-
-class TestFeatureFlagRepository:
-
-    @pytest.fixture(autouse=True)
-    def _setup(self, mock_session):
-        from app.modules.core.repositories import FeatureFlagRepository
-        self.session = mock_session
-        self.repo = FeatureFlagRepository(mock_session)
-
-    async def test_get_flag(self):
-        flag = make_feature_flag(id=1, flag="ai_translate")
-        self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalar_one_or_none=flag),
-        )
-        result = await self.repo.get(1)
-        assert result is not None
-        assert result.flag == "ai_translate"
-
-    async def test_list_flags(self):
-        flags = [make_feature_flag(id=i) for i in range(3)]
-        self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalars_all=flags),
-        )
-        result = await self.repo.list()
-        assert len(result) == 3
-
-    async def test_flag_not_found(self):
-        self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalar_one_or_none=None),
-        )
-        result = await self.repo.get(999)
-        assert result is None
 
 
 class TestAIQuotaRepository:
@@ -593,10 +520,6 @@ class TestMultiTenantIsolation:
     def test_module_repo_no_school_id_field(self):
         from app.modules.core.repositories import ModuleRepository
         assert ModuleRepository.school_id_field is None
-
-    def test_admin_access_repo_has_school_id_field(self):
-        from app.modules.core.repositories import AdminAccessRepository
-        assert AdminAccessRepository.school_id_field == "school_id"
 
     def test_profile_repo_pk_field(self):
         from app.modules.core.repositories import ProfileRepository

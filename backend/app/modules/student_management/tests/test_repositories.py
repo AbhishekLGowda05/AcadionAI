@@ -105,21 +105,21 @@ class TestStudentRepository:
 
     async def test_count_by_class_returns_integer(self):
         self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalar_one=42),
+            return_value=mock_execute_result(scalar=42),
         )
         result = await self.repo.count_by_class(class_id=10, school_id=1)
         assert result == 42
 
     async def test_count_active_returns_integer(self):
         self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalar_one=15),
+            return_value=mock_execute_result(scalar=15),
         )
         result = await self.repo.count_active(school_id=1)
         assert result == 15
 
     async def test_exists_by_user_id_returns_true_when_found(self):
         self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalar_one=1),
+            return_value=mock_execute_result(scalar=1),
         )
         result = await self.repo.exists_by_user_id(
             UUID("00000000-0000-0000-0000-000000000001"), school_id=1,
@@ -249,7 +249,7 @@ class TestStudentContactRepository:
 
     async def test_count_active_contacts_returns_integer(self):
         self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalar_one=3),
+            return_value=mock_execute_result(scalar=3),
         )
         result = await self.repo.count_active_contacts(student_id=1, school_id=1)
         assert result == 3
@@ -444,7 +444,7 @@ class TestClassHistoryRepository:
 
     async def test_count_history_for_student_returns_integer(self):
         self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalar_one=3),
+            return_value=mock_execute_result(scalar=3),
         )
         result = await self.repo.count_history_for_student(student_id=1, school_id=1)
         assert result == 3
@@ -515,14 +515,14 @@ class TestStudentMeasurementRepository:
 
     async def test_exists_for_student_returns_true(self):
         self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalar_one=1),
+            return_value=mock_execute_result(scalar=1),
         )
         result = await self.repo.exists_for_student(student_id=1, school_id=1)
         assert result is True
 
     async def test_exists_for_student_returns_false(self):
         self.session.execute = AsyncMock(
-            return_value=mock_execute_result(scalar_one=0),
+            return_value=mock_execute_result(scalar=0),
         )
         result = await self.repo.exists_for_student(student_id=1, school_id=1)
         assert result is False

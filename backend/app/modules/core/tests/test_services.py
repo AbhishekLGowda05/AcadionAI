@@ -19,18 +19,15 @@ from app.core.exceptions import (
 
 from .conftest import (
     make_academic_year,
-    make_admin_access,
     make_ai_quota,
     make_ai_usage_record,
     make_audit_log,
-    make_feature_flag,
     make_login_attempt,
     make_module,
     make_profile,
     make_role,
     make_school,
     make_school_config_cache,
-    make_school_feature_flag,
     make_school_module,
     make_school_setting,
     make_service_api_key,
@@ -280,7 +277,6 @@ class TestRoleService:
         self.session = mock_session
         self.service = RoleService(mock_session)
         self.service.role_repo = AsyncMock()
-        self.service.admin_repo = AsyncMock()
         self.service.audit_repo = AsyncMock()
 
     async def test_assign_role(self, admin_user):
@@ -317,32 +313,6 @@ class TestRoleService:
         with pytest.raises(InvalidDataError):
             await self.service.revoke_role(uid, 1, admin_user)
 
-    async def test_grant_admin_access(self, admin_user):
-        access = make_admin_access(user_id=uuid4(), school_id=2)
-        self.service.admin_repo.has_access = AsyncMock(return_value=False)
-        self.service.admin_repo.grant_access = AsyncMock(return_value=access)
-        self.service.audit_repo.log_action = AsyncMock()
-        result = await self.service.grant_admin_access(uuid4(), 2, admin_user)
-        self.session.commit.assert_called()
-
-    async def test_grant_admin_access_duplicate(self, admin_user):
-        self.service.admin_repo.has_access = AsyncMock(return_value=True)
-        with pytest.raises(DuplicateResourceError):
-            await self.service.grant_admin_access(uuid4(), 2, admin_user)
-
-    async def test_revoke_admin_access(self, admin_user):
-        access = make_admin_access(access_id=5, user_id=uuid4(), school_id=2)
-        self.service.admin_repo.get_access = AsyncMock(return_value=access)
-        self.service.admin_repo.revoke_access = AsyncMock()
-        self.service.audit_repo.log_action = AsyncMock()
-        await self.service.revoke_admin_access(5, admin_user)
-        self.session.commit.assert_called()
-
-    async def test_revoke_admin_access_not_found(self, admin_user):
-        self.service.admin_repo.get_access = AsyncMock(return_value=None)
-        with pytest.raises(ResourceNotFoundError):
-            await self.service.revoke_admin_access(999, admin_user)
-
     async def test_list_roles(self):
         roles = [make_role(role_id=i) for i in range(3)]
         self.service.role_repo.list_roles = AsyncMock(return_value=roles)
@@ -368,7 +338,6 @@ class TestModuleService:
         self.redis = mock_redis
         self.service = ModuleService(mock_session, mock_redis)
         self.service.module_repo = AsyncMock()
-        self.service.ff_repo = AsyncMock()
         self.service.audit_repo = AsyncMock()
 
     async def test_list_modules(self):
@@ -439,17 +408,6 @@ class TestModuleService:
                 SchoolModuleEnable(module_id=999, plan="pro"), admin_user,
             )
 
-    async def test_disable_module_cascades_feature_flags(self, admin_user):
-        self.service.module_repo.exists_school_module = AsyncMock(return_value=True)
-        self.service.module_repo.disable_module = AsyncMock()
-        flags = [make_feature_flag(id=1), make_feature_flag(id=2)]
-        self.service.ff_repo.list_feature_flags = AsyncMock(return_value=flags)
-        self.service.ff_repo.disable_feature = AsyncMock()
-        self.service.audit_repo.log_action = AsyncMock()
-        await self.service.disable_module(5, admin_user)
-        assert self.service.ff_repo.disable_feature.call_count == 2
-        self.session.commit.assert_called()
-
     async def test_disable_module_not_found(self, admin_user):
         self.service.module_repo.exists_school_module = AsyncMock(return_value=False)
         with pytest.raises(ResourceNotFoundError):
@@ -487,64 +445,6 @@ class TestModuleService:
         result = await self.service.is_module_enabled("lms", admin_user)
         assert result is True
 
-    async def test_list_feature_flags(self):
-        flags = [make_feature_flag(id=i) for i in range(3)]
-        self.service.ff_repo.list_feature_flags = AsyncMock(return_value=flags)
-        result = await self.service.list_feature_flags()
-        assert len(result) == 3
-
-    async def test_toggle_feature_enable(self, admin_user):
-        flag = make_feature_flag(id=1, flag="ai_summarise")
-        sf = make_school_feature_flag(
-            school_id=admin_user["school_id"], feature_flag_id=1, enabled=True,
-        )
-        self.service.ff_repo.get_feature_flag = AsyncMock(return_value=flag)
-        self.service.ff_repo.enable_feature = AsyncMock(return_value=sf)
-        self.service.audit_repo.log_action = AsyncMock()
-        result = await self.service.toggle_feature(1, True, admin_user)
-        self.session.commit.assert_called()
-
-    async def test_toggle_feature_disable(self, admin_user):
-        flag = make_feature_flag(id=1, flag="ai_summarise")
-        sf = make_school_feature_flag(
-            school_id=admin_user["school_id"], feature_flag_id=1,
-            enabled=False, manually_disabled=True,
-        )
-        self.service.ff_repo.get_feature_flag = AsyncMock(return_value=flag)
-        self.service.ff_repo.disable_feature = AsyncMock()
-        self.service.ff_repo.get_school_feature_flag = AsyncMock(return_value=sf)
-        self.service.audit_repo.log_action = AsyncMock()
-        result = await self.service.toggle_feature(1, False, admin_user)
-        self.service.ff_repo.disable_feature.assert_called_once()
-        self.session.commit.assert_called()
-
-    async def test_toggle_feature_not_found(self, admin_user):
-        self.service.ff_repo.get_feature_flag = AsyncMock(return_value=None)
-        with pytest.raises(ResourceNotFoundError):
-            await self.service.toggle_feature(999, True, admin_user)
-
-    async def test_is_feature_enabled(self, admin_user):
-        self.service.ff_repo.is_feature_enabled = AsyncMock(return_value=True)
-        result = await self.service.is_feature_enabled("ai_summarise", admin_user)
-        assert result is True
-
-    async def test_list_school_feature_flags_cache_hit(self, admin_user):
-        now = dt.datetime.now(dt.timezone.utc).isoformat()
-        cached = [{"id": 1, "school_id": 1, "feature_flag_id": 1, "enabled": True,
-                   "manually_disabled": False, "updated_at": now}]
-        self.redis.get_json = AsyncMock(return_value=cached)
-        result = await self.service.list_school_feature_flags(admin_user, enabled_only=True)
-        assert len(result) == 1
-
-    async def test_list_school_feature_flags_cache_miss(self, admin_user):
-        self.redis.get_json = AsyncMock(return_value=None)
-        sf = make_school_feature_flag()
-        sf.feature_flag = make_feature_flag()
-        self.service.ff_repo.list_school_feature_flags = AsyncMock(return_value=[sf])
-        result = await self.service.list_school_feature_flags(admin_user, enabled_only=True)
-        assert len(result) == 1
-        self.redis.set_json.assert_called()
-
 
 # =====================================================================
 #  AIQuotaService
@@ -571,16 +471,6 @@ class TestAIQuotaService:
         self.service.quota_repo.get_quota = AsyncMock(return_value=None)
         with pytest.raises(ResourceNotFoundError):
             await self.service.get_quota(admin_user)
-
-    async def test_create_quota(self, admin_user):
-        quota = make_ai_quota(school_id=admin_user["school_id"])
-        self.service.quota_repo.create_quota = AsyncMock(return_value=quota)
-        self.service.audit_repo.log_action = AsyncMock()
-        from app.modules.core.schemas import AIQuotaCreate
-        result = await self.service.create_quota(
-            AIQuotaCreate(ai_credits_monthly=500), admin_user,
-        )
-        self.session.commit.assert_called()
 
     async def test_record_usage_success(self, admin_user):
         quota = make_ai_quota(
@@ -641,16 +531,6 @@ class TestAIQuotaService:
         self.service.quota_repo.get_monthly_usage_summary = AsyncMock(return_value=summary)
         result = await self.service.get_monthly_summary(2025, 1, admin_user)
         assert result.total_requests == 100
-
-    async def test_update_quota(self, admin_user):
-        quota = make_ai_quota(school_id=admin_user["school_id"])
-        self.service.quota_repo.update_quota = AsyncMock(return_value=quota)
-        self.service.audit_repo.log_action = AsyncMock()
-        from app.modules.core.schemas import AIQuotaUpdate
-        result = await self.service.update_quota(
-            AIQuotaUpdate(ai_credits_monthly=2000), admin_user,
-        )
-        self.session.commit.assert_called()
 
 
 # =====================================================================

@@ -424,54 +424,6 @@ def make_school_module(
     )
 
 
-def make_feature_flag(
-    *,
-    id: int = 1,
-    module_id: int = 1,
-    flag: str = "ai_summarise",
-    description: str = "AI text summarisation",
-    default_enabled: bool = False,
-    requires_credits: bool = True,
-    estimated_cost_per_use: Decimal = Decimal("0.02"),
-    created_at: dt.datetime | None = None,
-) -> _Attr:
-    return _Attr(
-        id=id,
-        module_id=module_id,
-        flag=flag,
-        description=description,
-        default_enabled=default_enabled,
-        requires_credits=requires_credits,
-        estimated_cost_per_use=estimated_cost_per_use,
-        created_at=created_at or dt.datetime.now(dt.timezone.utc),
-    )
-
-
-def make_school_feature_flag(
-    *,
-    id: int = 1,
-    school_id: int = 1,
-    feature_flag_id: int = 1,
-    enabled: bool = True,
-    manually_disabled: bool = False,
-    disabled_reason: str | None = None,
-    enabled_by: UUID | None = None,
-    updated_at: dt.datetime | None = None,
-    feature_flag: _Attr | None = None,
-) -> _Attr:
-    return _Attr(
-        id=id,
-        school_id=school_id,
-        feature_flag_id=feature_flag_id,
-        enabled=enabled,
-        manually_disabled=manually_disabled,
-        disabled_reason=disabled_reason,
-        enabled_by=enabled_by or uuid4(),
-        updated_at=updated_at or dt.datetime.now(dt.timezone.utc),
-        feature_flag=feature_flag,
-    )
-
-
 def make_ai_quota(
     *,
     id: int = 1,
@@ -514,7 +466,6 @@ def make_ai_usage_record(
     school_id: int = 1,
     user_id: UUID | None = None,
     feature: str = "ai_summarise",
-    feature_flag_id: int | None = 1,
     credits_used: int = 1,
     estimated_cost_usd: Decimal = Decimal("0.002"),
     actual_cost_usd: float | None = None,
@@ -537,7 +488,6 @@ def make_ai_usage_record(
         school_id=school_id,
         user_id=user_id or uuid4(),
         feature=feature,
-        feature_flag_id=feature_flag_id,
         credits_used=credits_used,
         estimated_cost_usd=estimated_cost_usd,
         actual_cost_usd=actual_cost_usd,

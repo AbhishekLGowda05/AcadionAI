@@ -104,7 +104,6 @@ class AIQuotaService:
         latency_ms: int | None = None,
         request_id: UUID | None = None,
         ip_address: str | None = None,
-        feature_flag_id: int | None = None,
         status: str = "success",
         error_message: str | None = None,
     ) -> AIUsageResponse:
@@ -146,7 +145,6 @@ class AIQuotaService:
                 "school_id": school_id,
                 "user_id": user_id,
                 "feature": feature,
-                "feature_flag_id": feature_flag_id,
                 "credits_used": credits_used,
                 "estimated_cost_usd": estimated_cost_usd,
                 "actual_cost_usd": actual_cost_usd,

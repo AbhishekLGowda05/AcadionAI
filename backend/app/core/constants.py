@@ -21,7 +21,6 @@ CACHE_TTL_MODULE_SETTINGS = 3600      # 1 hour — module config changes rarely
 CACHE_TTL_RATE_LIMIT_BUCKET = 60      # 1 min  — needs real-time accuracy
 CACHE_TTL_AI_QUOTA = 300              # 5 min  — periodic check is sufficient
 CACHE_TTL_STUDENT_LIST = 900          # 15 min — semi-static between enrolments
-CACHE_TTL_FEATURE_FLAGS = 1800        # 30 min — feature flags don't flip often
 
 # ======================================================================
 # AI Quota Defaults

@@ -38,11 +38,6 @@ Schema inventory (40 schemas across 10 files):
     - ``SchoolModuleUpdate``      — update module subscription
     - ``SchoolModuleResponse``    — school module subscription
 
-**Feature Flags**
-    - ``FeatureFlagResponse``       — feature flag definition
-    - ``SchoolFeatureToggle``       — toggle feature for school
-    - ``SchoolFeatureFlagResponse`` — per-school feature state
-
 **AI Quota & Usage**
     - ``AIQuotaResponse``         — full quota state
     - ``AIUsageResponse``         — single usage record
@@ -94,13 +89,6 @@ from app.modules.core.schemas.audit import (
     AuditLogFilter,
     AuditLogResponse,
     LoginAttemptResponse,
-)
-
-# -- Feature Flags --------------------------------------------------------
-from app.modules.core.schemas.feature_flag import (
-    FeatureFlagResponse,
-    SchoolFeatureFlagResponse,
-    SchoolFeatureToggle,
 )
 
 # -- Modules --------------------------------------------------------------
@@ -172,10 +160,6 @@ __all__ = [
     "SchoolModuleEnable",
     "SchoolModuleUpdate",
     "SchoolModuleResponse",
-    # Feature Flags
-    "FeatureFlagResponse",
-    "SchoolFeatureToggle",
-    "SchoolFeatureFlagResponse",
     # AI Quota & Usage
     "AIQuotaResponse",
     "AIUsageResponse",

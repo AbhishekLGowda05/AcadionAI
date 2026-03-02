@@ -21,7 +21,6 @@ from app.dependencies.ai_guard import (
 from app.core.exceptions import (
     RateLimitExceededError,
     CircuitBreakerOpenError,
-    FeatureNotEnabledError
 )
 # We import constants to ensure our tests align with real config
 from app.core.constants import (
@@ -120,42 +119,15 @@ async def test_circuit_breaker_already_open(mock_redis):
 # ======================================================================
 
 @pytest.mark.asyncio
-async def test_ai_guard_blocks_disabled_feature(mock_redis):
-    """
-    Scenario: School exists but 'ai_timetable' feature flag is False.
-    """
-    # 1. Setup Context (Simulating output of require_module)
-    ctx = {
-        "user": {"school_id": "s1", "user_id": "u1"},
-        "school_config": {
-            "is_suspended": False,
-            "feature_flags": {
-                "ai_timetable": False  # <--- DISABLED
-            }
-        },
-        "module_config": {}
-    }
-    
-    # 2. Instantiate the guard
-    guard_dependency = ai_quota_guard("timetable", "ai_timetable")
-    
-    # 3. Call it
-    with pytest.raises(FeatureNotEnabledError):
-        await guard_dependency(ctx=ctx, redis=mock_redis)
-
-@pytest.mark.asyncio
 async def test_ai_guard_passes_valid_request(mock_redis):
     """
-    Scenario: All checks pass (Feature Enabled, Not Suspended, Limit OK).
+    Scenario: All checks pass (Not Suspended, Limit OK).
     """
     # 1. Setup Valid Context
     ctx = {
         "user": {"school_id": "s1", "user_id": "u1"},
         "school_config": {
             "is_suspended": False,
-            "feature_flags": {
-                "ai_timetable": True  # <--- ENABLED
-            }
         },
         "module_config": {}
     }
@@ -166,7 +138,7 @@ async def test_ai_guard_passes_valid_request(mock_redis):
     mock_redis.get_float = AsyncMock(return_value=0.0)
     
     # 3. Run
-    guard_dependency = ai_quota_guard("timetable", "ai_timetable")
+    guard_dependency = ai_quota_guard("timetable")
     result = await guard_dependency(ctx=ctx, redis=mock_redis)
     
     # 4. Assert we got the context back

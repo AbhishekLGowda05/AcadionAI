@@ -1,20 +1,15 @@
 """
-Module Service — Module & Feature-Flag Management
+Module Service — Module Management
 
-Manages the module catalogue, per-school module subscriptions, and
-per-school feature flags.
+Manages the module catalogue and per-school module subscriptions.
 
 Business rules
 --------------
 - Modules are **global** — the catalogue is read-only for schools.
 - ``SchoolModule`` subscriptions are school-scoped.  Enabling a module
   creates or re-enables the subscription row.
-- **Disabling** a module cascades: all related feature flags for the
-  school are deactivated.
-- Feature flags can be independently toggled per school.
 - Redis cache keys:
     - ``school:{id}:modules``  — invalidated on module enable/disable.
-    - ``school:{id}:features`` — invalidated on feature toggle.
 
 Transaction ownership
 ---------------------
@@ -27,20 +22,17 @@ import logging
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from app.core.constants import CACHE_TTL_FEATURE_FLAGS
+from app.core.constants import CACHE_TTL_MODULE_SETTINGS
 from app.core.exceptions import (
     InvalidDataError,
     ResourceNotFoundError,
 )
 from app.modules.core.repositories import (
     AuditRepository,
-    FeatureFlagRepository,
     ModuleRepository,
 )
 from app.modules.core.schemas import (
-    FeatureFlagResponse,
     ModuleResponse,
-    SchoolFeatureFlagResponse,
     SchoolModuleEnable,
     SchoolModuleResponse,
     SchoolModuleUpdate,
@@ -53,8 +45,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# Cache TTL for module list (reuse feature-flag TTL as similar volatility)
-_CACHE_TTL_MODULES = CACHE_TTL_FEATURE_FLAGS  # 1 800 s
+# Cache TTL for module list
+_CACHE_TTL_MODULES = CACHE_TTL_MODULE_SETTINGS  # 3 600 s
 
 
 class ModuleService:
@@ -63,7 +55,6 @@ class ModuleService:
     __slots__ = (
         "session",
         "module_repo",
-        "ff_repo",
         "audit_repo",
         "redis",
     )
@@ -75,7 +66,6 @@ class ModuleService:
     ) -> None:
         self.session = session
         self.module_repo = ModuleRepository(session)
-        self.ff_repo = FeatureFlagRepository(session)
         self.audit_repo = AuditRepository(session)
         self.redis = redis
 
@@ -220,8 +210,6 @@ class ModuleService:
     ) -> None:
         """
         Disable a module for the caller's school.
-
-        Cascades: all related feature flags for the school are deactivated.
         """
         school_id: int = current_user["school_id"]
         user_id = UUID(current_user["user_id"])
@@ -238,13 +226,6 @@ class ModuleService:
             # Disable the module
             await self.module_repo.disable_module(school_id, module_id)
 
-            # Cascade: deactivate all feature flags belonging to this module
-            all_flags = await self.ff_repo.list_feature_flags(module_id=module_id)
-            for flag in all_flags:
-                await self.ff_repo.disable_feature(
-                    school_id, flag.id, reason=f"Parent module {module_id} disabled",
-                )
-
             await self.audit_repo.log_action({
                 "school_id": school_id,
                 "user_id": user_id,
@@ -257,13 +238,12 @@ class ModuleService:
 
             await self.session.commit()
 
-            # Invalidate caches
+            # Invalidate cache
             if self.redis:
                 await self.redis.delete(f"school:{school_id}:modules")
-                await self.redis.delete(f"school:{school_id}:features")
 
             logger.info(
-                "Module %d disabled for school %d by %s (cascaded feature flags)",
+                "Module %d disabled for school %d by %s",
                 module_id, school_id, user_id,
             )
         except Exception:
@@ -337,143 +317,6 @@ class ModuleService:
         return await self.module_repo.is_module_enabled(school_id, module_slug)
 
     # ==================================================================
-    # Feature Flags
-    # ==================================================================
-
-    async def list_feature_flags(
-        self,
-        module_id: int | None = None,
-        requires_credits: bool | None = None,
-    ) -> list[FeatureFlagResponse]:
-        """List all global feature flags with optional filters."""
-        flags = await self.ff_repo.list_feature_flags(
-            module_id=module_id,
-            requires_credits=requires_credits,
-        )
-        return [FeatureFlagResponse.model_validate(f) for f in flags]
-
-    async def list_school_feature_flags(
-        self,
-        current_user: dict[str, Any],
-        enabled_only: bool = True,
-    ) -> list[SchoolFeatureFlagResponse]:
-        """List feature flag states for the caller's school."""
-        school_id: int = current_user["school_id"]
-
-        # Try Redis cache
-        cache_key = f"school:{school_id}:features"
-        if self.redis and enabled_only:
-            cached = await self.redis.get_json(cache_key)
-            if cached is not None:
-                return [SchoolFeatureFlagResponse.model_validate(c) for c in cached]
-
-        school_flags = await self.ff_repo.list_school_feature_flags(
-            school_id, enabled_only=enabled_only,
-        )
-
-        results: list[SchoolFeatureFlagResponse] = []
-        for sf in school_flags:
-            data = self._enrich_school_feature_flag(sf)
-            results.append(SchoolFeatureFlagResponse.model_validate(data))
-
-        if self.redis and enabled_only:
-            await self.redis.set_json(
-                cache_key,
-                [r.model_dump(mode="json") for r in results],
-                ex=CACHE_TTL_FEATURE_FLAGS,
-            )
-
-        return results
-
-    async def toggle_feature(
-        self,
-        flag_id: int,
-        enabled: bool,
-        current_user: dict[str, Any],
-        reason: str | None = None,
-    ) -> SchoolFeatureFlagResponse:
-        """Enable or disable a feature flag for the caller's school."""
-        school_id: int = current_user["school_id"]
-        user_id = UUID(current_user["user_id"])
-
-        # Verify flag exists
-        flag = await self.ff_repo.get_feature_flag(flag_id)
-        if flag is None:
-            raise ResourceNotFoundError(
-                resource_type="FeatureFlag",
-                resource_id=str(flag_id),
-            )
-
-        # If disabling, reason is recommended
-        if not enabled and not reason:
-            reason = "Manually disabled"
-
-        try:
-            if enabled:
-                sf = await self.ff_repo.enable_feature(
-                    school_id=school_id,
-                    flag_id=flag_id,
-                    enabled_by=user_id,
-                )
-            else:
-                await self.ff_repo.disable_feature(
-                    school_id=school_id,
-                    flag_id=flag_id,
-                    reason=reason or "Manually disabled",
-                )
-                # Re-fetch the updated record
-                sf = await self.ff_repo.get_school_feature_flag(school_id, flag_id)
-                if sf is None:
-                    raise ResourceNotFoundError(
-                        resource_type="SchoolFeatureFlag",
-                        resource_id=f"{school_id}:{flag_id}",
-                    )
-
-            await self.audit_repo.log_action({
-                "school_id": school_id,
-                "user_id": user_id,
-                "action": "ENABLE_FEATURE" if enabled else "DISABLE_FEATURE",
-                "table_name": "school_feature_flags",
-                "record_id": str(sf.id),
-                "new_data": {
-                    "flag_id": flag_id,
-                    "flag_name": flag.flag,
-                    "enabled": enabled,
-                },
-            })
-
-            await self.session.commit()
-
-            if self.redis:
-                await self.redis.delete(f"school:{school_id}:features")
-
-            logger.info(
-                "Feature %s %s for school %d by %s",
-                flag.flag, "enabled" if enabled else "disabled",
-                school_id, user_id,
-            )
-
-            data = self._enrich_school_feature_flag(sf)
-            return SchoolFeatureFlagResponse.model_validate(data)
-        except ResourceNotFoundError:
-            raise
-        except Exception:
-            await self.session.rollback()
-            logger.exception(
-                "Failed to toggle feature %d for school %d", flag_id, school_id,
-            )
-            raise
-
-    async def is_feature_enabled(
-        self,
-        flag_name: str,
-        current_user: dict[str, Any],
-    ) -> bool:
-        """Check whether a feature flag is enabled for the caller's school."""
-        school_id: int = current_user["school_id"]
-        return await self.ff_repo.is_feature_enabled(school_id, flag_name)
-
-    # ==================================================================
     # Private helpers
     # ==================================================================
 
@@ -498,23 +341,4 @@ class ModuleService:
         if hasattr(sm, "module") and sm.module is not None:
             data["module_name"] = sm.module.name
             data["module_slug"] = sm.module.slug
-        return data
-
-    @staticmethod
-    def _enrich_school_feature_flag(sf: Any) -> dict[str, Any]:
-        """Convert a SchoolFeatureFlag ORM object to a dict with resolved flag metadata."""
-        data: dict[str, Any] = {
-            "id": sf.id,
-            "school_id": sf.school_id,
-            "feature_flag_id": sf.feature_flag_id,
-            "enabled": sf.enabled,
-            "manually_disabled": sf.manually_disabled,
-            "disabled_reason": sf.disabled_reason,
-            "enabled_by": sf.enabled_by,
-            "updated_at": sf.updated_at,
-        }
-        # Resolve from eagerly loaded relationship
-        if hasattr(sf, "feature_flag") and sf.feature_flag is not None:
-            data["flag_name"] = sf.feature_flag.flag
-            data["requires_credits"] = sf.feature_flag.requires_credits
         return data

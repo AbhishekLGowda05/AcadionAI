@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from app.modules.core.models.academic_year import AcademicYear
     from app.modules.core.models.ai_usage import AIUsageRecord, SchoolAIQuota
     from app.modules.core.models.audit_log import AuditLog
-    from app.modules.core.models.feature_flag import SchoolFeatureFlag
     from app.modules.core.models.module import SchoolModule
     from app.modules.core.models.profile import Profile
     from app.modules.core.models.service_api_key import ServiceAPIKey
@@ -233,11 +232,6 @@ class School(Base):
     )
     school_modules: Mapped[list[SchoolModule]] = relationship(
         "SchoolModule",
-        back_populates="school",
-        lazy="noload",
-    )
-    school_feature_flags: Mapped[list[SchoolFeatureFlag]] = relationship(
-        "SchoolFeatureFlag",
         back_populates="school",
         lazy="noload",
     )

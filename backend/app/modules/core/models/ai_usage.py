@@ -32,7 +32,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    from app.modules.core.models.feature_flag import FeatureFlag
     from app.modules.core.models.profile import Profile
     from app.modules.core.models.school import School
 
@@ -191,8 +190,6 @@ class AIUsageRecord(Base):
         FK → ``profiles.user_id`` (NULL for system-initiated calls).
     feature : str
         Feature identifier (e.g. ``"ai_report_card"``).
-    feature_flag_id : int | None
-        FK → ``feature_flags.id``.
     credits_used : int
         Credits consumed.
     estimated_cost_usd : Decimal
@@ -249,11 +246,6 @@ class AIUsageRecord(Base):
         nullable=False,
         comment="Feature identifier, e.g. 'ai_report_card'",
     )
-    feature_flag_id: Mapped[int | None] = mapped_column(
-        Integer,
-        ForeignKey("feature_flags.id"),
-        nullable=True,
-    )
     credits_used: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
@@ -298,10 +290,6 @@ class AIUsageRecord(Base):
     )
     user: Mapped[Profile | None] = relationship(
         "Profile",
-        lazy="noload",
-    )
-    feature_flag: Mapped[FeatureFlag | None] = relationship(
-        "FeatureFlag",
         lazy="noload",
     )
 

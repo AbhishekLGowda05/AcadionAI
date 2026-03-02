@@ -66,7 +66,6 @@ class AIUsageResponse(BaseModel):
     school_id: int
     user_id: UUID | None = None
     feature: str
-    feature_flag_id: int | None = None
     credits_used: int
     estimated_cost_usd: Decimal
     actual_cost_usd: Decimal | None = None

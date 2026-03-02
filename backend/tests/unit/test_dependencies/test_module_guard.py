@@ -32,7 +32,6 @@ def sample_school_config():
             "finance": {"name": "Finance", "enabled": True, "config": {}},
             "timetable": {"name": "Timetable", "enabled": True, "config": {}}
         },
-        "feature_flags": {}
     }
 
 # ======================================================================

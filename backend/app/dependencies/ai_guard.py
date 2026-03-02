@@ -6,7 +6,6 @@ AI service call.  Layers 6–7 and 9–12 are handled in the AI service itself.
 
 Protection layers implemented here:
     Layer 1: Module check (inherited via ``require_module``).
-    Layer 2: Feature flag check (e.g. ``ai_timetable`` must be enabled).
     Layer 3: JWT verification (inherited via ``get_current_user``).
     Layer 4: School status check (reject suspended schools).
     Layer 5: Per-school rate limiting (token bucket, 5 req / min default).
@@ -18,10 +17,10 @@ Usage::
 
     @router.post("/ai/generate-timetable")
     async def generate_timetable(
-        ctx: dict = Depends(ai_quota_guard("timetable", "ai_timetable")),
+        ctx: dict = Depends(ai_quota_guard("timetable")),
     ):
         # ctx contains user, school_config, module_config
-        # All 6 protection layers have already passed
+        # All protection layers have already passed
         ...
 """
 
@@ -37,7 +36,6 @@ from app.core.constants import (
 )
 from app.core.exceptions import (
     CircuitBreakerOpenError,
-    FeatureNotEnabledError,
     RateLimitExceededError,
 )
 from app.core.logging import get_logger
@@ -169,13 +167,12 @@ async def _check_circuit_breaker(redis: RedisClient) -> None:
 # ai_quota_guard — Public dependency factory
 # ======================================================================
 
-def ai_quota_guard(module_slug: str, feature_flag: str) -> Callable:
+def ai_quota_guard(module_slug: str) -> Callable:
     """
-    Dependency factory: gate an AI route behind 6 protection layers.
+    Dependency factory: gate an AI route behind protection layers.
 
     Args:
         module_slug: Parent module that must be enabled (e.g. ``"timetable"``).
-        feature_flag: Specific AI feature flag (e.g. ``"ai_timetable"``).
 
     Returns:
         An async dependency that resolves to the same context dict as
@@ -184,7 +181,6 @@ def ai_quota_guard(module_slug: str, feature_flag: str) -> Callable:
 
     Raises:
         ModuleNotEnabledError (403): Module not subscribed.
-        FeatureNotEnabledError (403): Feature flag disabled.
         AuthenticationError (401): Bad JWT.
         RateLimitExceededError (429): Too many requests this minute.
         CircuitBreakerOpenError (503): Global emergency stop active.
@@ -192,7 +188,7 @@ def ai_quota_guard(module_slug: str, feature_flag: str) -> Callable:
     Example::
 
         @router.post("/ai/generate-timetable")
-        async def generate(ctx: dict = Depends(ai_quota_guard("timetable", "ai_timetable"))):
+        async def generate(ctx: dict = Depends(ai_quota_guard("timetable"))):
             ...
     """
     # Resolve the module-level check first
@@ -206,19 +202,10 @@ def ai_quota_guard(module_slug: str, feature_flag: str) -> Callable:
         school_config = ctx["school_config"]
         school_id = user["school_id"]
 
-        # ---- Layer 2: Feature flag check ----
-        feature_flags = school_config.get("feature_flags", {})
-        if not feature_flags.get(feature_flag):
-            logger.warning(
-                "Feature '%s' not enabled for school_id=%s",
-                feature_flag,
-                school_id,
-            )
-            raise FeatureNotEnabledError(feature_name=feature_flag)
-
         # ---- Layer 4: School status check ----
         if school_config.get("is_suspended"):
             logger.warning("School suspended — blocking AI request (school_id=%s)", school_id)
+            from app.core.exceptions import FeatureNotEnabledError
             raise FeatureNotEnabledError(
                 feature_name="AI services",
                 required_plan="active subscription",
@@ -231,10 +218,10 @@ def ai_quota_guard(module_slug: str, feature_flag: str) -> Callable:
         await _check_circuit_breaker(redis)
 
         logger.debug(
-            "AI guard passed all layers: user_id=%s school_id=%s feature=%s",
+            "AI guard passed all layers: user_id=%s school_id=%s module=%s",
             user["user_id"],
             school_id,
-            feature_flag,
+            module_slug,
         )
         return ctx
 

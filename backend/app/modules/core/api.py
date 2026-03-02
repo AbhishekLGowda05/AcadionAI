@@ -63,10 +63,6 @@ from app.modules.core.schemas import (
     SchoolModuleEnable,
     SchoolModuleResponse,
     SchoolModuleUpdate,
-    # Feature Flags
-    FeatureFlagResponse,
-    SchoolFeatureFlagResponse,
-    SchoolFeatureToggle,
     # AI Quota & Usage
     AIQuotaResponse,
     AIUsageResponse,
@@ -1030,80 +1026,6 @@ async def get_module_status(
     except Exception:
         pass
     return {"enabled": False, "plan": None, "expires_at": None}
-
-
-@router.get(
-    "/features",
-    response_model=list[FeatureFlagResponse],
-    summary="List feature flags",
-    tags=["Core — Feature Flags"],
-)
-async def list_features(
-    module_id: int | None = Query(default=None),
-    user: dict[str, Any] = _any_authenticated,
-    db: AsyncSession = Depends(get_db),
-    redis: RedisClient = Depends(get_redis),
-) -> list[FeatureFlagResponse]:
-    """List all global feature flag definitions, optionally filtered by module."""
-    service = ModuleService(db, redis)
-    return await service.list_feature_flags(module_id=module_id)
-
-
-@router.get(
-    "/features/school",
-    response_model=list[SchoolFeatureFlagResponse],
-    summary="List school feature flags",
-    tags=["Core — Feature Flags"],
-)
-async def list_school_features(
-    enabled_only: bool = Query(default=True),
-    user: dict[str, Any] = _admin,
-    db: AsyncSession = Depends(get_db),
-    redis: RedisClient = Depends(get_redis),
-) -> list[SchoolFeatureFlagResponse]:
-    """List feature flag states for the current school."""
-    service = ModuleService(db, redis)
-    return await service.list_school_feature_flags(user, enabled_only=enabled_only)
-
-
-@router.post(
-    "/features/toggle",
-    response_model=SchoolFeatureFlagResponse,
-    summary="Toggle a feature flag",
-    tags=["Core — Feature Flags"],
-)
-async def toggle_feature(
-    body: SchoolFeatureToggle,
-    request: Request,
-    user: dict[str, Any] = _admin,
-    db: AsyncSession = Depends(get_db),
-    redis: RedisClient = Depends(get_redis),
-) -> SchoolFeatureFlagResponse:
-    """Enable or disable a feature flag for the current school."""
-    service = ModuleService(db, redis)
-    return await service.toggle_feature(
-        flag_id=body.flag_id,
-        enabled=body.enabled,
-        current_user=user,
-        reason=body.reason,
-    )
-
-
-@router.get(
-    "/features/{flag_key}/status",
-    summary="Check feature flag status",
-    tags=["Core — Feature Flags"],
-)
-async def get_feature_status(
-    flag_key: str,
-    user: dict[str, Any] = _any_authenticated,
-    db: AsyncSession = Depends(get_db),
-    redis: RedisClient = Depends(get_redis),
-) -> dict[str, bool]:
-    """Check whether a feature flag is enabled for the current school."""
-    service = ModuleService(db, redis)
-    enabled = await service.is_feature_enabled(flag_key, user)
-    return {"enabled": enabled}
 
 
 # ######################################################################

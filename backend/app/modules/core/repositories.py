@@ -5,7 +5,7 @@ Provides the data-access layer for platform-level entities:
 
 - Schools and academic years
 - User profiles and roles
-- Module subscriptions and feature flags
+- Module subscriptions
 - AI quota tracking and usage logging
 - API key vault management
 - Audit logging and security
@@ -20,7 +20,7 @@ Design principles:
 1. **Flush, never commit** — the service layer owns the transaction.
 2. **Multi-tenant safety** — every school-scoped query filters by
    ``school_id`` extracted from the JWT.  Global tables (modules,
-   roles, feature_flags, login_attempts, user_preferences) are exempt.
+   roles, login_attempts, user_preferences) are exempt.
 3. **Type-safe** — full ``Mapped[T]`` / return-type annotations.
 4. **No business logic** — repositories are pure data access.
 5. **BaseRepository** — common CRUD inherited; domain-specific methods added.
@@ -45,7 +45,6 @@ from app.modules.core.models import (
     AcademicYear,
     AIUsageRecord,
     AuditLog,
-    FeatureFlag,
     LoginAttempt,
     Module,
     Profile,
@@ -53,7 +52,6 @@ from app.modules.core.models import (
     School,
     SchoolAIQuota,
     SchoolConfigCache,
-    SchoolFeatureFlag,
     SchoolModule,
     SchoolSetting,
     ServiceAPIKey,
@@ -1222,262 +1220,6 @@ class ModuleRepository(BaseRepository[Module]):
         )
         if enabled_only:
             stmt = stmt.where(SchoolModule.enabled.is_(True))
-        result = await self.session.execute(stmt)
-        return result.scalar_one()
-
-
-# ======================================================================
-# 6. FeatureFlagRepository
-# ======================================================================
-
-
-class FeatureFlagRepository(BaseRepository[FeatureFlag]):
-    """
-    Data-access layer for :class:`FeatureFlag` and :class:`SchoolFeatureFlag`
-    (feature toggles).
-
-    ``feature_flags`` is a **global** catalogue.
-    ``school_feature_flags`` is school-scoped.
-    """
-
-    model = FeatureFlag
-    pk_field = "id"
-    school_id_field = None          # Global catalogue
-    supports_soft_delete = False
-    default_order_field = "flag"
-    default_order_desc = False
-
-    # ------------------------------------------------------------------
-    # FeatureFlag (global)
-    # ------------------------------------------------------------------
-
-    async def get_feature_flag(self, flag_id: int) -> FeatureFlag | None:
-        """
-        Get a feature flag by ID.
-
-        Args:
-            flag_id: Flag identifier.
-
-        Returns:
-            :class:`FeatureFlag` or ``None``.
-        """
-        return await self.get(flag_id)
-
-    async def get_feature_flag_by_name(
-        self, flag_name: str,
-    ) -> FeatureFlag | None:
-        """
-        Get a feature flag by its ``flag`` key (e.g. ``'ai_timetable'``).
-
-        Args:
-            flag_name: Feature key.
-
-        Returns:
-            :class:`FeatureFlag` or ``None``.
-        """
-        stmt = select(FeatureFlag).where(FeatureFlag.flag == flag_name)
-        result = await self.session.execute(stmt)
-        return result.scalar_one_or_none()
-
-    async def list_feature_flags(
-        self,
-        module_id: int | None = None,
-        requires_credits: bool | None = None,
-    ) -> list[FeatureFlag]:
-        """
-        List all feature flags with optional filters.
-
-        Args:
-            module_id: Filter to a specific module (``None`` returns all).
-            requires_credits: Filter on credit-consuming features.
-
-        Returns:
-            List of :class:`FeatureFlag` instances.
-        """
-        filters: dict[str, Any] = {}
-        if module_id is not None:
-            filters["module_id"] = module_id
-        if requires_credits is not None:
-            filters["requires_credits"] = requires_credits
-        return await self.list(filters=filters)
-
-    async def exists_feature_flag(self, flag_id: int) -> bool:
-        """Check whether a feature flag exists by ID."""
-        return await self.exists(flag_id)
-
-    async def exists_feature_flag_by_name(self, flag_name: str) -> bool:
-        """Check whether a feature flag exists by flag name."""
-        return await self.exists_by(flag=flag_name)
-
-    # ------------------------------------------------------------------
-    # SchoolFeatureFlag (school-scoped)
-    # ------------------------------------------------------------------
-
-    async def get_school_feature_flag(
-        self, school_id: int, flag_id: int,
-    ) -> SchoolFeatureFlag | None:
-        """
-        Get a school's setting for a specific feature flag.
-
-        Args:
-            school_id: Tenant isolation key.
-            flag_id: Feature-flag identifier.
-
-        Returns:
-            :class:`SchoolFeatureFlag` or ``None``.
-        """
-        stmt = select(SchoolFeatureFlag).where(
-            SchoolFeatureFlag.school_id == school_id,
-            SchoolFeatureFlag.feature_flag_id == flag_id,
-        )
-        result = await self.session.execute(stmt)
-        return result.scalar_one_or_none()
-
-    async def list_school_feature_flags(
-        self, school_id: int, enabled_only: bool = True,
-    ) -> list[SchoolFeatureFlag]:
-        """
-        List all feature flags for a school.
-
-        Args:
-            school_id: Tenant isolation key.
-            enabled_only: If ``True``, return only enabled flags.
-
-        Returns:
-            List of :class:`SchoolFeatureFlag` instances (with ``feature_flag``
-            eager-loaded via the model's default ``selectin``).
-        """
-        stmt = select(SchoolFeatureFlag).where(
-            SchoolFeatureFlag.school_id == school_id,
-        )
-
-        if enabled_only:
-            stmt = stmt.where(SchoolFeatureFlag.enabled.is_(True))
-
-        result = await self.session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def enable_feature(
-        self,
-        school_id: int,
-        flag_id: int,
-        enabled_by: UUID,
-    ) -> SchoolFeatureFlag:
-        """
-        Enable a feature for a school (create or update).
-
-        Args:
-            school_id: Target school.
-            flag_id: Feature flag to enable.
-            enabled_by: User performing the action.
-
-        Returns:
-            The :class:`SchoolFeatureFlag` record.
-        """
-        stmt = select(SchoolFeatureFlag).where(
-            SchoolFeatureFlag.school_id == school_id,
-            SchoolFeatureFlag.feature_flag_id == flag_id,
-        )
-        result = await self.session.execute(stmt)
-        existing = result.scalar_one_or_none()
-
-        if existing is not None:
-            existing.enabled = True
-            existing.manually_disabled = False
-            existing.disabled_reason = None
-            existing.enabled_by = enabled_by
-            await self.session.flush()
-            await self.session.refresh(existing)
-            return existing
-
-        school_flag = SchoolFeatureFlag(
-            school_id=school_id,
-            feature_flag_id=flag_id,
-            enabled=True,
-            enabled_by=enabled_by,
-        )
-        self.session.add(school_flag)
-        await self.session.flush()
-        await self.session.refresh(school_flag)
-        return school_flag
-
-    async def disable_feature(
-        self, school_id: int, flag_id: int, reason: str,
-    ) -> None:
-        """
-        Disable a feature for a school.
-
-        Args:
-            school_id: Target school.
-            flag_id: Feature flag to disable.
-            reason: Why it was disabled.
-        """
-        stmt = (
-            update(SchoolFeatureFlag)
-            .where(
-                SchoolFeatureFlag.school_id == school_id,
-                SchoolFeatureFlag.feature_flag_id == flag_id,
-            )
-            .values(
-                enabled=False,
-                manually_disabled=True,
-                disabled_reason=reason,
-            )
-        )
-        await self.session.execute(stmt)
-        await self.session.flush()
-
-    async def is_feature_enabled(
-        self, school_id: int, flag_name: str,
-    ) -> bool:
-        """
-        Check if a feature is enabled for a school (by flag name).
-
-        Used by the ``@require_feature()`` dependency guard.
-
-        Args:
-            school_id: Tenant isolation key.
-            flag_name: Feature key (e.g. ``'ai_report_card'``).
-
-        Returns:
-            ``True`` if the feature is enabled.
-        """
-        stmt = (
-            select(func.count())
-            .select_from(SchoolFeatureFlag)
-            .join(
-                FeatureFlag,
-                SchoolFeatureFlag.feature_flag_id == FeatureFlag.id,
-            )
-            .where(
-                SchoolFeatureFlag.school_id == school_id,
-                FeatureFlag.flag == flag_name,
-                SchoolFeatureFlag.enabled.is_(True),
-            )
-        )
-        result = await self.session.execute(stmt)
-        return result.scalar_one() > 0
-
-    async def count_school_feature_flags(
-        self, school_id: int, enabled_only: bool = True,
-    ) -> int:
-        """
-        Count feature flags for a school.
-
-        Args:
-            school_id: Tenant isolation key.
-            enabled_only: If ``True``, count only enabled flags.
-
-        Returns:
-            Number of matching flags.
-        """
-        stmt = (
-            select(func.count())
-            .select_from(SchoolFeatureFlag)
-            .where(SchoolFeatureFlag.school_id == school_id)
-        )
-        if enabled_only:
-            stmt = stmt.where(SchoolFeatureFlag.enabled.is_(True))
         result = await self.session.execute(stmt)
         return result.scalar_one()
 

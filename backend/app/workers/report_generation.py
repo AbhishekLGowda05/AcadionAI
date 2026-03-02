@@ -12,7 +12,7 @@ For each school with AI reports enabled:
 6. Log to audit trail
 
 Gracefully skips schools that:
-- Don't have ai_reports feature enabled
+- Don't have ai_features module enabled
 - Have exhausted their monthly AI credits
 - Are suspended or inactive
 - Have no data to report on
@@ -140,12 +140,11 @@ async def generate_nightly_reports() -> None:
 
 async def _get_schools_with_ai_reports_enabled(db: AsyncSession) -> list[dict]:
     """
-    Load schools that have AI reports feature enabled.
+    Load schools that have AI reports module enabled.
 
     Checks:
     - School is active and not suspended
-    - ai_reports feature flag is enabled
-    - School has ai_reports module enabled
+    - School has ai_features module enabled
 
     Args:
         db: Active database session.
@@ -161,14 +160,10 @@ async def _get_schools_with_ai_reports_enabled(db: AsyncSession) -> list[dict]:
             FROM schools s
             JOIN school_modules sm ON sm.school_id = s.id
             JOIN modules m ON m.id = sm.module_id
-            JOIN school_feature_flags sff ON sff.school_id = s.id
-            JOIN feature_flags ff ON ff.id = sff.feature_flag_id
             WHERE s.is_active = TRUE
               AND s.is_suspended = FALSE
               AND m.slug = 'ai_features'
               AND sm.is_enabled = TRUE
-              AND ff.key = 'ai_reports'
-              AND sff.is_enabled = TRUE
             ORDER BY s.id
         """)
     )

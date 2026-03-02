@@ -300,7 +300,7 @@ class TestStudentClassService:
 
     async def test_graduate_student_happy_path(self):
         student = make_student(academic_status="active")
-        graduated = make_student(academic_status="alumni", is_active=False)
+        graduated = make_student(academic_status="graduated", is_active=False)
         self.svc.student_repo.get = AsyncMock(
             side_effect=[student, graduated],
         )

@@ -17,11 +17,9 @@ Model inventory (19 models across 9 files):
     - ``Role``            — Platform-wide role definitions
     - ``UserRole``        — User ↔ Role many-to-many
 
-**Module & Feature Management**
+**Module Management**
     - ``Module``          — Platform module catalogue
     - ``SchoolModule``    — School module subscriptions
-    - ``FeatureFlag``     — Feature flag definitions
-    - ``SchoolFeatureFlag`` — Per-school feature toggles
 
 **AI Quota & Usage**
     - ``SchoolAIQuota``   — Per-school AI credit/spend limits
@@ -48,9 +46,8 @@ from app.modules.core.models.academic_year import AcademicYear
 from app.modules.core.models.profile import Profile
 from app.modules.core.models.role import Role, UserRole
 
-# -- Module & Feature Management ---------------------------------------------
+# -- Module Management -------------------------------------------------------
 from app.modules.core.models.module import Module, SchoolModule
-from app.modules.core.models.feature_flag import FeatureFlag, SchoolFeatureFlag
 
 # -- AI Quota & Usage --------------------------------------------------------
 from app.modules.core.models.ai_usage import SchoolAIQuota, AIUsageRecord
@@ -72,11 +69,9 @@ __all__ = [
     "Profile",
     "Role",
     "UserRole",
-    # Module & Feature Management
+    # Module Management
     "Module",
     "SchoolModule",
-    "FeatureFlag",
-    "SchoolFeatureFlag",
     # AI Quota & Usage
     "SchoolAIQuota",
     "AIUsageRecord",

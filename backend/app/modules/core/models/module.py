@@ -26,7 +26,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
-    from app.modules.core.models.feature_flag import FeatureFlag
     from app.modules.core.models.school import School
 
 
@@ -101,11 +100,6 @@ class Module(Base):
     # ------------------------------------------------------------------
     # Relationships
     # ------------------------------------------------------------------
-    feature_flags: Mapped[list[FeatureFlag]] = relationship(
-        "FeatureFlag",
-        back_populates="module",
-        lazy="noload",
-    )
     school_modules: Mapped[list[SchoolModule]] = relationship(
         "SchoolModule",
         back_populates="module",

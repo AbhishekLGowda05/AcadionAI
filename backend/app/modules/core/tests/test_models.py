@@ -8,7 +8,7 @@ Organised by domain:
   - School / AcademicYear
   - Profile
   - Role / UserRole
-  - Module / SchoolModule / FeatureFlag / SchoolFeatureFlag
+  - Module / SchoolModule
   - AIQuota / AIUsageRecord
   - AuditLog / LoginAttempt
   - ServiceAPIKey
@@ -28,18 +28,13 @@ from app.modules.core.schemas import (
     AcademicYearCreate,
     AcademicYearResponse,
     AcademicYearUpdate,
-    AIQuotaCreate,
     AIQuotaResponse,
-    AIQuotaUpdate,
     AIUsageResponse,
     AIUsageSummary,
-    AdminAccessResponse,
     AssignRoleRequest,
     AuditLogFilter,
     AuditLogResponse,
     BulkSchoolSettingUpsert,
-    FeatureFlagResponse,
-    GrantAdminAccessRequest,
     LoginAttemptResponse,
     ModuleResponse,
     ProfileCreate,
@@ -50,8 +45,6 @@ from app.modules.core.schemas import (
     RoleResponse,
     SchoolConfigCacheResponse,
     SchoolCreate,
-    SchoolFeatureFlagResponse,
-    SchoolFeatureToggle,
     SchoolModuleEnable,
     SchoolModuleResponse,
     SchoolModuleUpdate,
@@ -74,13 +67,11 @@ from .conftest import (
     make_ai_quota,
     make_ai_usage_record,
     make_audit_log,
-    make_feature_flag,
     make_login_attempt,
     make_module,
     make_profile,
     make_school,
     make_school_config_cache,
-    make_school_feature_flag,
     make_school_module,
     make_school_setting,
     make_service_api_key,
@@ -382,19 +373,6 @@ class TestUserRoleResponse:
         r = UserRoleResponse.model_validate(ur)
         assert r.role_id == 1
 
-class TestGrantAdminAccessRequest:
-    def test_valid(self):
-        uid = uuid4()
-        r = GrantAdminAccessRequest(user_id=uid, school_id=1)
-        assert r.school_id == 1
-
-class TestAdminAccessResponse:
-    def test_from_orm(self):
-        from .conftest import make_admin_access
-        aa = make_admin_access()
-        r = AdminAccessResponse.model_validate(aa)
-        assert r.school_id == 1
-
 
 # =====================================================================
 #  Module / SchoolModuleEnable / SchoolModuleUpdate
@@ -433,49 +411,8 @@ class TestSchoolModuleResponse:
 
 
 # =====================================================================
-#  FeatureFlag / SchoolFeatureFlag
+#  AIQuotaResponse / AIUsageResponse
 # =====================================================================
-
-class TestFeatureFlagResponse:
-    def test_from_orm(self):
-        ff = make_feature_flag()
-        r = FeatureFlagResponse.model_validate(ff)
-        assert r.flag == "ai_summarise"
-        assert r.requires_credits is True
-
-
-class TestSchoolFeatureToggle:
-    def test_valid(self):
-        t = SchoolFeatureToggle(flag_id=1, enabled=True)
-        assert t.enabled is True
-
-
-class TestSchoolFeatureFlagResponse:
-    def test_from_orm(self):
-        sff = make_school_feature_flag()
-        r = SchoolFeatureFlagResponse.model_validate(sff)
-        assert r.enabled is True
-
-
-# =====================================================================
-#  AIQuotaCreate / AIQuotaUpdate / AIQuotaResponse
-# =====================================================================
-
-class TestAIQuotaCreate:
-    def test_valid(self):
-        q = AIQuotaCreate(ai_credits_monthly=500)
-        assert q.ai_credits_monthly == 500
-
-    def test_negative_credits_rejected(self):
-        with pytest.raises(ValidationError):
-            AIQuotaCreate(ai_credits_monthly=-1)
-
-
-class TestAIQuotaUpdate:
-    def test_partial(self):
-        u = AIQuotaUpdate(ai_credits_monthly=2000)
-        assert u.ai_credits_monthly == 2000
-
 
 class TestAIQuotaResponse:
     def test_from_orm(self):
@@ -678,14 +615,6 @@ class TestFactories:
     def test_make_school_module(self):
         sm = make_school_module(plan="enterprise")
         assert sm.plan == "enterprise"
-
-    def test_make_feature_flag(self):
-        ff = make_feature_flag(flag="ai_translate")
-        assert ff.flag == "ai_translate"
-
-    def test_make_school_feature_flag(self):
-        sff = make_school_feature_flag(enabled=False)
-        assert sff.enabled is False
 
     def test_make_ai_quota(self):
         q = make_ai_quota(ai_credits_monthly=500)

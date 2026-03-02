@@ -243,7 +243,6 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
         Fetches:
         - School record (name, plan, status, suspension flag)
         - Enabled modules (via school_modules join)
-        - Feature flag overrides (via school_feature_flags join)
 
         Args:
             school_id: School identifier from JWT.
@@ -281,7 +280,6 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
                 "is_suspended": bool(school["is_suspended"]),
                 "is_active": bool(school["is_active"]),
                 "modules": {},
-                "feature_flags": {},
             }
 
             # ---- Enabled modules ----
@@ -301,18 +299,6 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
                     "config": row["settings"] or {},
                 }
 
-            flags_result = await db.execute(
-                text("""
-                    SELECT ff.flag, sff.enabled
-                    FROM school_feature_flags sff
-                    JOIN feature_flags ff ON ff.id = sff.feature_flag_id
-                    WHERE sff.school_id = :school_id
-                """),
-                {"school_id": school_id},
-            )
-            for row in flags_result.mappings():
-                config["feature_flags"][row["flag"]] = bool(row["enabled"])
-            
             logger.debug("School config loaded from DB for school_id=%s", school_id)
             
             return config
