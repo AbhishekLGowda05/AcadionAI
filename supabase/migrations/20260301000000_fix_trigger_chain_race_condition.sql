@@ -27,13 +27,14 @@
 --
 -- THE FIX — Three-part solution:
 --
---   FIX 1 — handle_new_user: Add retry loop with pg_sleep(0.3) to wait
---     for app_metadata to be committed before reading school_id.
---     Falls back gracefully if still NULL after retry.
+--   FIX 1 — handle_new_user: Single read of app_metadata with COALESCE
+--     fallback. If NULL, exit cleanly with RAISE LOG. The portal Step 4
+--     UPDATE will correct school_id via the UPDATE trigger below.
 --
 --   FIX 2 — assign_role_on_profile_create: Also fires on UPDATE
 --     (changed trigger to AFTER INSERT OR UPDATE). Adds idempotency
---     guard — only assigns role if user has no role yet.
+--     guard — only assigns role if user has no role yet. Single read
+--     with COALESCE fallback — no retry loop.
 --
 --   FIX 3 — audit_profile_changes + audit_trigger: Consolidated here
 --     for completeness. NULL guard and 3-strategy school_id resolution
@@ -49,16 +50,11 @@
 BEGIN;
 
 -- =============================================================================
--- FIX 1: handle_new_user() — Retry loop for app_metadata race condition
+-- FIX 1: handle_new_user() — Single read, no pg_sleep
 --
--- The original function read raw_app_meta_data immediately on trigger fire.
--- Supabase does not guarantee that app_metadata is committed before the
--- AFTER INSERT trigger fires on auth.users.
---
--- Fix: Retry reading app_metadata up to 3 times with a 300ms sleep between
--- attempts. If school_id is still NULL after retries, write NULL (for
--- super_admin this is correct; for other roles the portal Step 4 will
--- correct it via the upsert + the FIX 2 UPDATE trigger below).
+-- Reads app_metadata once with COALESCE. If school_id or role is NULL,
+-- logs and continues. The portal Step 4 UPDATE will correct the profile,
+-- which fires the assign_role trigger (FIX 2) to complete the chain.
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -72,35 +68,20 @@ DECLARE
   v_role_name  TEXT;
   v_first_name TEXT;
   v_last_name  TEXT;
-  v_attempts   INTEGER := 0;
-  v_max_attempts INTEGER := 3;
 BEGIN
   v_first_name := COALESCE(NEW.raw_user_meta_data->>'first_name', '');
   v_last_name  := COALESCE(NEW.raw_user_meta_data->>'last_name', '');
 
-  -- ── Retry loop: wait for Supabase to commit app_metadata ──────────────
-  -- Supabase fires this trigger before raw_app_meta_data is fully written.
-  -- We retry up to 3 times with 300ms gaps to handle this race condition.
-  LOOP
-    v_attempts := v_attempts + 1;
+  -- Single read of app_metadata — no retry loop.
+  -- Supabase may not have committed app_metadata yet at this point.
+  -- If NULL, the profile is created with school_id=NULL.
+  -- The portal Step 4 UPDATE will correct it.
+  v_school_id := (NEW.raw_app_meta_data->>'school_id')::INTEGER;
+  v_role_name := COALESCE(NEW.raw_app_meta_data->>'role', '');
 
-    SELECT
-      (raw_app_meta_data->>'school_id')::INTEGER,
-      raw_app_meta_data->>'role'
-    INTO v_school_id, v_role_name
-    FROM auth.users
-    WHERE id = NEW.id;
-
-    -- If we got a role OR we've exhausted retries, exit the loop.
-    -- super_admin intentionally has no school_id, so role is the signal.
-    EXIT WHEN v_role_name IS NOT NULL OR v_attempts >= v_max_attempts;
-
-    PERFORM pg_sleep(0.3);
-  END LOOP;
-
-  IF v_role_name IS NULL THEN
-    RAISE LOG 'handle_new_user: app_metadata still NULL after % attempts for user %. school_id and role will be NULL. Portal Step 4 will correct school_id.',
-      v_max_attempts, NEW.id;
+  IF v_role_name = '' THEN
+    RAISE LOG 'handle_new_user: app_metadata role is NULL for user %. Profile will be created with school_id=%. Portal Step 4 will correct if needed.',
+      NEW.id, v_school_id;
   END IF;
 
   -- Insert the profile row.
@@ -142,20 +123,11 @@ CREATE TRIGGER on_auth_user_created
 
 
 -- =============================================================================
--- FIX 2: assign_role_on_profile_create() — Fire on INSERT OR UPDATE
+-- FIX 2: assign_role_on_profile_create() — Fire on INSERT OR UPDATE, no pg_sleep
 --
--- ORIGINAL BUG: Trigger was AFTER INSERT only.
--- The auth portal's Step 4 profile upsert executes as an UPDATE on an
--- existing row. AFTER INSERT triggers do NOT fire on UPDATE. This means
--- the role was never assigned when the portal corrected the school_id.
---
--- THE FIX:
---   1. Change trigger to AFTER INSERT OR UPDATE on profiles.
---   2. Add idempotency guard: only assign role if user has NO role yet.
---      This prevents double-assignment on every profile update.
---   3. Add a retry loop for app_metadata (same race condition fix as above).
---   4. On UPDATE, also re-read school_id from the updated profile row
---      to confirm it's now non-NULL before proceeding.
+-- Single read of app_metadata with COALESCE fallback.
+-- If role is still NULL, exit cleanly — the portal Step 4 UPDATE will
+-- fire this trigger again when it corrects the profile.
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION public.assign_role_on_profile_create()
@@ -167,48 +139,31 @@ AS $$
 DECLARE
   v_role_name   TEXT;
   v_role_id     INTEGER;
-  v_attempts    INTEGER := 0;
-  v_max_attempts INTEGER := 3;
   v_already_has_role BOOLEAN;
 BEGIN
 
   -- ── Guard 1: Only proceed if this user does not already have a role ──
-  -- This makes the trigger safe to fire on every UPDATE (e.g. name changes)
-  -- without creating duplicate role entries.
   SELECT EXISTS (
     SELECT 1 FROM public.user_roles WHERE user_id = NEW.user_id
   ) INTO v_already_has_role;
 
   IF v_already_has_role THEN
-    -- User already has a role assigned — nothing to do.
     RETURN NEW;
   END IF;
 
   -- ── Guard 2: On UPDATE, only proceed if school_id is now non-NULL ─────
-  -- This prevents spurious role assignment when unrelated fields are updated
-  -- on a profile that still has school_id = NULL.
   IF TG_OP = 'UPDATE' AND NEW.school_id IS NULL THEN
     RETURN NEW;
   END IF;
 
-  -- ── Retry loop: wait for Supabase to commit app_metadata ──────────────
-  LOOP
-    v_attempts := v_attempts + 1;
+  -- ── Single read of app_metadata — no retry loop ──────────────────────
+  SELECT COALESCE(raw_app_meta_data->>'role', '')
+  INTO   v_role_name
+  FROM   auth.users
+  WHERE  id = NEW.user_id;
 
-    SELECT raw_app_meta_data->>'role'
-    INTO   v_role_name
-    FROM   auth.users
-    WHERE  id = NEW.user_id;
-
-    EXIT WHEN v_role_name IS NOT NULL OR v_attempts >= v_max_attempts;
-
-    PERFORM pg_sleep(0.3);
-  END LOOP;
-
-  -- ── Exit cleanly if role still not found in app_metadata ──────────────
   IF v_role_name IS NULL OR v_role_name = '' THEN
-    RAISE LOG 'assign_role_on_profile_create: role still NULL in app_metadata after % attempts for user %. No role assigned.',
-      v_max_attempts, NEW.user_id;
+    RAISE LOG 'assign_role_on_profile_create: role NULL in app_metadata for user %. Portal Step 4 UPDATE will retry via this trigger.', NEW.user_id;
     RETURN NEW;
   END IF;
 
@@ -236,7 +191,7 @@ BEGIN
     NEW.user_id,
     v_role_id,
     NOW(),
-    NEW.user_id   -- self-assigned by the system at creation time
+    NEW.user_id
   )
   ON CONFLICT DO NOTHING;
 
@@ -262,9 +217,6 @@ CREATE TRIGGER assign_role_after_profile_create
 
 -- =============================================================================
 -- FIX 3: audit_profile_changes() — NULL guard (consolidated here)
---
--- Ensures audit logging never blocks the profile pipeline for super_admin
--- (school_id=NULL) accounts. If already fixed on this DB, this is a no-op.
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION public.audit_profile_changes()
@@ -336,11 +288,6 @@ $$;
 
 -- =============================================================================
 -- FIX 4: audit_trigger() — 3-strategy school_id resolution (consolidated)
---
--- Ensures user_roles INSERT is never blocked by NULL school_id in audit_trigger.
--- Strategy A: read from record. Strategy B: look up via user_id→profiles.
--- Strategy C: skip logging if still NULL (super_admin).
--- If already fixed on this DB, this is a no-op.
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION public.audit_trigger()
@@ -447,7 +394,6 @@ $$;
 -- =============================================================================
 -- IMMEDIATE BACKFILL: Assign roles to any user who has a profile with
 -- school_id populated but no entry in user_roles yet.
--- This fixes teacher2 and any future users caught in the race window.
 -- =============================================================================
 
 INSERT INTO public.user_roles (user_id, role_id, assigned_at, assigned_by)
@@ -461,11 +407,9 @@ JOIN public.profiles p ON p.user_id = au.id
 JOIN public.roles_definition rd
   ON LOWER(rd.role_name) = LOWER(au.raw_app_meta_data->>'role')
 WHERE
-  -- Only users who have NO role assigned yet
   NOT EXISTS (
     SELECT 1 FROM public.user_roles ur WHERE ur.user_id = au.id
   )
-  -- Only users whose app_metadata has a valid role
   AND au.raw_app_meta_data->>'role' IS NOT NULL
   AND au.raw_app_meta_data->>'role' != ''
 ON CONFLICT DO NOTHING;
@@ -477,17 +421,23 @@ ON CONFLICT DO NOTHING;
 
 DO $$
 DECLARE
-  v_handle_new_user_retry    BOOLEAN;
+  v_handle_no_sleep          BOOLEAN;
+  v_assign_no_sleep          BOOLEAN;
   v_trigger_fires_on_update  BOOLEAN;
   v_audit_null_guard         BOOLEAN;
   v_audit_strategy_b         BOOLEAN;
   v_users_without_roles      INTEGER;
   v_users_without_profiles   INTEGER;
 BEGIN
-  -- Check handle_new_user has retry loop
-  SELECT prosrc LIKE '%v_max_attempts%'
-  INTO v_handle_new_user_retry
+  -- Check handle_new_user has NO pg_sleep
+  SELECT prosrc NOT LIKE '%pg_sleep%'
+  INTO v_handle_no_sleep
   FROM pg_proc WHERE proname = 'handle_new_user';
+
+  -- Check assign_role has NO pg_sleep
+  SELECT prosrc NOT LIKE '%pg_sleep%'
+  INTO v_assign_no_sleep
+  FROM pg_proc WHERE proname = 'assign_role_on_profile_create';
 
   -- Check assign_role trigger fires on UPDATE
   SELECT EXISTS (
@@ -495,7 +445,6 @@ BEGIN
     JOIN pg_class c ON c.oid = t.tgrelid
     WHERE t.tgname = 'assign_role_after_profile_create'
       AND c.relname = 'profiles'
-      -- tgtype bit 2 = UPDATE, bit 4 = INSERT
       AND (t.tgtype & 20) = 20
   ) INTO v_trigger_fires_on_update;
 
@@ -521,7 +470,8 @@ BEGIN
 
   RAISE NOTICE '';
   RAISE NOTICE '===== MIGRATION VERIFICATION =====';
-  RAISE NOTICE 'handle_new_user has retry loop   : % (expected true)', v_handle_new_user_retry;
+  RAISE NOTICE 'handle_new_user: no pg_sleep     : % (expected true)', v_handle_no_sleep;
+  RAISE NOTICE 'assign_role: no pg_sleep          : % (expected true)', v_assign_no_sleep;
   RAISE NOTICE 'assign_role fires on INSERT+UPDATE: % (expected true)', v_trigger_fires_on_update;
   RAISE NOTICE 'audit_profile NULL guard          : % (expected true)', v_audit_null_guard;
   RAISE NOTICE 'audit_trigger Strategy B          : % (expected true)', v_audit_strategy_b;

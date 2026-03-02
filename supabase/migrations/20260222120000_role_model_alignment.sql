@@ -5,10 +5,11 @@
 -- Purpose: Align database to confirmed binary role model.
 --   1. Add created_by to schools for super_admin ownership
 --   2. Drop admin_school_access table (binary model = no cross-school)
---   3. Stamp existing schools with created_by
---   4. Add helpful views for super_admin queries
---   5. Update RLS policies for new ownership pattern
+--   3. Update RLS policies for new ownership pattern
+--   4. DB trigger to auto-stamp created_by on INSERT
 -- ================================================================
+
+BEGIN;
 
 -- ────────────────────────────────────────────────────────────────
 -- STEP 1: Add ownership column to schools
@@ -25,22 +26,13 @@ CREATE INDEX IF NOT EXISTS idx_schools_created_by
   WHERE created_by IS NOT NULL;
 
 -- ────────────────────────────────────────────────────────────────
--- STEP 2: Stamp existing test schools with superadmin owner
--- Replace the UUID below with your actual superadmin UUID
--- ────────────────────────────────────────────────────────────────
-
-
--- Verify:
--- SELECT school_id, name, created_by FROM public.schools;
-
--- ────────────────────────────────────────────────────────────────
--- STEP 3: Drop admin_school_access table (no longer needed)
+-- STEP 2: Drop admin_school_access table (no longer needed)
 -- Binary role model: you are either super_admin or admin of ONE school
 -- ────────────────────────────────────────────────────────────────
 DROP TABLE IF EXISTS public.admin_school_access CASCADE;
 
 -- ────────────────────────────────────────────────────────────────
--- STEP 4: Update RLS on schools table
+-- STEP 3: Update RLS on schools table
 -- super_admin sees only their own schools (created_by = auth.uid())
 -- admin sees only their own school (matches profiles.school_id)
 -- ────────────────────────────────────────────────────────────────
@@ -104,8 +96,7 @@ CREATE POLICY schools_delete ON public.schools
   FOR DELETE USING (created_by = auth.uid());
 
 -- ────────────────────────────────────────────────────────────────
--- STEP 5: DB trigger to auto-stamp created_by on INSERT
--- This ensures every school created via API has created_by set
+-- STEP 4: DB trigger to auto-stamp created_by on INSERT
 -- ────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.stamp_school_created_by()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$
@@ -121,12 +112,29 @@ CREATE TRIGGER trg_stamp_school_created_by
   BEFORE INSERT ON public.schools
   FOR EACH ROW EXECUTE FUNCTION public.stamp_school_created_by();
 
--- ────────────────────────────────────────────────────────────────
--- STEP 6: Set AI quota for Springfield Academy (school_id=2)
--- This is how quotas are managed — directly via SQL, not API
--- ────────────────────────────────────────────────────────────────
-
-
 -- ================================================================
 -- END OF MIGRATION
 -- ================================================================
+
+-- VERIFICATION
+DO $$
+DECLARE
+  v_created_by_exists BOOLEAN;
+  v_asa_dropped BOOLEAN;
+  v_policy_count INTEGER;
+  v_trigger_exists BOOLEAN;
+BEGIN
+  SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='schools' AND column_name='created_by') INTO v_created_by_exists;
+  SELECT NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='admin_school_access') INTO v_asa_dropped;
+  SELECT COUNT(*) INTO v_policy_count FROM pg_policies WHERE schemaname='public' AND tablename='schools';
+  SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_stamp_school_created_by') INTO v_trigger_exists;
+
+  RAISE NOTICE '===== VERIFY: 20260222120000_role_model_alignment.sql =====';
+  RAISE NOTICE 'schools.created_by exists          : % (expected true)', v_created_by_exists;
+  RAISE NOTICE 'admin_school_access dropped         : % (expected true)', v_asa_dropped;
+  RAISE NOTICE 'schools RLS policies               : % (expected 4)', v_policy_count;
+  RAISE NOTICE 'trg_stamp_school_created_by exists  : % (expected true)', v_trigger_exists;
+  RAISE NOTICE 'Verification complete.';
+END $$;
+
+COMMIT;

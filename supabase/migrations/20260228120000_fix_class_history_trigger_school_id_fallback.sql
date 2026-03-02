@@ -2,14 +2,15 @@
 --
 -- BUG #3 defence-in-depth:
 --   The trigger looks up school_id from profiles.user_id.
---   If profiles.school_id is NULL (e.g. newly enrolled student whose
---   profile hasn't been backfilled yet), the academic_year lookup
+--   If profiles.school_id is NULL, the academic_year lookup
 --   returns NULL → NOT NULL constraint violation on class_history.
 --
 -- FIX:
 --   Use COALESCE to fall back to the Postgres session variable
 --   app.current_school_id, which the application layer sets via
 --   SET LOCAL before updating students.current_class_id.
+
+BEGIN;
 
 CREATE OR REPLACE FUNCTION "public"."record_class_history"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -27,8 +28,6 @@ BEGIN
     );
 
     -- If we still have no school_id, we cannot proceed safely.
-    -- Log a warning and skip the history insert to avoid a constraint
-    -- violation.  The application layer should have caught this earlier.
     IF v_school_id IS NULL THEN
         RAISE WARNING 'record_class_history: no school_id for user_id=%, skipping', NEW.user_id;
         RETURN NEW;
@@ -78,3 +77,19 @@ $$;
 
 -- Ownership stays with postgres (matches original)
 ALTER FUNCTION "public"."record_class_history"() OWNER TO "postgres";
+
+-- VERIFICATION
+DO $$
+DECLARE
+  v_has_coalesce BOOLEAN;
+BEGIN
+  SELECT prosrc LIKE '%COALESCE%' AND prosrc LIKE '%app.current_school_id%'
+  INTO v_has_coalesce
+  FROM pg_proc WHERE proname = 'record_class_history';
+
+  RAISE NOTICE '===== VERIFY: 20260228120000_fix_class_history_trigger_school_id_fallback.sql =====';
+  RAISE NOTICE 'record_class_history has COALESCE fallback: % (expected true)', v_has_coalesce;
+  RAISE NOTICE 'Verification complete.';
+END $$;
+
+COMMIT;
