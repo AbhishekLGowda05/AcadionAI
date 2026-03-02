@@ -329,7 +329,7 @@ class StudentReportingService:
         Distribution of academic statuses across the school.
 
         Shows how many students are active, inactive, transferred,
-        alumni, or deceased.
+        graduated, expelled, suspended, or on leave.
 
         Returns:
             Report dict:
@@ -340,7 +340,7 @@ class StudentReportingService:
         """
         school_id: int = current_user["school_id"]
 
-        statuses = ["active", "inactive", "transferred_out", "alumni", "deceased"]
+        statuses = ["active", "inactive", "graduated", "transferred", "expelled", "suspended", "on_leave"]
         status_counts: dict[str, int] = {}
 
         for status in statuses:

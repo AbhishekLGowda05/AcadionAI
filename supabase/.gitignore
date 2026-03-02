@@ -6,3 +6,10 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Python cache — never commit these
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+.pytest_cache/

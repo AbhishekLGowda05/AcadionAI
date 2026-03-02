@@ -31,7 +31,7 @@ class PaginatedResponse(BaseModel):
 class EmploymentStatusCreate(BaseModel):
     """Create a new employment status entry."""
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     status_name: str = Field(
         ..., min_length=1, description="Name of the employment status, e.g. 'Full-time'"
@@ -43,7 +43,7 @@ class EmploymentStatusCreate(BaseModel):
 class EmploymentStatusUpdate(BaseModel):
     """Partially update an employment status."""
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     status_name: str | None = Field(None, description="Name of the employment status")
     description: str | None = Field(None, description="Optional description of the status")
@@ -70,7 +70,7 @@ class EmploymentStatusResponse(BaseModel):
 class TeacherCreate(BaseModel):
     """Create a new teacher / staff record."""
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     user_id: uuid.UUID = Field(..., description="Links to an existing user profile")
     employee_id: str | None = Field(None, description="Optional employee ID / payroll code")
@@ -106,7 +106,7 @@ class TeacherCreate(BaseModel):
 class TeacherUpdate(BaseModel):
     """Partially update a teacher record. user_id cannot be changed."""
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     employee_id: str | None = Field(None, description="Optional employee ID / payroll code")
     hire_date: datetime.date | None = Field(None, description="Date the teacher was hired")
@@ -198,7 +198,7 @@ class TeacherResponse(BaseModel):
 class TeacherSubjectCreate(BaseModel):
     """Assign a subject to a teacher."""
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     subject_id: int = Field(..., description="FK to subjects table")
     is_primary: bool = Field(False, description="Whether this is the teacher's primary subject")
@@ -232,7 +232,7 @@ class TeacherSubjectCreate(BaseModel):
 class TeacherSubjectUpdate(BaseModel):
     """Partially update a teacher-subject assignment."""
 
-    model_config = ConfigDict(strict=True, extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
     is_primary: bool | None = Field(
         None, description="Whether this is the teacher's primary subject"

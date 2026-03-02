@@ -13,7 +13,6 @@ Tables
 """
 
 from __future__ import annotations
-
 import datetime as dt
 import uuid
 
@@ -21,6 +20,7 @@ from sqlalchemy import (
     UUID as SA_UUID,
     BigInteger,
     Boolean,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
@@ -160,7 +160,9 @@ class StaffAttendance(Base, SchoolIsolatedMixin):
         DateTime(timezone=True), nullable=True,
     )
     work_duration_minutes: Mapped[int | None] = mapped_column(
-        Integer, nullable=True, server_default=None,
+        Integer,
+        Computed("EXTRACT(epoch FROM (check_out_time - check_in_time)) / 60", persisted=True),
+        nullable=True,
     )
     status: Mapped[str | None] = mapped_column(
         String, default="absent",

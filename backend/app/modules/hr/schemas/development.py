@@ -9,8 +9,25 @@ from __future__ import annotations
 
 import datetime
 import uuid
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
+
+
+def _parse_date(v: object) -> datetime.date | object:
+    if isinstance(v, str):
+        return datetime.date.fromisoformat(v)
+    return v
+
+
+def _parse_uuid(v: object) -> uuid.UUID | object:
+    if isinstance(v, str):
+        return uuid.UUID(v)
+    return v
+
+
+FlexibleDate = Annotated[datetime.date, BeforeValidator(_parse_date)]
+FlexibleUUID = Annotated[uuid.UUID, BeforeValidator(_parse_uuid)]
 
 
 # ── Shared pagination wrapper ─────────────────────────────────────────
@@ -40,8 +57,8 @@ class ProfessionalDevelopmentCreate(BaseModel):
     )
     title: str = Field(..., min_length=1, description="Title of the activity")
     organizer: str | None = Field(None, description="Organizing body or institution")
-    start_date: datetime.date | None = Field(None, description="Activity start date")
-    end_date: datetime.date | None = Field(None, description="Activity end date")
+    start_date: FlexibleDate | None = Field(None, description="Activity start date")
+    end_date: FlexibleDate | None = Field(None, description="Activity end date")
     duration_hours: int | None = Field(
         None, description="Duration in hours (must be > 0)",
     )
@@ -99,8 +116,8 @@ class ProfessionalDevelopmentUpdate(BaseModel):
     )
     title: str | None = Field(None, description="Title of the activity")
     organizer: str | None = Field(None, description="Organizing body or institution")
-    start_date: datetime.date | None = Field(None, description="Activity start date")
-    end_date: datetime.date | None = Field(None, description="Activity end date")
+    start_date: FlexibleDate | None = Field(None, description="Activity start date")
+    end_date: FlexibleDate | None = Field(None, description="Activity end date")
     duration_hours: int | None = Field(
         None, description="Duration in hours (must be > 0)",
     )
@@ -180,8 +197,8 @@ class FeedbackCycleCreate(BaseModel):
     cycle_name: str = Field(
         ..., min_length=1, description="Name of the feedback cycle",
     )
-    start_date: datetime.date = Field(..., description="Cycle start date")
-    end_date: datetime.date = Field(..., description="Cycle end date")
+    start_date: FlexibleDate = Field(..., description="Cycle start date")
+    end_date: FlexibleDate = Field(..., description="Cycle end date")
     is_active: bool = Field(True, description="Whether the cycle is currently active")
 
     @model_validator(mode="after")
@@ -197,8 +214,8 @@ class FeedbackCycleUpdate(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     cycle_name: str | None = Field(None, description="Name of the feedback cycle")
-    start_date: datetime.date | None = Field(None, description="Cycle start date")
-    end_date: datetime.date | None = Field(None, description="Cycle end date")
+    start_date: FlexibleDate | None = Field(None, description="Cycle start date")
+    end_date: FlexibleDate | None = Field(None, description="Cycle end date")
     is_active: bool | None = Field(None, description="Whether the cycle is active")
 
 
@@ -233,7 +250,7 @@ class FeedbackSubmitRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     cycle_id: int = Field(..., description="FK to staff_feedback_cycles")
-    reviewee_id: uuid.UUID = Field(..., description="Staff member being reviewed")
+    reviewee_id: FlexibleUUID = Field(..., description="Staff member being reviewed")
     feedback_type: str = Field(
         ..., description="Feedback type: self, peer, supervisor, subordinate",
     )
@@ -275,7 +292,7 @@ class StaffFeedbackResponse(BaseModel):
     cycle_id: int = Field(..., description="FK to feedback cycle")
     reviewee_id: uuid.UUID = Field(..., description="Staff member reviewed")
     reviewer_id: uuid.UUID = Field(..., description="Staff member who submitted")
-    feedback_type: str = Field(..., description="Feedback type")
+    feedback_type: str | None = Field(None, description="Feedback type")
     ratings: dict[str, int] | None = Field(None, description="Structured ratings")
     qualitative_feedback: str | None = Field(
         None, description="Free-text qualitative feedback",

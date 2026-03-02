@@ -60,11 +60,13 @@ logger = logging.getLogger(__name__)
 # Key = current status, Value = set of allowed target statuses.
 # Enforces that only legal transitions are permitted.
 _VALID_STATUS_TRANSITIONS: dict[str, set[str]] = {
-    "active": {"inactive", "transferred_out", "alumni", "deceased"},
+    "active": {"inactive", "transferred", "graduated", "expelled", "suspended", "on_leave"},
     "inactive": {"active"},
-    "transferred_out": set(),       # terminal — cannot come back
-    "alumni": set(),                # terminal — graduated
-    "deceased": set(),              # terminal
+    "transferred": set(),           # terminal — cannot come back
+    "graduated": set(),             # terminal — graduated
+    "expelled": set(),              # terminal
+    "suspended": {"active"},        # can be reinstated
+    "on_leave": {"active"},         # can return
 }
 
 
@@ -685,16 +687,20 @@ class StudentService:
         Transition a student's academic status with validation.
 
         Enforces a strict state machine:
-        - active → inactive, transferred_out, alumni, deceased
+        - active → inactive, transferred, graduated, expelled, suspended, on_leave
         - inactive → active (reinstatement)
-        - transferred_out, alumni, deceased → NONE (terminal states)
+        - suspended → active (reinstatement)
+        - on_leave → active (return)
+        - transferred, graduated, expelled → NONE (terminal states)
 
         Side effects by target status:
         - ``inactive``: Sets ``is_active = False``
-        - ``transferred_out``: Sets ``is_active = False``, closes class history
-        - ``alumni``: Sets ``is_active = False``, closes class history
-        - ``deceased``: Sets ``is_active = False``, closes class history
-        - ``active`` (reinstatement from inactive): Sets ``is_active = True``
+        - ``transferred``: Sets ``is_active = False``, closes class history
+        - ``graduated``: Sets ``is_active = False``, closes class history
+        - ``expelled``: Sets ``is_active = False``, closes class history
+        - ``suspended``: Sets ``is_active = False``
+        - ``on_leave``: Sets ``is_active = False``
+        - ``active`` (reinstatement from inactive/suspended/on_leave): Sets ``is_active = True``
 
         Args:
             student_id: Target student primary key.
@@ -748,11 +754,11 @@ class StudentService:
             )
 
             # ── Side effects ─────────────────────────────────────────────
-            if new_status in ("inactive", "transferred_out", "alumni", "deceased"):
+            if new_status in ("inactive", "transferred", "graduated", "expelled", "suspended", "on_leave"):
                 await self.student_repo.deactivate_student(student_id, school_id)
 
                 # Close class history for terminal statuses
-                if new_status in ("transferred_out", "alumni", "deceased"):
+                if new_status in ("transferred", "graduated", "expelled"):
                     await self.history_repo.deactivate_all_for_student(
                         student_id, school_id,
                     )

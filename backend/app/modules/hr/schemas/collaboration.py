@@ -9,8 +9,25 @@ from __future__ import annotations
 
 import datetime
 import uuid
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
+
+
+def _parse_date(v: object) -> datetime.date | object:
+    if isinstance(v, str):
+        return datetime.date.fromisoformat(v)
+    return v
+
+
+def _parse_uuid(v: object) -> uuid.UUID | object:
+    if isinstance(v, str):
+        return uuid.UUID(v)
+    return v
+
+
+FlexibleDate = Annotated[datetime.date, BeforeValidator(_parse_date)]
+FlexibleUUID = Annotated[uuid.UUID, BeforeValidator(_parse_uuid)]
 
 
 # ── Shared pagination wrapper ─────────────────────────────────────────
@@ -205,11 +222,11 @@ class StaffTaskCreate(BaseModel):
 
     title: str = Field(..., min_length=1, description="Task title")
     description: str | None = Field(None, description="Detailed task description")
-    assigned_to: uuid.UUID = Field(..., description="Staff member to assign the task to")
+    assigned_to: FlexibleUUID = Field(..., description="Staff member to assign the task to")
     priority: str = Field(
         "medium", description="Priority: low, medium, high, urgent",
     )
-    due_date: datetime.date | None = Field(None, description="Task due date")
+    due_date: FlexibleDate | None = Field(None, description="Task due date")
     attachment_urls: list[str] | None = Field(
         None, description="URLs of attached files",
     )
@@ -233,7 +250,7 @@ class StaffTaskUpdate(BaseModel):
     priority: str | None = Field(
         None, description="Priority: low, medium, high, urgent",
     )
-    due_date: datetime.date | None = Field(None, description="Task due date")
+    due_date: FlexibleDate | None = Field(None, description="Task due date")
     attachment_urls: list[str] | None = Field(
         None, description="URLs of attached files",
     )
@@ -325,14 +342,14 @@ class InventoryAssignRequest(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    user_id: uuid.UUID = Field(..., description="Staff member to assign the item to")
+    user_id: FlexibleUUID = Field(..., description="Staff member to assign the item to")
     inventory_item_id: int | None = Field(
         None, description="FK to inventory_items (cross-module)",
     )
     inventory_serial_number: str | None = Field(
         None, description="Serial number of the inventory item",
     )
-    assigned_date: datetime.date | None = Field(
+    assigned_date: FlexibleDate | None = Field(
         None, description="Assignment date (defaults to today in service)",
     )
 
@@ -342,7 +359,7 @@ class InventoryReturnRequest(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    return_date: datetime.date | None = Field(
+    return_date: FlexibleDate | None = Field(
         None, description="Return date (defaults to today in service if omitted)",
     )
 

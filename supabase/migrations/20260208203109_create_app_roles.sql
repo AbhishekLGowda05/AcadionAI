@@ -30,3 +30,17 @@ BEGIN
     CREATE ROLE app_accountant NOLOGIN;
   END IF;
 END $$;
+
+-- VERIFICATION
+DO $$
+DECLARE
+  v_count INTEGER;
+BEGIN
+  SELECT COUNT(*) INTO v_count
+  FROM pg_roles
+  WHERE rolname IN ('app_super_admin','app_admin','app_teacher','app_parent','app_student','app_front_office','app_accountant');
+
+  RAISE NOTICE '===== VERIFY: 20260208203109_create_app_roles.sql =====';
+  RAISE NOTICE 'Application roles created: % (expected 7)', v_count;
+  RAISE NOTICE 'Verification complete.';
+END $$;

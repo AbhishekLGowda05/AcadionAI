@@ -32,7 +32,10 @@ ADD COLUMN IF NOT EXISTS footer_content JSONB DEFAULT '{}'::jsonb;
 ALTER TABLE report_card_templates 
 DROP CONSTRAINT IF EXISTS unique_template_name_school;
 
--- Add new unique constraint with academic_year_id
+-- Add new unique constraint with academic_year_id (DROP+ADD for replay safety)
+ALTER TABLE report_card_templates
+DROP CONSTRAINT IF EXISTS unique_template_name_year_school;
+
 ALTER TABLE report_card_templates 
 ADD CONSTRAINT unique_template_name_year_school 
 UNIQUE (school_id, academic_year_id, name);
@@ -97,5 +100,26 @@ COMMENT ON COLUMN report_card_templates.header_content IS
 
 COMMENT ON COLUMN report_card_templates.footer_content IS 
 'Footer configuration (signatures, disclaimers, etc.)';
+
+-- VERIFICATION
+DO $$
+DECLARE
+  v_ay_col BOOLEAN;
+  v_header BOOLEAN;
+  v_footer BOOLEAN;
+  v_con BOOLEAN;
+BEGIN
+  SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='report_card_templates' AND column_name='academic_year_id') INTO v_ay_col;
+  SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='report_card_templates' AND column_name='header_content') INTO v_header;
+  SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='report_card_templates' AND column_name='footer_content') INTO v_footer;
+  SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'unique_template_name_year_school') INTO v_con;
+
+  RAISE NOTICE '===== VERIFY: 20260220194154_update_report_card_templates.sql =====';
+  RAISE NOTICE 'report_card_templates.academic_year_id exists   : % (expected true)', v_ay_col;
+  RAISE NOTICE 'report_card_templates.header_content exists     : % (expected true)', v_header;
+  RAISE NOTICE 'report_card_templates.footer_content exists     : % (expected true)', v_footer;
+  RAISE NOTICE 'unique_template_name_year_school exists         : % (expected true)', v_con;
+  RAISE NOTICE 'Verification complete.';
+END $$;
 
 COMMIT;

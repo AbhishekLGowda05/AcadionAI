@@ -1,0 +1,122 @@
+# Migration Audit & Rewrite — Production Readiness for AcadionAI
+
+## Proposed Changes
+
+### Fix 1 & 2: Idempotency (DROP+ADD constraints) + Transaction Wrappers
+
+Every multi-statement migration gets `BEGIN;...COMMIT;`. Every `ADD CONSTRAINT` is preceded by `DROP CONSTRAINT IF EXISTS` (replacing the DO-block `IF NOT EXISTS` pattern with the stricter `DROP+ADD` pattern for replaceability).
+
+#### Constraint guard conversions (DROP+ADD pattern):
+
+| File | Constraint | Current Guard | Change |
+|---|---|---|---|
+| `20260210093404` | `ck_subjects_language_level` | DO block IF NOT EXISTS | `DROP CONSTRAINT IF EXISTS` + `ADD CONSTRAINT` |
+| `20260220044448` | `exam_types_weightage_check` | DO block IF NOT EXISTS | `DROP CONSTRAINT IF EXISTS` + `ADD CONSTRAINT` |
+| `20260220045337` | `exam_types_school_code_unique` | DO block IF NOT EXISTS | `DROP CONSTRAINT IF EXISTS` + `ADD CONSTRAINT` |
+| `20260220051430` | `exams_marks_check` | DO block IF NOT EXISTS | `DROP CONSTRAINT IF EXISTS` + `ADD CONSTRAINT` |
+| `20260220053211` | `grade_definitions_scale_id_fkey` | DO block IF NOT EXISTS | `DROP CONSTRAINT IF EXISTS` + `ADD CONSTRAINT` |
+| `20260220054341` | `unique_grade_per_scale` | DO block IF NOT EXISTS | `DROP CONSTRAINT IF EXISTS` + `ADD CONSTRAINT` |
+| `20260220122518` | `fk_objective_exam_subject`, `fk_objective_exam_class` | DO block IF NOT EXISTS | `DROP CONSTRAINT IF EXISTS` + `ADD CONSTRAINT` |
+| `20260220194154` | `unique_template_name_year_school` | bare `DROP + ADD` | ✅ Already correct |
+
+#### Files getting `BEGIN;...COMMIT;` wrap:
+
+`20260210093404`, `20260218100509`, `20260220044448`, `20260220045337`, `20260220051430`, `20260220053211`, `20260220054341`, `20260220122518`, `20260220133538`, `20260220201016`, `20260222120000`, `20260228120000`
+
+> [!NOTE]
+> `20260210093404` and `20260220053211` already have `ADD COLUMN IF NOT EXISTS` — no gap there. Same for `20260302000000` (`teachers.is_deleted` already uses `IF NOT EXISTS`). The plan in V1 incorrectly flagged these as missing.
+
+---
+
+### Fix 3: Column Conflict Resolution
+
+#### [MODIFY] [20260220122518_add_objective_exam_fields.sql](file:///Users/abhisheklgowda/Desktop/ACADIONAI/supabase/migrations/20260220122518_add_objective_exam_fields.sql)
+- `question_bank.correct_answer` — already uses `ADD COLUMN IF NOT EXISTS` ✅
+- `objective_exams.total_marks` — **not added by this migration** (base schema line 3596 already has it). No conflict. ✅
+- Wrap in `BEGIN;...COMMIT;` + convert FK guards to DROP+ADD
+
+---
+
+### Fix 4: Topic Tag Rename
+
+#### [MODIFY] [20260220124044_change_topic_tag_to_topic_tags.sql](file:///Users/abhisheklgowda/Desktop/ACADIONAI/supabase/migrations/20260220124044_change_topic_tag_to_topic_tags.sql)
+- Wrap entire migration in a single `DO $$ ... $$` block with `IF EXISTS` check on `topic_tag` column before executing the rename/drop
+- Wrap in `BEGIN;...COMMIT;`
+
+---
+
+### Fix 5: Remove pg_sleep from Triggers
+
+#### [MODIFY] [20260301000000_fix_trigger_chain_race_condition.sql](file:///Users/abhisheklgowda/Desktop/ACADIONAI/supabase/migrations/20260301000000_fix_trigger_chain_race_condition.sql)
+
+**`handle_new_user()`** — Remove 3-attempt `pg_sleep(0.3)` retry loop. Replace with single read of `raw_app_meta_data` + COALESCE fallback. If role is NULL, `RAISE LOG` and exit cleanly. Portal Step 4 UPDATE handles retry.
+
+**`assign_role_on_profile_create()`** — Same: remove retry loop, single read with COALESCE, `RAISE LOG` + exit if NULL.
+
+---
+
+### Fix 6: RLS Cleanup — New Migration + Debt Tracker
+
+#### [NEW] [20260303000000_fix_remaining_rls_admin_school_access.sql](file:///Users/abhisheklgowda/Desktop/ACADIONAI/supabase/migrations/20260303000000_fix_remaining_rls_admin_school_access.sql)
+
+**Tables fixed in this migration** (user-requested scope):
+
+| Table | Policies Dropped | New Pattern |
+|---|---|---|
+| `teachers` | `unified_teachers_{SELECT,INSERT,UPDATE,DELETE}` | binary model |
+| `timetable` | `unified_timetable_{SELECT,INSERT,UPDATE,DELETE}` | binary model |
+| `classes` | `unified_classes_{SELECT,INSERT,UPDATE,DELETE}` | binary model |
+| `class_subjects` | `unified_class_subjects_{SELECT,INSERT,UPDATE,DELETE}` | binary model |
+| `teaching_plan_templates` | `unified_teaching_plan_templates_{SELECT,INSERT,UPDATE,DELETE}` | binary model |
+
+Binary model pattern (matches `20260225120000`):
+- **super_admin** → `school_id IN (SELECT school_id FROM schools WHERE created_by = auth.uid())`
+- **admin/other** → `school_id IN (SELECT school_id FROM profiles WHERE user_id = auth.uid())`
+
+> [!WARNING]
+> **Known RLS Debt — 19 additional tables still reference `admin_school_access`**
+> 
+> These are safe today because the backend uses `service_role` (bypasses RLS), but they will break if direct-client access is ever enabled:
+> 
+> `baseline_assessment_scores`, `baseline_assessments`, `certificate_templates`, `employee_salary_structure`, `goods_receipts`, `inventory_categories`, `inventory_stock_locations`, `inventory_vendors`, `issue_categories`, `job_applications`, `job_postings`, `library_book_categories`, `library_fine_settings`, `library_publishers`, `library_vendors`, `lms_online_assessments`, `payroll_components`, `payroll_runs`, `pre_admission_exams`, `school_events`, `store_size_groups`
+> 
+> Plus indirect references via UNION subqueries in: `announcements`, `campaign_recipients`, `class_diary_entries`, `student_diary_entries`, `student_transport_assignments`, `students`, `subjects`, `tc_requests`, `transport_routes`, `transport_vehicles`, `user_roles`
+> 
+> **Recommended**: Create a future migration `20260310000000_fix_all_remaining_rls_admin_school_access.sql` to batch-convert all of these.
+
+---
+
+## Verification Plan
+
+### 1. Idempotency — double-run test
+```bash
+supabase migration up          # first run
+supabase migration up          # second run — should succeed with no errors
+```
+
+### 2. Partial failure / rollback test
+Intentionally introduce a failure mid-migration on a **test branch** to verify `BEGIN/COMMIT` rollback:
+```sql
+-- Temporarily inject a failing statement inside a migration's transaction block
+-- Run migration → confirm it fails
+-- Inspect schema → confirm no partial changes were applied
+-- Remove the injected failure → re-run → confirm clean apply
+```
+
+### 3. Stale reference check
+```bash
+grep -rn 'admin_school_access' supabase/migrations/*.sql \
+  | grep -v '20260208200310' | grep -v '20260208204103'
+```
+Expected: only `DROP TABLE IF EXISTS` in `20260222120000`, `DROP POLICY` in `20260225120000`, and the debt-tracker comment in `20260303000000`.
+
+### 4. pg_sleep check
+```bash
+grep -rn 'pg_sleep' supabase/migrations/*.sql
+```
+Expected: zero results.
+
+### 5. Deploy to Supabase preview branch
+- Run `supabase db push` against preview
+- Verify all migrations apply cleanly
+- In Dashboard → verify new RLS policies on the 5 target tables
