@@ -290,7 +290,7 @@ class StudentRepository(BaseRepository[Student]):
             )
         )
         result = await self.session.execute(stmt)
-        return result.scalar_one()
+        return result.scalar() or 0
 
     async def count_active(self, school_id: int) -> int:
         """
@@ -314,7 +314,7 @@ class StudentRepository(BaseRepository[Student]):
             )
         )
         result = await self.session.execute(stmt)
-        return result.scalar_one()
+        return result.scalar() or 0
 
     async def list_with_profile(
         self,
@@ -460,7 +460,7 @@ class StudentRepository(BaseRepository[Student]):
             .limit(1)
         )
         result = await self.session.execute(stmt)
-        return result.scalar_one() > 0
+        return (result.scalar() or 0) > 0
 
     # ------------------------------------------------------------------
     # Advanced search / filtering
@@ -526,7 +526,7 @@ class StudentRepository(BaseRepository[Student]):
             .join(Profile, Student.user_id == Profile.user_id)
             .where(*conditions)
         )
-        total = (await self.session.execute(count_stmt)).scalar_one()
+        total = (await self.session.execute(count_stmt)).scalar() or 0
 
         # Data query with explicit column selection
         data_stmt = (
@@ -681,7 +681,7 @@ class StudentRepository(BaseRepository[Student]):
         """
         Update a student's ``academic_status``.
 
-        Used for transfer-out, alumni tagging, and status transitions.
+        Used for transfer-out, graduation, and status transitions.
         The service layer validates the transition and records audit
         history (e.g. a ``ClassHistory`` entry for transfer-out).
 
@@ -689,7 +689,8 @@ class StudentRepository(BaseRepository[Student]):
             student_id: Target student.
             school_id: Tenant isolation key.
             status: New status value — must be one of ``active``,
-                ``inactive``, ``transferred_out``, ``alumni``, ``deceased``.
+                ``inactive``, ``graduated``, ``transferred``, ``expelled``,
+                ``suspended``, ``on_leave``.
         """
         stmt = (
             update(Student)
@@ -999,7 +1000,7 @@ class StudentContactRepository(BaseRepository[StudentContact]):
             )
         )
         result = await self.session.execute(stmt)
-        return result.scalar_one()
+        return result.scalar() or 0
 
     # ------------------------------------------------------------------
     # Parent portal lookup
@@ -1474,7 +1475,7 @@ class ClassHistoryRepository(BaseRepository[ClassHistory]):
             )
         )
         result = await self.session.execute(stmt)
-        return result.scalar_one()
+        return result.scalar() or 0
 
 
 # ======================================================================
@@ -1614,4 +1615,4 @@ class StudentMeasurementRepository(BaseRepository[StudentMeasurement]):
             .limit(1)
         )
         result = await self.session.execute(stmt)
-        return result.scalar_one() > 0
+        return (result.scalar() or 0) > 0

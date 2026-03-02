@@ -24,10 +24,12 @@ from uuid import UUID
 
 from app.core.exceptions import (
     DuplicateResourceError,
+    ExternalServiceError,
     InvalidDataError,
     ResourceNotFoundError,
     StudentNotFoundError,
 )
+from app.infrastructure.storage_client import StorageClient
 from app.modules.core.repositories import AuditRepository
 from app.modules.student_management.repositories import (
     StudentDocumentRepository,
@@ -66,13 +68,53 @@ class StudentDocumentService:
     - Storage-path deduplication
     """
 
-    __slots__ = ("session", "student_repo", "doc_repo", "audit_repo")
+    __slots__ = ("session", "student_repo", "doc_repo", "audit_repo", "storage")
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.student_repo = StudentRepository(session)
         self.doc_repo = StudentDocumentRepository(session)
         self.audit_repo = AuditRepository(session)
+        self.storage = StorageClient()
+
+    # ==================================================================
+    # Private: Presigned URL enrichment
+    # ==================================================================
+
+    async def _enrich_with_download_url(
+        self,
+        response: StudentDocumentResponse,
+        school_id: int,
+    ) -> StudentDocumentResponse:
+        """
+        Attempt to generate a presigned download URL for the document.
+
+        If the physical file does not exist in R2 (ExternalServiceError
+        with reason ``not_found``), sets ``download_url = None`` and
+        continues.  Other storage errors also result in ``download_url =
+        None`` with a logged warning — a single broken file must not
+        crash the entire response.
+
+        Args:
+            response: The document response to enrich.
+            school_id: Tenant isolation key for R2 path scoping.
+
+        Returns:
+            The same response with ``download_url`` populated or ``None``.
+        """
+        try:
+            url = await self.storage.generate_presigned_url(
+                response.storage_path, school_id,
+            )
+            response.download_url = url
+        except ExternalServiceError:
+            logger.warning(
+                "Could not generate presigned URL for doc_id=%d "
+                "storage_path=%s school_id=%d — file may not exist in R2",
+                response.id, response.storage_path, school_id,
+            )
+            response.download_url = None
+        return response
 
     # ==================================================================
     # 1. Register Document
@@ -325,10 +367,13 @@ class StudentDocumentService:
             student_id, school_id, document_type=document_type,
         )
 
-        return [
-            StudentDocumentResponse.model_validate(doc)
-            for doc in documents
-        ]
+        results: list[StudentDocumentResponse] = []
+        for doc in documents:
+            response = StudentDocumentResponse.model_validate(doc)
+            await self._enrich_with_download_url(response, school_id)
+            results.append(response)
+
+        return results
 
     # ==================================================================
     # 4. Get Single Document
@@ -372,7 +417,9 @@ class StudentDocumentService:
                 resource_id=str(document_id),
             )
 
-        return StudentDocumentResponse.model_validate(document)
+        response = StudentDocumentResponse.model_validate(document)
+        await self._enrich_with_download_url(response, school_id)
+        return response
 
     # ==================================================================
     # 5. Pending Verification Dashboard

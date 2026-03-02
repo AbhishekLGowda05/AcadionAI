@@ -22,6 +22,7 @@ from uuid import UUID
 
 from app.core.exceptions import (
     InvalidDataError,
+    ResourceNotFoundError,
     StudentNotFoundError,
 )
 from sqlalchemy import text
@@ -131,6 +132,20 @@ class StudentClassService:
                     },
                 )
 
+            # ── Verify target class exists in this school ────────────────
+            class_check = await self.session.execute(
+                text(
+                    "SELECT class_id FROM classes "
+                    "WHERE class_id = :cid AND school_id = :sid"
+                ),
+                {"cid": data.class_id, "sid": school_id},
+            )
+            if class_check.first() is None:
+                raise ResourceNotFoundError(
+                    resource_type="Class",
+                    resource_id=str(data.class_id),
+                )
+
             # Guard: no-op if already in this class
             if student.current_class_id == data.class_id:
                 existing = await self.history_repo.get_current_assignment(
@@ -172,8 +187,8 @@ class StudentClassService:
             # temporarily NULL (e.g. race condition), the trigger falls
             # back to current_setting('app.current_school_id').
             await self.session.execute(
-                text("SET LOCAL app.current_school_id = :sid"),
-                {"sid": str(school_id)},
+                text("SELECT set_config('app.current_school_id', :val, true)"),
+                {"val": str(school_id)},
             )
             await self.student_repo.update(
                 student_id,
@@ -212,7 +227,7 @@ class StudentClassService:
 
             return ClassHistoryResponse.model_validate(history)
 
-        except (StudentNotFoundError, InvalidDataError):
+        except (StudentNotFoundError, InvalidDataError, ResourceNotFoundError):
             await self.session.rollback()
             raise
         except Exception:
@@ -280,7 +295,7 @@ class StudentClassService:
 
         Steps:
         1. Verify student is active.
-        2. Set academic_status = 'alumni'.
+        2. Set academic_status = 'graduated'.
         3. Deactivate is_active.
         4. Close all class history records.
         5. Audit log.
@@ -318,7 +333,7 @@ class StudentClassService:
 
             # ── Apply status changes ─────────────────────────────────────
             await self.student_repo.update_academic_status(
-                student_id, school_id, "alumni",
+                student_id, school_id, "graduated",
             )
             await self.student_repo.deactivate_student(student_id, school_id)
 
@@ -339,7 +354,7 @@ class StudentClassService:
                     "is_active": True,
                 },
                 "new_data": {
-                    "academic_status": "alumni",
+                    "academic_status": "graduated",
                     "is_active": False,
                     "notes": notes,
                 },

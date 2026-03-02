@@ -84,7 +84,7 @@ class Student(Base, SchoolIsolatedMixin, TimestampMixin):
         Name of the school the student transferred from (if applicable).
     academic_status : str
         PostgreSQL ENUM (``academic_status``): active, inactive,
-        transferred_out, alumni, deceased.  Default: 'active'.
+        graduated, transferred, expelled, suspended, on_leave.  Default: 'active'.
     blood_group : str | None
         Blood group (e.g. 'A+', 'O-').
     allergies : str | None
@@ -191,15 +191,16 @@ class Student(Base, SchoolIsolatedMixin, TimestampMixin):
     # ------------------------------------------------------------------
     academic_status: Mapped[str | None] = mapped_column(
         SAEnum(
-            "active", "inactive", "transferred_out", "alumni", "deceased",
+            "active", "inactive", "graduated", "transferred",
+            "expelled", "suspended", "on_leave",
             name="academic_status",
             create_type=False,
         ),
         nullable=True,
         server_default="active",
         comment=(
-            "PostgreSQL ENUM: active, inactive, transferred_out, alumni, deceased. "
-            "Default: 'active'"
+            "PostgreSQL ENUM: active, inactive, graduated, transferred, "
+            "expelled, suspended, on_leave. Default: 'active'"
         ),
     )
 

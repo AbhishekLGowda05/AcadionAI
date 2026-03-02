@@ -46,9 +46,11 @@ class AcademicStatus(str, Enum):  # noqa: UP042
 
     active = "active"
     inactive = "inactive"
-    transferred_out = "transferred_out"
-    alumni = "alumni"
-    deceased = "deceased"
+    graduated = "graduated"
+    transferred = "transferred"
+    expelled = "expelled"
+    suspended = "suspended"
+    on_leave = "on_leave"
 
 
 # ======================================================================

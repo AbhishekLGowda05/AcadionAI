@@ -222,6 +222,15 @@ class StudentDocumentResponse(BaseModel):
 
     notes: str | None = None
 
+    # Download URL (populated at response time by the service layer)
+    download_url: str | None = Field(
+        default=None,
+        description=(
+            "Presigned download URL for the file in object storage. "
+            "``null`` if the physical file is not currently available in R2."
+        ),
+    )
+
 
 # ======================================================================
 # List item (compact — for the document tab)
