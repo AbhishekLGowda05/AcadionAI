@@ -47,7 +47,6 @@ CREATE TABLE public.ai_usage_records (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -64,15 +63,13 @@ CREATE TABLE public.ai_usage_records (
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_pkey PRIMARY KEY (id, created_at),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id)
+  CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
 CREATE TABLE public.ai_usage_records_2026_01 (
   id bigint NOT NULL DEFAULT nextval('ai_usage_records_id_seq'::regclass),
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -88,7 +85,6 @@ CREATE TABLE public.ai_usage_records_2026_01 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_01_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -97,7 +93,6 @@ CREATE TABLE public.ai_usage_records_2026_02 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -113,7 +108,6 @@ CREATE TABLE public.ai_usage_records_2026_02 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_02_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -122,7 +116,6 @@ CREATE TABLE public.ai_usage_records_2026_03 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -138,7 +131,6 @@ CREATE TABLE public.ai_usage_records_2026_03 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_03_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -147,7 +139,6 @@ CREATE TABLE public.ai_usage_records_2026_04 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -163,7 +154,6 @@ CREATE TABLE public.ai_usage_records_2026_04 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_04_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -172,7 +162,6 @@ CREATE TABLE public.ai_usage_records_2026_05 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -188,7 +177,6 @@ CREATE TABLE public.ai_usage_records_2026_05 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_05_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -197,7 +185,6 @@ CREATE TABLE public.ai_usage_records_2026_06 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -213,7 +200,6 @@ CREATE TABLE public.ai_usage_records_2026_06 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_06_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -222,7 +208,6 @@ CREATE TABLE public.ai_usage_records_2026_07 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -238,7 +223,6 @@ CREATE TABLE public.ai_usage_records_2026_07 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_07_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -247,7 +231,6 @@ CREATE TABLE public.ai_usage_records_2026_08 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -263,7 +246,6 @@ CREATE TABLE public.ai_usage_records_2026_08 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_08_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -272,7 +254,6 @@ CREATE TABLE public.ai_usage_records_2026_09 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -288,7 +269,6 @@ CREATE TABLE public.ai_usage_records_2026_09 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_09_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -297,7 +277,6 @@ CREATE TABLE public.ai_usage_records_2026_10 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -313,7 +292,6 @@ CREATE TABLE public.ai_usage_records_2026_10 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_10_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -322,7 +300,6 @@ CREATE TABLE public.ai_usage_records_2026_11 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -338,7 +315,6 @@ CREATE TABLE public.ai_usage_records_2026_11 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_11_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -347,7 +323,6 @@ CREATE TABLE public.ai_usage_records_2026_12 (
   school_id integer NOT NULL,
   user_id uuid,
   feature character varying NOT NULL,
-  feature_flag_id integer,
   credits_used integer NOT NULL DEFAULT 0,
   estimated_cost_usd numeric DEFAULT 0.00,
   actual_cost_usd numeric,
@@ -363,7 +338,6 @@ CREATE TABLE public.ai_usage_records_2026_12 (
   error_message text,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT ai_usage_records_2026_12_pkey PRIMARY KEY (id, created_at),
-  CONSTRAINT ai_usage_records_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
   CONSTRAINT ai_usage_records_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT ai_usage_records_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id)
 );
@@ -1120,17 +1094,6 @@ CREATE TABLE public.exams (
   CONSTRAINT exams_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT exams_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id),
   CONSTRAINT exams_exam_type_id_fkey FOREIGN KEY (exam_type_id) REFERENCES public.exam_types(exam_type_id)
-);
-CREATE TABLE public.feature_flags (
-  id integer NOT NULL DEFAULT nextval('feature_flags_id_seq'::regclass),
-  module_id integer,
-  flag character varying NOT NULL,
-  description text,
-  default_enabled boolean DEFAULT false,
-  requires_credits boolean DEFAULT false,
-  estimated_cost_per_use numeric DEFAULT 0.00,
-  CONSTRAINT feature_flags_pkey PRIMARY KEY (id),
-  CONSTRAINT feature_flags_module_id_fkey FOREIGN KEY (module_id) REFERENCES public.modules(id)
 );
 CREATE TABLE public.fee_components (
   id integer NOT NULL DEFAULT nextval('fee_components_id_seq'::regclass),
@@ -2110,20 +2073,6 @@ CREATE TABLE public.school_events (
   CONSTRAINT school_events_pkey PRIMARY KEY (id),
   CONSTRAINT school_events_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
 );
-CREATE TABLE public.school_feature_flags (
-  id integer NOT NULL DEFAULT nextval('school_feature_flags_id_seq'::regclass),
-  school_id integer NOT NULL,
-  feature_flag_id integer NOT NULL,
-  enabled boolean DEFAULT false,
-  manually_disabled boolean DEFAULT false,
-  disabled_reason text,
-  enabled_by uuid,
-  updated_at timestamp with time zone DEFAULT now(),
-  CONSTRAINT school_feature_flags_pkey PRIMARY KEY (id),
-  CONSTRAINT school_feature_flags_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
-  CONSTRAINT school_feature_flags_feature_flag_id_fkey FOREIGN KEY (feature_flag_id) REFERENCES public.feature_flags(id),
-  CONSTRAINT school_feature_flags_enabled_by_fkey FOREIGN KEY (enabled_by) REFERENCES public.profiles(user_id)
-);
 CREATE TABLE public.school_modules (
   id integer NOT NULL DEFAULT nextval('school_modules_id_seq'::regclass),
   school_id integer NOT NULL,
@@ -3102,6 +3051,8 @@ CREATE TABLE public.teachers (
   is_active boolean DEFAULT true,
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
+  is_deleted boolean NOT NULL DEFAULT false,
+  deleted_at timestamp with time zone,
   CONSTRAINT teachers_pkey PRIMARY KEY (teacher_id),
   CONSTRAINT teachers_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
   CONSTRAINT teachers_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
@@ -3169,6 +3120,122 @@ CREATE TABLE public.timetable (
   CONSTRAINT timetable_period_id_fkey FOREIGN KEY (period_id) REFERENCES public.class_periods(period_id),
   CONSTRAINT timetable_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id),
   CONSTRAINT timetable_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teachers(teacher_id)
+);
+CREATE TABLE public.timetable_constraint_profiles (
+  id integer NOT NULL DEFAULT nextval('timetable_constraint_profiles_id_seq'::regclass),
+  school_id integer NOT NULL UNIQUE,
+  prayer_enabled boolean NOT NULL DEFAULT true,
+  language_sync_enabled boolean NOT NULL DEFAULT false,
+  class_teacher_period_1 boolean NOT NULL DEFAULT false,
+  no_subject_twice_daily boolean NOT NULL DEFAULT false,
+  core_morning_only boolean NOT NULL DEFAULT false,
+  subject_frequency_enabled boolean NOT NULL DEFAULT true,
+  teacher_load_bounds_enabled boolean NOT NULL DEFAULT true,
+  block_period_integrity boolean NOT NULL DEFAULT true,
+  resource_capacity_enabled boolean NOT NULL DEFAULT true,
+  substitution_reserve_count smallint NOT NULL DEFAULT 0 CHECK (substitution_reserve_count >= 0),
+  max_consecutive_default smallint NOT NULL DEFAULT 4 CHECK (max_consecutive_default >= 1 AND max_consecutive_default <= 5),
+  max_daily_load_variance smallint NOT NULL DEFAULT 4 CHECK (max_daily_load_variance >= 1 AND max_daily_load_variance <= 5),
+  periods_per_weekday smallint NOT NULL DEFAULT 8 CHECK (periods_per_weekday >= 4 AND periods_per_weekday <= 12),
+  period_duration_minutes smallint NOT NULL DEFAULT 45 CHECK (period_duration_minutes >= 20 AND period_duration_minutes <= 60),
+  prayer_duration_minutes smallint NOT NULL DEFAULT 30 CHECK (prayer_duration_minutes >= 10 AND prayer_duration_minutes <= 45),
+  recess_after_period smallint NOT NULL DEFAULT 2,
+  recess_duration_minutes smallint NOT NULL DEFAULT 20,
+  lunch_after_period smallint NOT NULL DEFAULT 5,
+  lunch_duration_minutes smallint NOT NULL DEFAULT 40,
+  saturday_periods smallint NOT NULL DEFAULT 4 CHECK (saturday_periods >= 0 AND saturday_periods <= 6),
+  soft_weights jsonb NOT NULL DEFAULT '{"core_morning": 3, "minimize_gaps": 5, "teacher_balance": 10, "avoid_pe_period_1": 4, "leisure_afternoon": 2, "specialist_priority": 8, "teacher_free_period": 2, "avoid_pe_after_lunch": 3, "subject_distribution": 5, "fair_slot_distribution": 5}'::jsonb,
+  default_time_limit_seconds integer NOT NULL DEFAULT 120 CHECK (default_time_limit_seconds >= 30 AND default_time_limit_seconds <= 600),
+  profile_name text DEFAULT 'Default'::text,
+  notes text,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_by uuid,
+  CONSTRAINT timetable_constraint_profiles_pkey PRIMARY KEY (id),
+  CONSTRAINT timetable_constraint_profiles_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT timetable_constraint_profiles_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id)
+);
+CREATE TABLE public.timetable_generated (
+  id integer NOT NULL DEFAULT nextval('timetable_generated_id_seq'::regclass),
+  school_id integer NOT NULL,
+  job_id text NOT NULL,
+  academic_year_id integer,
+  label text,
+  is_active boolean NOT NULL DEFAULT false,
+  activated_at timestamp with time zone,
+  activated_by uuid,
+  r2_result_key text NOT NULL,
+  r2_excel_key text,
+  r2_pdf_key text,
+  solver_status text NOT NULL CHECK (solver_status = ANY (ARRAY['OPTIMAL'::text, 'FEASIBLE'::text, 'INFEASIBLE'::text, 'TIMEOUT'::text, 'ERROR'::text])),
+  relaxed_constraints ARRAY DEFAULT '{}'::text[],
+  num_classes smallint,
+  num_teachers smallint,
+  num_periods integer,
+  has_local_swaps boolean NOT NULL DEFAULT false,
+  swap_count integer NOT NULL DEFAULT 0,
+  last_swap_at timestamp with time zone,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT timetable_generated_pkey PRIMARY KEY (id),
+  CONSTRAINT timetable_generated_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT timetable_generated_job_id_fkey FOREIGN KEY (job_id) REFERENCES public.timetable_solver_jobs(job_id),
+  CONSTRAINT timetable_generated_activated_by_fkey FOREIGN KEY (activated_by) REFERENCES auth.users(id)
+);
+CREATE TABLE public.timetable_solver_jobs (
+  job_id text NOT NULL,
+  school_id integer NOT NULL,
+  status text NOT NULL DEFAULT 'queued'::text CHECK (status = ANY (ARRAY['queued'::text, 'running'::text, 'diagnostics'::text, 'completed'::text, 'failed'::text, 'cancelled'::text])),
+  progress smallint NOT NULL DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
+  solver_status text CHECK ((solver_status = ANY (ARRAY['OPTIMAL'::text, 'FEASIBLE'::text, 'INFEASIBLE'::text, 'TIMEOUT'::text, 'ERROR'::text])) OR solver_status IS NULL),
+  r2_result_key text,
+  r2_presigned_url text,
+  r2_url_expires_at timestamp with time zone,
+  time_limit_seconds integer,
+  solve_time_seconds double precision,
+  phase1_time_seconds double precision,
+  phase2_time_seconds double precision,
+  relaxed_constraints ARRAY DEFAULT '{}'::text[],
+  input_hash text,
+  force_fresh boolean DEFAULT true,
+  error_message text,
+  diagnostics_summary jsonb DEFAULT '[]'::jsonb,
+  input_summary jsonb DEFAULT '{}'::jsonb,
+  worker_id text,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  started_at timestamp with time zone,
+  completed_at timestamp with time zone,
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT timetable_solver_jobs_pkey PRIMARY KEY (job_id),
+  CONSTRAINT timetable_solver_jobs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
+);
+CREATE TABLE public.timetable_swap_audit (
+  id bigint NOT NULL DEFAULT nextval('timetable_swap_audit_id_seq'::regclass),
+  school_id integer NOT NULL,
+  timetable_id integer,
+  job_id text,
+  section_id text NOT NULL,
+  swap_a_day text NOT NULL,
+  swap_a_period smallint NOT NULL,
+  swap_a_subject text,
+  swap_a_teacher text,
+  swap_b_day text NOT NULL,
+  swap_b_period smallint NOT NULL,
+  swap_b_subject text,
+  swap_b_teacher text,
+  was_valid boolean NOT NULL,
+  violation_count smallint DEFAULT 0,
+  warning_count smallint DEFAULT 0,
+  violations_snapshot jsonb DEFAULT '[]'::jsonb,
+  was_admin_override boolean NOT NULL DEFAULT false,
+  override_reason text,
+  performed_by uuid,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT timetable_swap_audit_pkey PRIMARY KEY (id),
+  CONSTRAINT timetable_swap_audit_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
+  CONSTRAINT timetable_swap_audit_timetable_id_fkey FOREIGN KEY (timetable_id) REFERENCES public.timetable_generated(id),
+  CONSTRAINT timetable_swap_audit_job_id_fkey FOREIGN KEY (job_id) REFERENCES public.timetable_solver_jobs(job_id),
+  CONSTRAINT timetable_swap_audit_performed_by_fkey FOREIGN KEY (performed_by) REFERENCES auth.users(id)
 );
 CREATE TABLE public.transport_daily_reports (
   id bigint NOT NULL DEFAULT nextval('transport_daily_reports_id_seq'::regclass),

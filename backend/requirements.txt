@@ -47,7 +47,7 @@ python-json-logger==2.0.7
 
 # Background Jobs
 apscheduler==3.10.4
-
+openpyxl==3.1.2
 # Utilities
 orjson==3.9.15
 python-dotenv==1.0.1

@@ -1,0 +1,1112 @@
+[
+  {
+    "schemaname": "public",
+    "tablename": "academic_years",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "achievement_categories",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "admission_leads",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_01",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_02",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_03",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_04",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_05",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_06",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_07",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_08",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_09",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_10",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_11",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records_2026_12",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "announcements",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "apscheduler_jobs",
+    "rowsecurity": false
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_01",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_02",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_03",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_04",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_05",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_06",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_07",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_08",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_09",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_10",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_11",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs_2026_12",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "baseline_assessment_scores",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "baseline_assessments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "biometric_devices",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "biometric_logs",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "campaign_recipients",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "certificate_issuance",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "certificate_templates",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "class_diary_entries",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "class_fee_structure",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "class_history",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "class_periods",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "class_subjects",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "classes",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "club_activities",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "club_activity_participation",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "club_activity_schedule",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "club_memberships",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "club_position_holders",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "club_positions",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "clubs",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "co_scholastic_areas",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "co_scholastic_grades",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "communication_approvals",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "communication_campaigns",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curriculum_structure",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "device_tokens",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "discounts",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "employee_salary_structure",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "employment_statuses",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "enquiry_follow_ups",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exam_class_mapping",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exam_types",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exams",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "fee_components",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "fee_template_components",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "fee_templates",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "fee_terms",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "gateway_webhook_events",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "goods_receipt_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "goods_receipts",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grade_definitions",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grading_scales",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_categories",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_damaged_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_issue_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_issues",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_stock",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_stock_locations",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_stock_transfer_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_stock_transfers",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_vendors",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoice_applied_discounts",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoice_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoices",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "issue_categories",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "issue_comments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "issues",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "job_applications",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "job_postings",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_book_categories",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_book_copies",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_book_reservations",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_books",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_digital_resources",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_fine_settings",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_publishers",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_transactions",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_vendors",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "lms_assessment_attempts",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "lms_assessment_questions",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "lms_assignment_submissions",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "lms_assignments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "lms_online_assessments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "login_attempts",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "marks",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "modules",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_questions",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_results",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exams",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payment_allocations",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payment_reconciliation",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payroll_components",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payroll_entries",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "payroll_runs",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "pre_admission_exams",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "pre_admission_registrations",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "profiles",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_order_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_orders",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requisition_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requisitions",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_rfqs",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "question_bank",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "refunds",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "report_card_templates",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "roles_definition",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_ai_quotas",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_config_cache",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_events",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_modules",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_settings",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "schools",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "service_api_keys",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "skill_categories",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "skills",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_attendance",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_feedback",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_feedback_cycles",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_inventory_assignments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_late_arrivals",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_leaves",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_professional_development",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_shift_assignments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_shifts",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_tasks",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_wall_comments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_wall_likes",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_wall_posts",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "store_order_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "store_orders",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "store_size_groups",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "stream_subjects",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "streams",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_achievements",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_additional_fees",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_01",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_02",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_03",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_04",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_05",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_06",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_07",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_08",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_09",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_10",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_11",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_attendance_2026_12",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_contacts",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_diary_entries",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_documents",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_fee_discounts",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_measurements",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_objective_answers",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_objective_answers_2026_02",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_objective_answers_2026_03",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_report_cards",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_skill_assessments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_transport_assignments",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "students",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "subjects",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "syllabus_coverage",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "tc_requests",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "teacher_subjects",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "teachers",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "teaching_plan_templates",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "teaching_plans",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "timetable",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "timetable_constraint_profiles",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "timetable_generated",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "timetable_solver_jobs",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "timetable_swap_audit",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_daily_reports",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_route_changes",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_routes",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_stops",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_01",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_02",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_03",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_04",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_05",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_06",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_07",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_08",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_09",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_10",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_11",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_tracking_2026_12",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_vehicle_documents",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_vehicle_maintenance",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_vehicle_tracking",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "transport_vehicles",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "user_preferences",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "user_roles",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vendor_quotation_items",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "vendor_quotations",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "voice_announcement_deliveries",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "voice_announcements",
+    "rowsecurity": true
+  },
+  {
+    "schemaname": "public",
+    "tablename": "voice_sms_campaigns",
+    "rowsecurity": true
+  }
+]

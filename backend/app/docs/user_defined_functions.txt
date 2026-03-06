@@ -1,0 +1,502 @@
+[
+  {
+    "schema": "auth",
+    "function_name": "email",
+    "definition": "CREATE OR REPLACE FUNCTION auth.email()\n RETURNS text\n LANGUAGE sql\n STABLE\nAS $function$\n  select \n  coalesce(\n    nullif(current_setting('request.jwt.claim.email', true), ''),\n    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email')\n  )::text\n$function$\n"
+  },
+  {
+    "schema": "auth",
+    "function_name": "jwt",
+    "definition": "CREATE OR REPLACE FUNCTION auth.jwt()\n RETURNS jsonb\n LANGUAGE sql\n STABLE\nAS $function$\n  select \n    coalesce(\n        nullif(current_setting('request.jwt.claim', true), ''),\n        nullif(current_setting('request.jwt.claims', true), '')\n    )::jsonb\n$function$\n"
+  },
+  {
+    "schema": "auth",
+    "function_name": "role",
+    "definition": "CREATE OR REPLACE FUNCTION auth.role()\n RETURNS text\n LANGUAGE sql\n STABLE\nAS $function$\n  select \n  coalesce(\n    nullif(current_setting('request.jwt.claim.role', true), ''),\n    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')\n  )::text\n$function$\n"
+  },
+  {
+    "schema": "auth",
+    "function_name": "uid",
+    "definition": "CREATE OR REPLACE FUNCTION auth.uid()\n RETURNS uuid\n LANGUAGE sql\n STABLE\nAS $function$\n  select \n  coalesce(\n    nullif(current_setting('request.jwt.claim.sub', true), ''),\n    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')\n  )::uuid\n$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "armor",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.armor(bytea)\n RETURNS text\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_armor$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "armor",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.armor(bytea, text[], text[])\n RETURNS text\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_armor$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "crypt",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.crypt(text, text)\n RETURNS text\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_crypt$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "dearmor",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.dearmor(text)\n RETURNS bytea\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_dearmor$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "decrypt",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.decrypt(bytea, bytea, text)\n RETURNS bytea\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_decrypt$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "decrypt_iv",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.decrypt_iv(bytea, bytea, bytea, text)\n RETURNS bytea\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_decrypt_iv$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "digest",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.digest(bytea, text)\n RETURNS bytea\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_digest$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "digest",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.digest(text, text)\n RETURNS bytea\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_digest$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "encrypt",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.encrypt(bytea, bytea, text)\n RETURNS bytea\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_encrypt$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "encrypt_iv",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.encrypt_iv(bytea, bytea, bytea, text)\n RETURNS bytea\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_encrypt_iv$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gen_random_bytes",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gen_random_bytes(integer)\n RETURNS bytea\n LANGUAGE c\n PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_random_bytes$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gen_random_uuid",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gen_random_uuid()\n RETURNS uuid\n LANGUAGE c\n PARALLEL SAFE\nAS '$libdir/pgcrypto', $function$pg_random_uuid$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gen_salt",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gen_salt(text)\n RETURNS text\n LANGUAGE c\n PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_gen_salt$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gen_salt",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gen_salt(text, integer)\n RETURNS text\n LANGUAGE c\n PARALLEL SAFE STRICT\nAS '$libdir/pgcrypto', $function$pg_gen_salt_rounds$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_btree_consistent",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_btree_consistent(internal, smallint, anyelement, integer, internal, internal)\n RETURNS boolean\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_btree_consistent$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_anyenum",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_anyenum(anyenum, anyenum, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_anyenum$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_bit",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_bit(bit, bit, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_bit$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_bool",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_bool(boolean, boolean, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_bool$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_bpchar",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_bpchar(character, character, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_bpchar$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_bytea",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_bytea(bytea, bytea, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_bytea$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_char",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_char(\"char\", \"char\", smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_char$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_cidr",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_cidr(cidr, cidr, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_cidr$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_date",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_date(date, date, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_date$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_float4",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_float4(real, real, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_float4$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_float8",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_float8(double precision, double precision, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_float8$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_inet",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_inet(inet, inet, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_inet$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_int2",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_int2(smallint, smallint, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_int2$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_int4",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_int4(integer, integer, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_int4$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_int8",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_int8(bigint, bigint, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_int8$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_interval",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_interval(interval, interval, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_interval$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_macaddr",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_macaddr(macaddr, macaddr, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_macaddr$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_macaddr8",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_macaddr8(macaddr8, macaddr8, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_macaddr8$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_money",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_money(money, money, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_money$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_name",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_name(name, name, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_name$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_numeric",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_numeric(numeric, numeric, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_numeric$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_oid",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_oid(oid, oid, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_oid$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_text",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_text(text, text, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_text$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_time",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_time(time without time zone, time without time zone, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_time$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_timestamp",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_timestamp(timestamp without time zone, timestamp without time zone, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_timestamp$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_timestamptz",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_timestamptz(timestamp with time zone, timestamp with time zone, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_timestamptz$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_timetz",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_timetz(time with time zone, time with time zone, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_timetz$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_uuid",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_uuid(uuid, uuid, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_uuid$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_compare_prefix_varbit",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_compare_prefix_varbit(bit varying, bit varying, smallint, internal)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_compare_prefix_varbit$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_enum_cmp",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_enum_cmp(anyenum, anyenum)\n RETURNS integer\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_enum_cmp$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_anyenum",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_anyenum(anyenum, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_anyenum$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_bit",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_bit(bit, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_bit$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_bool",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_bool(boolean, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_bool$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_bpchar",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_bpchar(character, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_bpchar$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_bytea",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_bytea(bytea, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_bytea$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_char",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_char(\"char\", internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_char$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_cidr",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_cidr(cidr, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_cidr$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_date",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_date(date, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_date$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_float4",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_float4(real, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_float4$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_float8",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_float8(double precision, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_float8$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_inet",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_inet(inet, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_inet$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_int2",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_int2(smallint, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_int2$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_int4",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_int4(integer, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_int4$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_int8",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_int8(bigint, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_int8$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_interval",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_interval(interval, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_interval$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_macaddr",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_macaddr(macaddr, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_macaddr$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_macaddr8",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_macaddr8(macaddr8, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_macaddr8$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_money",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_money(money, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_money$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_name",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_name(name, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_name$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_numeric",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_numeric(numeric, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_numeric$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_oid",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_oid(oid, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_oid$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_text",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_text(text, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_text$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_time",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_time(time without time zone, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_time$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_timestamp",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_timestamp(timestamp without time zone, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_timestamp$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_timestamptz",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_timestamptz(timestamp with time zone, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_timestamptz$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_timetz",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_timetz(time with time zone, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_timetz$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_trgm",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_trgm(text, internal, smallint, internal, internal, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE PARALLEL SAFE STRICT\nAS '$libdir/pg_trgm', $function$gin_extract_query_trgm$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_uuid",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_uuid(uuid, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_uuid$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_query_varbit",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_query_varbit(bit varying, internal, smallint, internal, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_query_varbit$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_anyenum",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_anyenum(anyenum, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_anyenum$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_bit",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_bit(bit, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_bit$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_bool",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_bool(boolean, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_bool$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_bpchar",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_bpchar(character, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_bpchar$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_bytea",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_bytea(bytea, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_bytea$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_char",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_char(\"char\", internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_char$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_cidr",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_cidr(cidr, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_cidr$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_date",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_date(date, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_date$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_float4",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_float4(real, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_float4$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_float8",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_float8(double precision, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_float8$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_inet",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_inet(inet, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_inet$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_int2",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_int2(smallint, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_int2$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_int4",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_int4(integer, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_int4$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_int8",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_int8(bigint, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_int8$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_interval",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_interval(interval, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_interval$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_macaddr",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_macaddr(macaddr, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_macaddr$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_macaddr8",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_macaddr8(macaddr8, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_macaddr8$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_money",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_money(money, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_money$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_name",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_name(name, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_name$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_numeric",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_numeric(numeric, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_numeric$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_oid",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_oid(oid, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_oid$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_text",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_text(text, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_text$function$\n"
+  },
+  {
+    "schema": "extensions",
+    "function_name": "gin_extract_value_time",
+    "definition": "CREATE OR REPLACE FUNCTION extensions.gin_extract_value_time(time without time zone, internal)\n RETURNS internal\n LANGUAGE c\n IMMUTABLE STRICT\nAS '$libdir/btree_gin', $function$gin_extract_value_time$function$\n"
+  }
+]
