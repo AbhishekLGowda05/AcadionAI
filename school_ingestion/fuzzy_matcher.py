@@ -20,23 +20,26 @@ def _clean_name(name: str) -> str:
 
 def fuzzy_match_teacher(
     input_name: str,
-    teacher_list: list[dict[str, Any]],
+    teacher_list: list[dict[str, Any]] | list[str],
     threshold: float = 0.6,
-) -> dict[str, Any] | None:
+) -> dict[str, Any] | str | None:
     """
-    Return the best-matching teacher dict or None if confidence < threshold.
+    Return the best-matching teacher (dict or string) or None if confidence < threshold.
 
-    Each dict must have a 'full_name' key.
+    Accepts a list of dicts (each with a 'full_name' key) or a list of plain strings.
     """
     if not input_name or not teacher_list:
         return None
 
     input_clean = _clean_name(input_name)
-    best_match: dict[str, Any] | None = None
+    best_match: dict[str, Any] | str | None = None
     best_ratio: float = 0.0
 
     for teacher in teacher_list:
-        teacher_clean = _clean_name(teacher.get("full_name", ""))
+        if isinstance(teacher, dict):
+            teacher_clean = _clean_name(teacher.get("full_name", ""))
+        else:
+            teacher_clean = _clean_name(str(teacher))
         ratio = SequenceMatcher(None, input_clean, teacher_clean).ratio()
         if ratio > best_ratio:
             best_ratio = ratio
@@ -68,14 +71,14 @@ SUBJECT_ALIASES: dict[str, str] = {
 
 def fuzzy_match_subject(
     input_name: str,
-    subject_list: list[dict[str, Any]],
+    subject_list: list[dict[str, Any]] | list[str],
     threshold: float = 0.6,
-) -> dict[str, Any] | None:
+) -> dict[str, Any] | str | None:
     """
-    Return the best-matching subject dict or None.
+    Return the best-matching subject (dict or string) or None.
 
     Checks: exact → alias → fuzzy.
-    Each dict must have a 'name' key.
+    Accepts a list of dicts (each with a 'name' key) or a list of plain strings.
     """
     if not input_name or not subject_list:
         return None
@@ -84,22 +87,24 @@ def fuzzy_match_subject(
 
     # Exact match
     for subj in subject_list:
-        if subj.get("name", "").strip().lower() == input_lower:
+        subj_name = subj.get("name", "") if isinstance(subj, dict) else str(subj)
+        if subj_name.strip().lower() == input_lower:
             return subj
 
     # Alias match
     alias_canonical = SUBJECT_ALIASES.get(input_lower)
     if alias_canonical:
         for subj in subject_list:
-            if subj.get("name", "").strip().lower() == alias_canonical.lower():
+            subj_name = subj.get("name", "") if isinstance(subj, dict) else str(subj)
+            if subj_name.strip().lower() == alias_canonical.lower():
                 return subj
 
     # Fuzzy match
-    best_match: dict[str, Any] | None = None
+    best_match: dict[str, Any] | str | None = None
     best_ratio: float = 0.0
 
     for subj in subject_list:
-        subj_lower = subj.get("name", "").strip().lower()
+        subj_lower = (subj.get("name", "") if isinstance(subj, dict) else str(subj)).strip().lower()
         ratio = SequenceMatcher(None, input_lower, subj_lower).ratio()
         if ratio > best_ratio:
             best_ratio = ratio

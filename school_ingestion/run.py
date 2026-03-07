@@ -3,10 +3,23 @@
 CLI entry point for the School Data Ingestion Pipeline.
 
 Usage:
+    # Academic only
     python run.py --academic data/academic.xlsx
+
+    # Academic + Financial (combined run)
     python run.py --academic data/academic.xlsx --financial data/financial.xlsx
-    python run.py --academic data/academic.xlsx --force
+
+    # Financial only (school must already exist)
+    python run.py --financial data/financial.xlsx --school-id 13
+
+    # Dry-run (parse + validate, no DB writes)
+    python run.py --financial data/financial.xlsx --school-id 13 --dry-run
+
+    # Custom .env path
     python run.py --academic data/academic.xlsx --env /path/to/.env
+
+    # Force re-ingestion even if file hash matches
+    python run.py --academic data/academic.xlsx --force
 """
 
 from __future__ import annotations
@@ -26,8 +39,10 @@ if SCRIPT_DIR not in sys.path:
 from auth_service import SupabaseAdminAuth
 from config import load_config
 from db import create_session_factory
+from excel_parser import detect_file_type
 from pipeline import SchoolIngestionPipeline
 from report import IngestionReport
+from sqlalchemy import text
 
 
 def _setup_logging(verbose: bool = False) -> None:
@@ -59,7 +74,25 @@ async def _run(args: argparse.Namespace) -> IngestionReport:
             session=session,
             auth=auth,
             admin_uuid=cfg["ADMIN_UUID"],
+            dry_run=args.dry_run,
         )
+
+        # Pre-load school_id if financial-only run
+        if args.school_id and not args.academic:
+            pipeline._school_id = args.school_id
+            # Load academic_year_id from DB
+            result = await session.execute(
+                text("SELECT id FROM public.academic_years WHERE school_id = :sid AND is_active = true LIMIT 1"),
+                {"sid": args.school_id},
+            )
+            ay_row = result.fetchone()
+            if ay_row:
+                pipeline._academic_year_id = int(ay_row[0])
+            else:
+                logger_run = logging.getLogger("run")
+                logger_run.error("No active academic year found for school_id=%d", args.school_id)
+                sys.exit(1)
+
         report = await pipeline.run(
             academic_path=args.academic,
             financial_path=args.financial,
@@ -97,10 +130,24 @@ def main() -> None:
         help="Force re-ingestion even if the file hash matches a previous run",
     )
     parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        dest="dry_run",
+        help="Parse + validate only, no DB writes, no auth users created",
+    )
+    parser.add_argument(
         "--verbose", "-v",
         action="store_true",
         default=False,
         help="Enable debug-level logging",
+    )
+    parser.add_argument(
+        "--school-id",
+        metavar="SCHOOL_ID",
+        type=int,
+        help="School ID to use when running --financial without --academic",
+        default=None,
     )
 
     args = parser.parse_args()
@@ -113,6 +160,37 @@ def main() -> None:
         if path and not os.path.isfile(path):
             parser.error(f"{label} file not found: {path}")
 
+    # ── Auto-detect file-type mismatches ────────────────────────────────
+    if args.academic:
+        ftype = detect_file_type(args.academic)
+        if ftype == "financial":
+            hint = f'python run.py --financial "{args.academic}"'
+            if args.school_id:
+                hint += f" --school-id {args.school_id}"
+            else:
+                hint += " --school-id <SCHOOL_ID>"
+            parser.error(
+                f"The file passed to --academic appears to be a FINANCIAL template "
+                f"(detected financial sheet names, no academic sheets).\n"
+                f"Did you mean:\n  {hint}"
+            )
+
+    if args.financial:
+        ftype = detect_file_type(args.financial)
+        if ftype == "academic":
+            hint = f'python run.py --academic "{args.financial}"'
+            parser.error(
+                f"The file passed to --financial appears to be an ACADEMIC template "
+                f"(detected academic sheet names, no financial sheets).\n"
+                f"Did you mean:\n  {hint}"
+            )
+
+    if args.financial and not args.academic and not args.school_id:
+        parser.error(
+            "--financial without --academic requires --school-id SCHOOL_ID.\n"
+            "Example: python run.py --financial data/financial.xlsx --school-id 42"
+        )
+
     _setup_logging(args.verbose)
     logger = logging.getLogger("run")
 
@@ -124,6 +202,7 @@ def main() -> None:
     if args.financial:
         logger.info("Financial file: %s", args.financial)
     logger.info("Force mode    : %s", args.force)
+    logger.info("Dry run       : %s", args.dry_run)
     logger.info("=" * 60)
 
     report = asyncio.run(_run(args))
@@ -133,14 +212,14 @@ def main() -> None:
     print("INGESTION REPORT")
     print("=" * 60)
 
-    summary = report.to_dict()
+    summary = report.finalize()
     print(json.dumps(summary, indent=2, default=str))
 
     if report.errors:
         print(f"\n❌ Pipeline finished with {len(report.errors)} error(s)")
         sys.exit(1)
     else:
-        warning_count = sum(len(w) for w in report.phase_warnings.values())
+        warning_count = len(report.warnings)
         print(f"\n✅ Pipeline completed successfully ({warning_count} warning(s))")
         sys.exit(0)
 

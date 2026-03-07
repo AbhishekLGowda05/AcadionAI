@@ -51,7 +51,7 @@ async def upsert_school_setting(
     description: str | None = None,
 ) -> None:
     """Upsert a school_settings row by (school_id, setting_key)."""
-    val_json = json.dumps(setting_value) if not isinstance(setting_value, str) else setting_value
+    val_json = json.dumps(setting_value)
 
     existing = await get_existing_row(
         db, "school_settings",

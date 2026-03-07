@@ -235,6 +235,15 @@ class DiscountRow(BaseModel):
     applicable_components: str = "ALL"
 
 
+# ── Payment Term Overrides ──────────────────────────────────────────────────
+
+class PaymentTermOverrideRow(BaseModel):
+    admission_number: str | None = None
+    student_name: str | None = None
+    payment_term: str = "Quarterly"   # YEARLY / QUARTERLY / MONTHLY
+    reason: str | None = None
+
+
 # ── School Events / Holidays ───────────────────────────────────────────────
 
 class HolidayRow(BaseModel):
@@ -267,3 +276,4 @@ class ParsedFinancialData(BaseModel):
     settings: FinancialSettingsRow
     fee_components: list[FeeComponentRow] = Field(default_factory=list)
     discounts: list[DiscountRow] = Field(default_factory=list)
+    payment_term_overrides: list[PaymentTermOverrideRow] = Field(default_factory=list)

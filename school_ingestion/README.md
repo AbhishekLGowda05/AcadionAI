@@ -2,8 +2,8 @@
 
 **Standalone, autonomous, idempotent** CLI tool for bulk-loading a school's data into AcadionAI's Supabase-backed PostgreSQL database.
 
-> **Completely independent of the backend server.**  
-> No API endpoint. No deployment. Runs entirely on your local machine.  
+> **Completely independent of the backend server.**
+> No API endpoint. No deployment. Runs entirely on your local machine.
 > Point it at Excel files → it provisions everything in Supabase.
 
 ---
@@ -14,14 +14,15 @@
 2. [How It Works — Architecture Overview](#how-it-works--architecture-overview)
 3. [Internal Flow — Step by Step](#internal-flow--step-by-step)
 4. [The 11 Phases Explained](#the-11-phases-explained)
-5. [Data Transformation Rules](#data-transformation-rules)
-6. [Idempotency & Safety Guarantees](#idempotency--safety-guarantees)
-7. [Setup & Installation](#setup--installation)
-8. [Commands Reference](#commands-reference)
-9. [Excel Template Format](#excel-template-format)
-10. [Environment Variables](#environment-variables)
+5. [Database Schema Alignment](#database-schema-alignment)
+6. [Data Transformation Rules](#data-transformation-rules)
+7. [Idempotency & Safety Guarantees](#idempotency--safety-guarantees)
+8. [Setup & Installation](#setup--installation)
+9. [Commands Reference](#commands-reference)
+10. [Excel Template Format](#excel-template-format)
 11. [Output — Reading the Report](#output--reading-the-report)
 12. [Troubleshooting](#troubleshooting)
+13. [Known Issues & Changelog](#known-issues--changelog)
 
 ---
 
@@ -36,7 +37,7 @@ school_ingestion/               ← entire tool lives here, nothing outside
 │
 ├── auth_service.py             ← Supabase GoTrue Admin API wrapper
 ├── db.py                       ← SQLAlchemy AsyncSession factory
-├── config.py                   ← .env loader
+├── config.py                   ← .env loader (4 required vars)
 │
 ├── models.py                   ← 14 Pydantic models (intermediate data shapes)
 ├── validators.py               ← phone, email, gender, name, date normalisation
@@ -46,7 +47,9 @@ school_ingestion/               ← entire tool lives here, nothing outside
 ├── report.py                   ← IngestionReport accumulator
 │
 ├── requirements.txt            ← Python dependencies (no FastAPI)
-├── .env.example                ← credential template
+├── .env                        ← credentials (git-ignored)
+├── migrations/                 ← SQL patches for schema fixes
+│   └── 20260306120000_fix_grade_level_constraint.sql
 └── README.md                   ← this file
 ```
 
@@ -112,13 +115,13 @@ The pipeline has **two separate I/O paths** running in the same async context:
 
 ## Internal Flow — Step by Step
 
-When you run `python run.py --academic academic.xlsx --financial financial.xlsx`, here is exactly what happens:
+When you run `python run.py --academic academic.xlsx --financial financial.xlsx`:
 
 ```
 run.py
   │
   ├─ parse CLI args
-  ├─ load_config() → reads .env → {"SUPABASE_URL", "SERVICE_ROLE_KEY", "DATABASE_URL", "ADMIN_UUID"}
+  ├─ load_config() → reads .env → {SUPABASE_URL, SERVICE_ROLE_KEY, DATABASE_URL, ADMIN_UUID}
   ├─ create_session_factory(DATABASE_URL) → SQLAlchemy sessionmaker
   ├─ SupabaseAdminAuth(SUPABASE_URL, SERVICE_ROLE_KEY) → httpx client
   │
@@ -142,14 +145,14 @@ pipeline.run()
   │   └─ returns ParsedFinancialData (fee_components, discounts, settings)
   │
   ├─ Phase 0  → verify seeds
-  ├─ Phase 1  → school + academic year          ─┐
-  ├─ Phase 2  → subjects                          │
-  ├─ Phase 3  → teachers                          │  each phase:
-  ├─ Phase 4  → classes                           │  SELECT to check existence
-  ├─ Phase 5  → class-subject mapping             │  INSERT or UPDATE
-  ├─ Phase 6  → students (batches of 50)          │  session.flush()
-  ├─ Phase 7  → exams                             │
-  ├─ Phase 8  → fee terms + components           ─┘
+  ├─ Phase 1  → school + academic year
+  ├─ Phase 2  → subjects
+  ├─ Phase 3  → teachers
+  ├─ Phase 4  → classes
+  ├─ Phase 5  → class-subject mapping
+  ├─ Phase 6  → students (batches of 50)
+  ├─ Phase 7  → exams
+  ├─ Phase 8  → fee terms + components
   ├─ Phase 9  → discounts
   ├─ Phase 10 → holidays
   │
@@ -169,38 +172,37 @@ run.py
 ### Phase 0 — Verify Seeds
 
 Checks that the seed tables populated by Supabase migrations are non-empty:
-- `public.roles` (student, teacher, parent, admin, etc.)
-- `public.feature_flags`
+- `public.roles_definition` (student, teacher, parent, admin, etc.)
 - `public.grading_scales`
 
-Logs a warning if any are empty — the pipeline continues but features that depend on them may break.
+Logs a warning if any are empty — the pipeline continues but dependent features may break.
 
 ---
 
 ### Phase 1 — School + Academic Year
 
-**School:**
-- Looks up `schools` by `name`.
-- If found → `UPDATE` mutable fields (address, principal, UDISE code, etc.).
-- If not found → `INSERT` with a new UUID.
-- After upsert → copies all rows from `feature_flags` into `school_feature_flags` using `INSERT...SELECT...WHERE NOT EXISTS`.
+**School** (`public.schools` — PK: `school_id` INTEGER, auto-increment):
+- Looks up by `name` → `SELECT school_id FROM public.schools WHERE name = :n`.
+- If found → `UPDATE` mutable fields (address, principal, UDISE code, etc.) using `WHERE school_id = :sid`.
+- If not found → `INSERT` **without** specifying `school_id` (the DB auto-generates it via serial sequence) → uses `RETURNING school_id` to capture the assigned integer.
+- `self._school_id` is stored as **`int`** (not UUID) and used as FK in all subsequent phases.
 - Assigns `ADMIN_UUID` to the school via `user_roles` (ON CONFLICT DO NOTHING).
 
-**Academic Year:**
-- Looks up `academic_years` by `(school_id, name)`.
+**Academic Year** (`public.academic_years` — PK: `id` UUID):
+- Looks up by `(school_id, name)`.
 - If found → reuses the existing ID.
-- If not found → `INSERT` with `is_active = true`.
+- If not found → `INSERT` with a new `_uuid()` and `is_active = true`.
 
-Both IDs are stored on the pipeline instance (`self._school_id`, `self._academic_year_id`) and reused by all subsequent phases.
+Both IDs are stored on the pipeline instance (`self._school_id: int`, `self._academic_year_id: str`) and reused by all subsequent phases.
 
 ---
 
 ### Phase 2 — Subjects
 
-For each row in the **Subjects** sheet:
+For each row in the **Subjects** sheet (`public.subjects` — PK: `id` UUID):
 - Look up by `(school_id, name)`.
 - If exists → `UPDATE` type flags (`is_language`, `is_elective`, `is_compulsory`, `language_level`).
-- If not → `INSERT`.
+- If not → `INSERT` with a new UUID.
 - Stores `lower(name) → subject_id` in `self._subject_map` cache for Phase 5.
 
 `language_level` is auto-inferred from the subject name if the sheet doesn't supply it (English=1, Kannada=2, Hindi=3).
@@ -224,26 +226,26 @@ TeacherRow
     │
     ├─ auth_service.create_user()
     │   POST /auth/v1/admin/users
-    │   {email, password, email_confirm:true, app_metadata:{school_id,role}, user_metadata:{...}}
-    │   If 422 → _fetch_user_by_email() → returns existing user
+    │   If 422 → _fetch_user_by_email() → returns existing user_id
     │   Returns user_id (UUID from auth.users)
     │
     ├─ handle_new_user trigger fires in Supabase:
-    │   INSERT INTO profiles (id, ...) WHERE id = auth.users.id
+    │   INSERT INTO profiles (user_id, ...)
     │   (pipeline UPDATES this row — never INSERTs profiles directly)
     │
-    ├─ UPDATE profiles SET first_name, last_name, phone, gender WHERE id = user_id
+    ├─ UPDATE profiles SET first_name, last_name, phone, gender
+    │   WHERE user_id = :uid
     │
-    ├─ INSERT user_roles (user_id, role_id, school_id)  ON CONFLICT DO NOTHING
+    ├─ INSERT user_roles (user_id, role_id, school_id) ON CONFLICT DO NOTHING
     │
-    └─ [Teaching only] INSERT/UPDATE teachers
+    └─ [Teaching only] INSERT/UPDATE teachers (PK: id UUID)
            employee_code = "T-{padded_sequence}"
            qualification, specialization, joining_date, department
 ```
 
-Password formula: `{username}{join_date_ddmmyyyy}{school_id_first_8_chars}`
+Password formula: `{username}{join_date_ddmmyyyy}{school_id_str_first8}`
 
-If no join date: `{username}01012000{school_id_first_8_chars}`
+> Since `school_id` is now an integer (e.g. `3`), the school_short portion is `str(school_id)[:8]`.
 
 Populates `self._teacher_map` (`lower(name) → teacher_id`) for Phases 4 + 5.
 
@@ -251,12 +253,16 @@ Populates `self._teacher_map` (`lower(name) → teacher_id`) for Phases 4 + 5.
 
 ### Phase 4 — Classes
 
-For each row in the **Classes & Sections** sheet:
-- `map_grade_level(class_name)` converts "Class VI" / "6" / "Nursery" → integer 1–12.
+For each row in the **Classes & Sections** sheet (`public.classes` — PK: `id` UUID):
+- `map_grade_level(class_name)` converts labels to integer grade levels:
+  - Pre-primary: Nursery = −2, LKG = −1, UKG = 0
+  - Primary to Senior Secondary: Class 1–12 → integers 1–12
 - Class teacher resolved via `fuzzy_match_teacher()` against `self._teacher_map`.
 - Look up by `(school_id, academic_year_id, name, section)`.
 - INSERT or UPDATE with `grade_level`, `class_teacher_id`, `max_students`, `room_number`.
 - Populates `self._class_map` (`"ClassName|Section" → class_id`).
+
+> **Migration required:** The `classes_grade_level_check` constraint must be widened to allow `>= -2` for pre-primary grades. See `migrations/20260306120000_fix_grade_level_constraint.sql`.
 
 ---
 
@@ -265,7 +271,7 @@ For each row in the **Classes & Sections** sheet:
 For each row in the **Class Subjects** sheet:
 - Parse `"Class & Section"` column via `parse_class_section()` → `(class_name, section)`.
 - Resolve `class_id` from `self._class_map`.
-- Resolve `subject_id` via `fuzzy_match_subject()` → checks exact → alias table → SequenceMatcher.
+- Resolve `subject_id` via `fuzzy_match_subject()` → exact match → alias table → SequenceMatcher.
 - Resolve `teacher_id` via `fuzzy_match_teacher()`.
 - `INSERT INTO class_subjects ON CONFLICT (class_id, subject_id) DO UPDATE`.
 
@@ -273,52 +279,51 @@ For each row in the **Class Subjects** sheet:
 
 ### Phase 6 — Students
 
-Processes students in **batches of 50** with `session.flush()` between batches to keep memory bounded.
+Processes students in **batches of 50** with `session.flush()` between batches.
 
 For each student:
 
 ```
 StudentRow
     │
-    ├─ Class resolution (3-level fallback):
+    ├─ Class resolution (5-level fallback):
     │   1. Exact key  "ClassName|Section"  in self._class_map
-    │   2. parse_class_section() then retry
-    │   3. match by grade_level integer + section letter
+    │   2. Lowercase alias lookup
+    │   3. parse_class_section() then retry
+    │   4. Lowercase of parsed result
+    │   5. Match by grade_level integer + section letter
     │
     ├─ auth_service.create_user()  (same flow as teachers)
     │
-    ├─ UPDATE profiles (first_name, last_name, phone, gender, date_of_birth)
+    ├─ UPDATE profiles SET ... WHERE user_id = :uid
     │
-    ├─ INSERT user_roles (student role)  ON CONFLICT DO NOTHING
+    ├─ INSERT user_roles (student role) ON CONFLICT DO NOTHING
     │
-    ├─ INSERT/UPDATE students
-    │   (admission_number, current_class_id, roll_number, dob, gender,
-    │    father/mother name+mobile, address, blood_group, academic_status='active')
+    ├─ INSERT/UPDATE students (PK: id UUID)
+    │   admission_number, current_class_id, roll_number, dob, gender,
+    │   father/mother name+mobile, address, blood_group, academic_status='active'
     │
-    ├─ INSERT class_history
-    │   (student_id, class_id, academic_year_id, start_date=date_of_admission, is_current=true)
-    │   ON CONFLICT DO NOTHING  ← safe re-run
+    ├─ INSERT class_history ON CONFLICT DO NOTHING
     │
     └─ [If father/mother name present] → create Parent user
-        auth → profile → user_roles (parent role)
-        INSERT student_parents (relationship='father'/'mother', is_primary=true)
-        ON CONFLICT DO NOTHING
+        auth → UPDATE profiles WHERE user_id = :uid → user_roles (parent role)
+        INSERT student_parents (relationship, is_primary) ON CONFLICT DO NOTHING
 ```
 
 ---
 
 ### Phase 7 — Exams
 
-For each row in the **Exams** sheet:
+For each row in the **Exams** sheet (`public.exams` — PK: `id` UUID):
 - Look up by `(school_id, academic_year_id, name)`.
 - INSERT or UPDATE (description, dates, total_marks, passing_marks).
-- After upsert → `INSERT INTO exam_classes` for **every** class in `self._class_map` — ON CONFLICT DO NOTHING.
+- After upsert → `INSERT INTO exam_classes` for **every** class — ON CONFLICT DO NOTHING.
 
 ---
 
 ### Phase 8 — Financial
 
-**Fee Terms** (always 4 quarters, computed from academic year start):
+**Fee Terms** (`public.fee_terms` — PK: `id` UUID, always 4 quarters):
 
 | Term | Months | Due date |
 |------|--------|----------|
@@ -327,40 +332,79 @@ For each row in the **Exams** sheet:
 | Q3 - Dec to Jan | Dec 1 → Jan 31 | Dec 15 |
 | Q4 - Feb to Mar | Feb 1 → Mar 31 | Feb 15 |
 
-**Fee Components** (from Financial template):
+**Fee Components** (`public.fee_components` — PK: `id` UUID):
 - INSERT or UPDATE per component.
-- For each component × each class × each fee term → `INSERT INTO fee_class_amounts ON CONFLICT DO UPDATE`.
-- Annual components are divided by 4 to get the per-term amount.
+- For each component × class × fee term → `INSERT INTO fee_class_amounts ON CONFLICT DO UPDATE`.
+- Annual components are divided by 4 for per-term amounts.
 
 ---
 
 ### Phase 9 — Discounts
 
 For each row in the **Student Discounts** sheet:
-- Try to match student by `admission_number` first (O(1) dict lookup in `self._student_map`).
-- If no admission number → fuzzy match by name against all students in the school (`SequenceMatcher`, threshold 0.7).
-- Normalise `discount_type`: "percent" / "%" / "PERCENTAGE" → `"percentage"`, everything else → `"flat"` (matches the DB CHECK constraint).
+- Match student by `admission_number` (O(1) lookup), else fuzzy match by name via:
+  `JOIN public.profiles p ON p.user_id = s.user_id`
+- Normalise `discount_type`: "percent"/"%" → `"percentage"`, else → `"flat"`.
 - `INSERT INTO student_discounts ON CONFLICT DO NOTHING`.
 
 ---
 
 ### Phase 10 — Holidays / Events
 
-For each row in the **School Holidays** sheet:
 - `INSERT INTO school_events (event_type='holiday') ON CONFLICT DO NOTHING`.
+
+---
+
+## Database Schema Alignment
+
+> **Critical:** The pipeline's SQL must exactly match the production Supabase schema.
+
+### Tables with non-standard primary keys
+
+| Table | PK Column | PK Type | Notes |
+|-------|-----------|---------|-------|
+| `public.schools` | `school_id` | `INTEGER` (serial) | Auto-increment. Do NOT pass an ID on INSERT; use `RETURNING school_id`. |
+| `public.profiles` | `user_id` | `UUID` | FK to `auth.users.id`. Created by the `handle_new_user` trigger. Pipeline only UPDATEs via `WHERE user_id = :uid`. |
+
+### Tables with standard `id` UUID primary key
+
+The pipeline generates UUIDs via `uuid.uuid4()` for INSERTs into these tables:
+
+| Table | PK | Type |
+|-------|----|------|
+| `public.academic_years` | `id` | UUID |
+| `public.subjects` | `id` | UUID |
+| `public.teachers` | `id` | UUID |
+| `public.classes` | `id` | UUID |
+| `public.students` | `id` | UUID |
+| `public.exams` | `id` | UUID |
+| `public.fee_terms` | `id` | UUID |
+| `public.fee_components` | `id` | UUID |
+| `public.user_roles` | `id` | UUID |
+| `public.class_subjects` | `id` | UUID |
+| `public.class_history` | `id` | UUID |
+| `public.student_parents` | `id` | UUID |
+| `public.exam_classes` | `id` | UUID |
+| `public.fee_class_amounts` | `id` | UUID |
+| `public.student_discounts` | `id` | UUID |
+| `public.school_events` | `id` | UUID |
+
+### Foreign key: `school_id`
+
+All tables referencing `public.schools` use `school_id INTEGER` as the FK column.
+`self._school_id` is a Python `int`; SQLAlchemy handles `int → int4` binding automatically.
 
 ---
 
 ## Data Transformation Rules
 
 ### Phone numbers
-Input → Output (all normalized to `+91XXXXXXXXXX` to satisfy the `is_valid_phone()` DB constraint):
 ```
 9876543210     → +919876543210
 919876543210   → +919876543210
 0919876543210  → +919876543210
 +919876543210  → +919876543210  (passed through)
-1234567890     → None           (rejected — not a valid Indian mobile)
+1234567890     → None           (rejected)
 ```
 
 ### Gender
@@ -373,40 +417,41 @@ None / missing        → None
 
 ### Passwords
 ```
-{username}.{dob_ddmmyyyy}.{school_id_first_8_chars}
+{username}{dob_ddmmyyyy}{school_id_str[:8]}
 
-e.g. teacher with username "priya.sharma", DOB 15-Mar-1990, school_id starts with "abc12345":
-     → "priya.sharma15031990abc12345"
+e.g. teacher "priya.sharma", join date 01-Jun-2020, school_id = 3:
+     → "priya.sharma010620203"
 
-Student with no DOB:
-     → "john.doe01012000{school_id_8}"
+Student "arjun.mehta", DOB 15-Mar-2014, school_id = 3:
+     → "arjun.mehta150320143"
+
+No DOB → fallback "01012000":
+     → "john.doe010120003"
 ```
 
 ### Dummy emails
 ```
-{clean_username}.{school_id}@acadion.internal
+{username}.{school_id}@acadion.internal
 
-"Mr. Priya Sharma" + school_id "550e8400-e29b-41d4-a716-446655440000"
-  → username:  "priya.sharma"
-  → email:     "priya.sharma.550e8400-e29b-41d4-a716-446655440000@acadion.internal"
+"Mrs. Priya Sharma" + school_id 3
+  → "priya.sharma.3@acadion.internal"
 ```
 
 ### Grade levels
 ```
-Nursery / NUR          → 1
-LKG / Junior KG        → 2
-UKG / Senior KG        → 3
-I / 1 / Class I        → 1
-VI / 6 / Class 6       → 6
-XII / 12 / Class XII   → 12
+Nursery / NUR / Pre-Nursery  → -2
+LKG / Junior KG / Lower KG  → -1
+UKG / Senior KG / Upper KG  →  0
+I / 1 / Class 1              →  1
+VI / 6 / Class 6             →  6
+XII / 12 / Class 12           → 12
 ```
 
 ### Class-section parsing
 ```
 "6A"          → ("6", "A")
 "Class 6 A"   → ("6", "A")
-"6 A"         → ("6", "A")
-"VIII"        → ("VIII", "A")   ← default section A
+"VIII"        → ("VIII", "A")    ← default section A
 "Class X B"   → ("X", "B")
 ```
 
@@ -418,7 +463,7 @@ Every database operation in the pipeline is safe to run multiple times:
 
 | Operation | Strategy |
 |-----------|----------|
-| School | SELECT by name → UPDATE if found, INSERT if not |
+| School | SELECT by name → UPDATE if found, INSERT with `RETURNING school_id` if not |
 | Academic year | SELECT by (school_id, name) → reuse or INSERT |
 | Subjects | SELECT by (school_id, name) → UPDATE or INSERT |
 | Teachers | Auth: 422 → fetch existing. SQL: SELECT by (user_id, school_id) → UPDATE or INSERT |
@@ -427,7 +472,6 @@ Every database operation in the pipeline is safe to run multiple times:
 | Students | Auth: 422 → fetch existing. SQL: SELECT by (admission_number, school_id) → UPDATE or INSERT |
 | class_history | `ON CONFLICT DO NOTHING` |
 | student_parents | `ON CONFLICT DO NOTHING` |
-| school_feature_flags | `INSERT...SELECT...WHERE NOT EXISTS` |
 | user_roles | `ON CONFLICT (user_id, role_id, school_id) DO NOTHING` |
 | exam_classes | `ON CONFLICT DO NOTHING` |
 | fee_class_amounts | `ON CONFLICT (fee_component_id, class_id, fee_term_id) DO UPDATE` |
@@ -435,7 +479,7 @@ Every database operation in the pipeline is safe to run multiple times:
 | school_events | `ON CONFLICT DO NOTHING` |
 
 **File-hash duplicate detection:**
-The SHA-256 hash of the academic file is stored in `school_settings` under key `"last_ingestion_hash"`. On the next run, if the hash matches, the pipeline exits immediately without touching the database. Override with `--force`.
+SHA-256 of the academic file is stored in `school_settings` under `"last_ingestion_hash"`. On the next run, if the hash matches, the pipeline exits immediately. Override with `--force`.
 
 ---
 
@@ -445,7 +489,7 @@ The SHA-256 hash of the academic file is stored in `school_settings` under key `
 - Python 3.11+
 - Access to the AcadionAI Supabase project (service role key)
 
-### Step 1 — Create a virtual environment
+### Step 1 — Virtual environment
 
 ```bash
 cd school_ingestion
@@ -460,36 +504,42 @@ source .venv/bin/activate      # macOS / Linux
 pip install -r requirements.txt
 ```
 
-This installs:
+Installs:
 ```
-sqlalchemy[asyncio]  — async ORM / query layer
-asyncpg              — async PostgreSQL driver
-httpx                — async HTTP client (Supabase Auth API)
-openpyxl             — read .xlsx files
-pydantic             — data validation models
-python-dotenv        — .env file loading
+sqlalchemy[asyncio]>=2.0.27  — async ORM / query layer
+asyncpg>=0.29.0              — async PostgreSQL driver
+httpx>=0.27.0                — async HTTP client (Supabase Auth API)
+openpyxl>=3.1.2              — read .xlsx files
+pydantic>=2.6.0              — data validation models
+python-dotenv>=1.0.1         — .env file loading
 ```
 
 ### Step 3 — Configure credentials
 
-```bash
-cp .env.example .env
-```
-
-Edit `.env`:
+Create `.env` in `school_ingestion/`:
 
 ```bash
 SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...  # from Supabase Dashboard → Settings → API
+SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 DATABASE_URL=postgresql+asyncpg://postgres.YOUR_PROJECT_REF:YOUR_DB_PASSWORD@aws-0-ap-south-1.pooler.supabase.com:6543/postgres
-ADMIN_UUID=00000000-0000-0000-0000-000000000000  # UUID of an existing super_admin user
+ADMIN_UUID=00000000-0000-0000-0000-000000000000
 ```
 
-> **Where to find these in Supabase Dashboard:**
+> **Where to find these:**
 > - `SUPABASE_URL` → Settings → API → Project URL
-> - `SUPABASE_SERVICE_ROLE_KEY` → Settings → API → `service_role` (secret key — not the anon key)
-> - `DATABASE_URL` → Settings → Database → Connection string → Transaction pooler → URI (replace `[YOUR-PASSWORD]`)
-> - `ADMIN_UUID` → Authentication → Users → find your admin user's UUID
+> - `SUPABASE_SERVICE_ROLE_KEY` → Settings → API → `service_role` secret key
+> - `DATABASE_URL` → Settings → Database → Connection string → Transaction pooler URI (port 6543)
+> - `ADMIN_UUID` → Authentication → Users → your admin user's UUID
+
+### Step 4 — Apply schema migrations (if needed)
+
+Before first run, apply any pending SQL in `migrations/` via the Supabase SQL Editor:
+
+```
+migrations/20260306120000_fix_grade_level_constraint.sql
+```
+
+This widens the `classes.grade_level` constraint to allow pre-primary grades `>= -2`.
 
 ---
 
@@ -500,7 +550,7 @@ ADMIN_UUID=00000000-0000-0000-0000-000000000000  # UUID of an existing super_adm
 python run.py --academic data/academic.xlsx --financial data/financial.xlsx
 ```
 
-### Academic only (no fee structure)
+### Academic only
 ```bash
 python run.py --academic data/academic.xlsx
 ```
@@ -510,9 +560,9 @@ python run.py --academic data/academic.xlsx
 python run.py --financial data/financial.xlsx
 ```
 
-### Force re-run (ignore duplicate hash check)
+### Force re-run (skip hash check)
 ```bash
-python run.py --academic data/academic.xlsx --financial data/financial.xlsx --force
+python run.py --academic data/academic.xlsx --force
 ```
 
 ### Custom .env location
@@ -520,7 +570,7 @@ python run.py --academic data/academic.xlsx --financial data/financial.xlsx --fo
 python run.py --academic data/academic.xlsx --env /path/to/production.env
 ```
 
-### Debug logging (see every SQL and HTTP call)
+### Verbose debug logging
 ```bash
 python run.py --academic data/academic.xlsx --verbose
 ```
@@ -548,7 +598,7 @@ options:
 
 ## Excel Template Format
 
-The parser does **case-insensitive sheet name matching** and **normalised header matching** (strips punctuation, lowercases, collapses spaces). You don't need exact column names — aliases are tried in order.
+The parser does **case-insensitive sheet name matching** and **normalised header matching** (strips punctuation, lowercases, collapses spaces).
 
 ### Academic Template
 
@@ -581,10 +631,10 @@ academic_year_end     | 2026-03-31
 #### Sheet: `Teachers` / `Staff`
 | Teacher Name | Mobile | Qualification | Specialization | Subjects Taught | Join Date | Staff Type | Department |
 |---|---|---|---|---|---|---|---|
-| Mrs. Priya Sharma | 9876543210 | B.Ed | Mathematics | Mathematics, Science | 2020-06-01 | Teaching | Science |
+| Mrs. Priya Sharma | 9876543210 | B.Ed | Mathematics | Maths, Science | 2020-06-01 | Teaching | Science |
 | Mr. Ravi Kumar | 9123456789 | M.Com | Accounts | | 2019-07-15 | Non-Teaching | Accounts |
 
-> `Staff Type` = `"Teaching"` or `"Non-Teaching"`. Non-Teaching staff get auth+profile+user_role but **no** entry in the `teachers` table.
+> `Staff Type` = `"Teaching"` or `"Non-Teaching"`. Non-Teaching staff get auth+profile+user_role but **no** teachers row.
 
 #### Sheet: `Classes & Sections`
 | Class Name | Section | Class Teacher Name | Maximum Students | Room Number |
@@ -614,8 +664,6 @@ academic_year_end     | 2026-03-31
 |---|---|---|---|
 | Diwali | 2025-10-20 | 2025-10-22 | Festival break |
 
----
-
 ### Financial Template
 
 #### Sheet: `Fee Components`
@@ -623,9 +671,8 @@ academic_year_end     | 2026-03-31
 |---|---|---|---|---|---|
 | Tuition Fee | Academic | Annual | 48000 | No | Core tuition |
 | Lab Fee | Academic | Annual | 5000 | No | Science lab |
-| Admission Fee | One-time | Annual | 10000 | No | New admissions |
 
-> `Recurrence Type`: `"Annual"` → amount is divided by 4 for quarterly billing.
+> `Recurrence Type`: `"Annual"` → divided by 4 for quarterly billing.
 
 #### Sheet: `Student Discounts`
 | Student Name | Admission Number | Discount Type | Amount | Applicable Components |
@@ -637,20 +684,20 @@ academic_year_end     | 2026-03-31
 
 ## Output — Reading the Report
 
-The pipeline prints a JSON report to stdout on completion:
+The pipeline prints a JSON report to stdout:
 
 ```json
 {
-  "school_id": "550e8400-e29b-41d4-a716-446655440000",
+  "school_id": 3,
   "status": "completed",
   "duration_seconds": 42.7,
-  "completed_at": "2026-03-05T14:23:11.456789+00:00",
+  "completed_at": "2026-03-06T14:23:11.456789+00:00",
   "phases": {
     "verify_seeds": {},
     "school_and_ay": {},
     "subjects": {},
     "teachers": {
-      "warnings": ["Skipping teacher 'Unknown Name': auth creation failed"]
+      "warnings": ["Skipping teacher 'Unknown': auth creation failed"]
     },
     "classes": {},
     "class_subjects": {
@@ -667,13 +714,15 @@ The pipeline prints a JSON report to stdout on completion:
 }
 ```
 
+> `school_id` in the report is an **integer** (e.g. `3`), not a UUID.
+
 | Field | Meaning |
 |-------|---------|
 | `status` | `"completed"` = all OK; `"completed_with_errors"` = at least one error |
-| `duration_seconds` | Wall-clock time from start to finish |
-| `phases[name].warnings` | Non-fatal issues for that phase (data was skipped, not failed) |
+| `duration_seconds` | Wall-clock time |
+| `phases[name].warnings` | Non-fatal issues (data was skipped) |
 | `warnings` | Global warnings (e.g. duplicate file detected) |
-| `errors` | Fatal errors that caused the pipeline to abort or rollback |
+| `errors` | Fatal errors that caused rollback |
 
 ---
 
@@ -681,12 +730,54 @@ The pipeline prints a JSON report to stdout on completion:
 
 | Error / Symptom | Cause | Fix |
 |---|---|---|
-| `ERROR: Missing required env var: SUPABASE_URL` | `.env` not found or incomplete | Run `cp .env.example .env` and fill in values |
-| `Auth creation failed` for all users | Wrong key — using `anon` key instead of `service_role` | Get the `service_role` secret from Supabase → Settings → API |
-| `Connection refused` / `asyncpg` errors | Wrong `DATABASE_URL` | Use the **Transaction pooler** URL (port 6543), not the direct connection (port 5432) |
-| `Duplicate file detected — skipping` | Same Excel file was ingested before | Use `--force` to re-ingest |
-| `Class not found for student 'X'` | Student sheet class name doesn't match Classes sheet | Ensure class names are consistent (e.g. both use "6" not "VI") |
-| `Subject not found: EVS` | Subject not in Subjects sheet, and not in alias table | Add to Subjects sheet, or add alias to `fuzzy_matcher.py → SUBJECT_ALIASES` |
-| `ValueError: Unknown grade level: 'KG1'` | Non-standard class label | Add mapping to `grade_map.py → GRADE_LEVEL_MAP` |
-| Phone `None` in profiles | Mobile number not in Indian format | Provide 10-digit number starting with 6-9, or with `+91` prefix |
-| `sqlalchemy.exc.IntegrityError` on `discount_type` | Discount type string not `"flat"` or `"percentage"` | Pipeline auto-normalises, but check source data for unusual values |
+| `Missing required env var: SUPABASE_URL` | `.env` not found or incomplete | Create `.env` with all 4 vars |
+| `Auth creation failed` for all users | Using `anon` key instead of `service_role` | Use `service_role` secret from Supabase Settings → API |
+| `Connection refused` / `asyncpg` errors | Wrong `DATABASE_URL` | Use Transaction pooler URL (port 6543) |
+| `Duplicate file detected — skipping` | Same file ingested before | Use `--force` |
+| `column "id" does not exist` on `schools` | Old pipeline bug using `id` instead of `school_id` | **Fixed** in current version — `schools` PK is `school_id` (integer) |
+| `column "id" does not exist` on `profiles` | Old pipeline bug using `id` instead of `user_id` | **Fixed** in current version — `profiles` PK is `user_id` (UUID) |
+| `violates check constraint "classes_grade_level_check"` | Pre-primary grade blocked by old constraint | Run `migrations/20260306120000_fix_grade_level_constraint.sql` |
+| `Class not found for student 'X'` | Class name mismatch between sheets | Ensure consistent naming in Classes and Students sheets |
+| `Subject not found: EVS` | Not in Subjects sheet or alias table | Add to Subjects sheet or `fuzzy_matcher.py` SUBJECT_ALIASES |
+| `ValueError: Unknown grade level` | Non-standard class label | Add mapping to `grade_map.py` GRADE_LEVEL_MAP |
+| Phone shows `None` | Number not in Indian format | Provide 10-digit number starting with 6-9 |
+| `IntegrityError` on `discount_type` | Invalid type string | Pipeline auto-normalises; check source data |
+
+---
+
+## Known Issues & Changelog
+
+### 2026-03-06 — Schema Alignment Fix
+
+**Problem:** The pipeline originally assumed all tables use a UUID column named `id` as their primary key. Two production tables diverge:
+
+| Table | Pipeline assumed | Actual PK | Actual type |
+|-------|-----------------|-----------|-------------|
+| `public.schools` | `id` (UUID) | `school_id` | INTEGER (serial auto-increment) |
+| `public.profiles` | `id` (UUID) | `user_id` | UUID (FK to auth.users.id) |
+
+**Fixes applied to `pipeline.py`:**
+
+| Change | Before | After |
+|--------|--------|-------|
+| `self._school_id` type | `str` | `int` |
+| School SELECT | `SELECT id FROM public.schools` | `SELECT school_id FROM public.schools` |
+| School UPDATE WHERE | `WHERE id = :id` | `WHERE school_id = :sid` |
+| School INSERT | Explicit `id` column with `_uuid()` | No `id`; uses `RETURNING school_id` |
+| `build_dummy_email()` calls (x3) | `self._school_id or "default"` | `str(self._school_id) if self._school_id else "default"` |
+| `school_short` computation (x3) | `(self._school_id or "")[:8]` | `str(self._school_id or "")[:8]` |
+| Profile UPDATEs (x3) | `WHERE id = :uid` | `WHERE user_id = :uid` |
+| Discount JOIN | `p.id = s.user_id` | `p.user_id = s.user_id` |
+
+### 2026-03-06 — Grade Level Constraint Migration
+
+**Problem:** `classes.grade_level` CHECK constraint only allowed `>= 1`, blocking pre-primary grades.
+
+**Fix:** `migrations/20260306120000_fix_grade_level_constraint.sql` widens to `>= -2`:
+
+| Value | Grade |
+|-------|-------|
+| -2 | Nursery / Playgroup |
+| -1 | LKG (Lower KG) |
+| 0 | UKG (Upper KG) |
+| 1-12 | Classes 1-12 |

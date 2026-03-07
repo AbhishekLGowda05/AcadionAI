@@ -794,33 +794,6 @@ END;
 $$;
 ALTER FUNCTION "public"."is_admin"() OWNER TO "postgres";
 COMMENT ON FUNCTION "public"."is_admin"() IS 'Checks if current user is admin or super_admin';
-CREATE OR REPLACE FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) RETURNS boolean
-    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-DECLARE
-    school_id_var INTEGER;
-    is_enabled BOOLEAN;
-BEGIN
-    school_id_var := get_user_school_id();
-    
-    IF school_id_var IS NULL THEN
-        RETURN FALSE;
-    END IF;
-    
-    -- Check feature flag
-    SELECT COALESCE(sff.enabled, ff.default_enabled) INTO is_enabled
-    FROM feature_flags ff
-    LEFT JOIN school_feature_flags sff ON sff.feature_flag_id = ff.id 
-        AND sff.school_id = school_id_var
-    WHERE ff.flag = feature_flag_param
-    AND (sff.manually_disabled IS NULL OR sff.manually_disabled = FALSE);
-    
-    RETURN COALESCE(is_enabled, FALSE);
-END;
-$$;
-ALTER FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) OWNER TO "postgres";
-COMMENT ON FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) IS 'Check if a feature flag is enabled for current user school';
 CREATE OR REPLACE FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) RETURNS boolean
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1397,7 +1370,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1429,7 +1401,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_01" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1451,7 +1422,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_02" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1473,7 +1443,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_03" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1495,7 +1464,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_04" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1517,7 +1485,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_05" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1539,7 +1506,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_06" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1561,7 +1527,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_07" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1583,7 +1548,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_08" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1605,7 +1569,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_09" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1627,7 +1590,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_10" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1649,7 +1611,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_11" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -1671,7 +1632,6 @@ CREATE TABLE IF NOT EXISTS "public"."ai_usage_records_2026_12" (
     "school_id" integer NOT NULL,
     "user_id" "uuid",
     "feature" character varying(100) NOT NULL,
-    "feature_flag_id" integer,
     "credits_used" integer DEFAULT 0 NOT NULL,
     "estimated_cost_usd" numeric(10,4) DEFAULT 0.00,
     "actual_cost_usd" numeric(10,4),
@@ -2635,26 +2595,6 @@ ALTER TABLE "public"."exams" ALTER COLUMN "id" ADD GENERATED BY DEFAULT AS IDENT
     NO MAXVALUE
     CACHE 1
 );
-CREATE TABLE IF NOT EXISTS "public"."feature_flags" (
-    "id" integer NOT NULL,
-    "module_id" integer,
-    "flag" character varying(100) NOT NULL,
-    "description" "text",
-    "default_enabled" boolean DEFAULT false,
-    "requires_credits" boolean DEFAULT false,
-    "estimated_cost_per_use" numeric(10,4) DEFAULT 0.00
-);
-ALTER TABLE "public"."feature_flags" OWNER TO "postgres";
-COMMENT ON TABLE "public"."feature_flags" IS 'Fine-grained feature toggles within modules';
-CREATE SEQUENCE IF NOT EXISTS "public"."feature_flags_id_seq"
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-ALTER SEQUENCE "public"."feature_flags_id_seq" OWNER TO "postgres";
-ALTER SEQUENCE "public"."feature_flags_id_seq" OWNED BY "public"."feature_flags"."id";
 CREATE TABLE IF NOT EXISTS "public"."fee_components" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -4304,27 +4244,6 @@ CREATE SEQUENCE IF NOT EXISTS "public"."school_events_id_seq"
     CACHE 1;
 ALTER SEQUENCE "public"."school_events_id_seq" OWNER TO "postgres";
 ALTER SEQUENCE "public"."school_events_id_seq" OWNED BY "public"."school_events"."id";
-CREATE TABLE IF NOT EXISTS "public"."school_feature_flags" (
-    "id" integer NOT NULL,
-    "school_id" integer NOT NULL,
-    "feature_flag_id" integer NOT NULL,
-    "enabled" boolean DEFAULT false,
-    "manually_disabled" boolean DEFAULT false,
-    "disabled_reason" "text",
-    "enabled_by" "uuid",
-    "updated_at" timestamp with time zone DEFAULT "now"()
-);
-ALTER TABLE "public"."school_feature_flags" OWNER TO "postgres";
-COMMENT ON TABLE "public"."school_feature_flags" IS 'Per-school feature flag overrides';
-CREATE SEQUENCE IF NOT EXISTS "public"."school_feature_flags_id_seq"
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-ALTER SEQUENCE "public"."school_feature_flags_id_seq" OWNER TO "postgres";
-ALTER SEQUENCE "public"."school_feature_flags_id_seq" OWNED BY "public"."school_feature_flags"."id";
 CREATE TABLE IF NOT EXISTS "public"."school_modules" (
     "id" integer NOT NULL,
     "school_id" integer NOT NULL,
@@ -6164,7 +6083,6 @@ ALTER TABLE ONLY "public"."discounts" ALTER COLUMN "id" SET DEFAULT "nextval"('"
 ALTER TABLE ONLY "public"."employee_salary_structure" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."employee_salary_structure_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."employment_statuses" ALTER COLUMN "status_id" SET DEFAULT "nextval"('"public"."employment_statuses_status_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."enquiry_follow_ups" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."enquiry_follow_ups_id_seq"'::"regclass");
-ALTER TABLE ONLY "public"."feature_flags" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."feature_flags_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."fee_components" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."fee_components_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."fee_template_components" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."fee_template_components_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."fee_templates" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."fee_templates_id_seq"'::"regclass");
@@ -6230,7 +6148,6 @@ ALTER TABLE ONLY "public"."report_card_templates" ALTER COLUMN "id" SET DEFAULT 
 ALTER TABLE ONLY "public"."roles_definition" ALTER COLUMN "role_id" SET DEFAULT "nextval"('"public"."roles_definition_role_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."school_ai_quotas" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_ai_quotas_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."school_events" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_events_id_seq"'::"regclass");
-ALTER TABLE ONLY "public"."school_feature_flags" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_feature_flags_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."school_modules" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_modules_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."school_settings" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."school_settings_id_seq"'::"regclass");
 ALTER TABLE ONLY "public"."schools" ALTER COLUMN "school_id" SET DEFAULT "nextval"('"public"."schools_school_id_seq"'::"regclass");
@@ -6416,8 +6333,6 @@ ALTER TABLE ONLY "public"."exam_types"
     ADD CONSTRAINT "exam_types_school_name_unique" UNIQUE ("school_id", "type_name");
 ALTER TABLE ONLY "public"."exams"
     ADD CONSTRAINT "exams_pkey" PRIMARY KEY ("id");
-ALTER TABLE ONLY "public"."feature_flags"
-    ADD CONSTRAINT "feature_flags_pkey" PRIMARY KEY ("id");
 ALTER TABLE ONLY "public"."fee_components"
     ADD CONSTRAINT "fee_components_pkey" PRIMARY KEY ("id");
 ALTER TABLE ONLY "public"."fee_template_components"
@@ -6562,8 +6477,6 @@ ALTER TABLE ONLY "public"."school_config_cache"
     ADD CONSTRAINT "school_config_cache_pkey" PRIMARY KEY ("school_id");
 ALTER TABLE ONLY "public"."school_events"
     ADD CONSTRAINT "school_events_pkey" PRIMARY KEY ("id");
-ALTER TABLE ONLY "public"."school_feature_flags"
-    ADD CONSTRAINT "school_feature_flags_pkey" PRIMARY KEY ("id");
 ALTER TABLE ONLY "public"."school_modules"
     ADD CONSTRAINT "school_modules_pkey" PRIMARY KEY ("id");
 ALTER TABLE ONLY "public"."school_settings"
@@ -6810,8 +6723,6 @@ ALTER TABLE ONLY "public"."invoices"
     ADD CONSTRAINT "uq_invoice_number" UNIQUE ("school_id", "invoice_number");
 ALTER TABLE ONLY "public"."inventory_items"
     ADD CONSTRAINT "uq_item_code" UNIQUE ("school_id", "item_code");
-ALTER TABLE ONLY "public"."feature_flags"
-    ADD CONSTRAINT "uq_module_flag" UNIQUE ("module_id", "flag");
 ALTER TABLE ONLY "public"."payroll_entries"
     ADD CONSTRAINT "uq_payroll_entry" UNIQUE ("run_id", "user_id");
 ALTER TABLE ONLY "public"."payroll_runs"
@@ -6836,8 +6747,6 @@ ALTER TABLE ONLY "public"."school_ai_quotas"
     ADD CONSTRAINT "uq_school_ai_quota" UNIQUE ("school_id");
 ALTER TABLE ONLY "public"."teachers"
     ADD CONSTRAINT "uq_school_employee_id" UNIQUE ("school_id", "employee_id");
-ALTER TABLE ONLY "public"."school_feature_flags"
-    ADD CONSTRAINT "uq_school_feature_flag" UNIQUE ("school_id", "feature_flag_id");
 ALTER TABLE ONLY "public"."school_modules"
     ADD CONSTRAINT "uq_school_module" UNIQUE ("school_id", "module_id");
 ALTER TABLE ONLY "public"."school_settings"
@@ -6896,8 +6805,6 @@ CREATE INDEX "admin_school_access_school_id_fkey_idx" ON "public"."admin_school_
 CREATE INDEX "admission_leads_academic_year_id_fkey_idx" ON "public"."admission_leads" USING "btree" ("academic_year_id");
 CREATE INDEX "admission_leads_assigned_counselor_id_fkey_idx" ON "public"."admission_leads" USING "btree" ("assigned_counselor_id");
 CREATE INDEX "admission_leads_school_id_fkey_idx" ON "public"."admission_leads" USING "btree" ("school_id");
-CREATE INDEX "ai_usage_records_feature_flag_id_fkey_idx" ON ONLY "public"."ai_usage_records" USING "btree" ("feature_flag_id");
-CREATE INDEX "ai_usage_records_2026_01_feature_flag_id_idx" ON "public"."ai_usage_records_2026_01" USING "btree" ("feature_flag_id");
 CREATE INDEX "idx_ai_usage_feature" ON ONLY "public"."ai_usage_records" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_01_feature_status_idx" ON "public"."ai_usage_records_2026_01" USING "btree" ("feature", "status");
 CREATE INDEX "idx_ai_usage_request" ON ONLY "public"."ai_usage_records" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
@@ -6906,57 +6813,46 @@ CREATE INDEX "idx_ai_usage_school_date" ON ONLY "public"."ai_usage_records" USIN
 CREATE INDEX "ai_usage_records_2026_01_school_id_created_at_idx" ON "public"."ai_usage_records_2026_01" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "idx_ai_usage_user" ON ONLY "public"."ai_usage_records" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_01_user_id_created_at_idx" ON "public"."ai_usage_records_2026_01" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_02_feature_flag_id_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_02_feature_status_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_02_request_id_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_02_school_id_created_at_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_02_user_id_created_at_idx" ON "public"."ai_usage_records_2026_02" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_03_feature_flag_id_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_03_feature_status_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_03_request_id_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_03_school_id_created_at_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_03_user_id_created_at_idx" ON "public"."ai_usage_records_2026_03" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_04_feature_flag_id_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_04_feature_status_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_04_request_id_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_04_school_id_created_at_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_04_user_id_created_at_idx" ON "public"."ai_usage_records_2026_04" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_05_feature_flag_id_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_05_feature_status_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_05_request_id_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_05_school_id_created_at_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_05_user_id_created_at_idx" ON "public"."ai_usage_records_2026_05" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_06_feature_flag_id_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_06_feature_status_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_06_request_id_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_06_school_id_created_at_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_06_user_id_created_at_idx" ON "public"."ai_usage_records_2026_06" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_07_feature_flag_id_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_07_feature_status_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_07_request_id_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_07_school_id_created_at_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_07_user_id_created_at_idx" ON "public"."ai_usage_records_2026_07" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_08_feature_flag_id_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_08_feature_status_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_08_request_id_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_08_school_id_created_at_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_08_user_id_created_at_idx" ON "public"."ai_usage_records_2026_08" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_09_feature_flag_id_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_09_feature_status_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_09_request_id_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_09_school_id_created_at_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_09_user_id_created_at_idx" ON "public"."ai_usage_records_2026_09" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_10_feature_flag_id_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_10_feature_status_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_10_request_id_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_10_school_id_created_at_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_10_user_id_created_at_idx" ON "public"."ai_usage_records_2026_10" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_11_feature_flag_id_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_11_feature_status_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_11_request_id_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_11_school_id_created_at_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("school_id", "created_at" DESC);
 CREATE INDEX "ai_usage_records_2026_11_user_id_created_at_idx" ON "public"."ai_usage_records_2026_11" USING "btree" ("user_id", "created_at" DESC) WHERE ("user_id" IS NOT NULL);
-CREATE INDEX "ai_usage_records_2026_12_feature_flag_id_idx" ON "public"."ai_usage_records_2026_12" USING "btree" ("feature_flag_id");
 CREATE INDEX "ai_usage_records_2026_12_feature_status_idx" ON "public"."ai_usage_records_2026_12" USING "btree" ("feature", "status");
 CREATE INDEX "ai_usage_records_2026_12_request_id_idx" ON "public"."ai_usage_records_2026_12" USING "btree" ("request_id") WHERE ("request_id" IS NOT NULL);
 CREATE INDEX "ai_usage_records_2026_12_school_id_created_at_idx" ON "public"."ai_usage_records_2026_12" USING "btree" ("school_id", "created_at" DESC);
@@ -7174,8 +7070,6 @@ CREATE INDEX "idx_exam_mapping_lookup" ON "public"."exam_class_mapping" USING "b
 CREATE INDEX "idx_exams_rls_lookup" ON "public"."objective_exams" USING "btree" ("exam_id", "school_id");
 CREATE INDEX "idx_exams_school_year" ON "public"."exams" USING "btree" ("school_id", "academic_year_id");
 CREATE INDEX "idx_exams_type" ON "public"."exams" USING "btree" ("exam_type_id");
-CREATE INDEX "idx_feature_flags_credits" ON "public"."feature_flags" USING "btree" ("requires_credits") WHERE ("requires_credits" = true);
-CREATE INDEX "idx_feature_flags_module" ON "public"."feature_flags" USING "btree" ("module_id");
 CREATE INDEX "idx_fee_components_type" ON "public"."fee_components" USING "btree" ("school_id", "component_type");
 CREATE INDEX "idx_invoices_status" ON "public"."invoices" USING "btree" ("school_id", "status");
 CREATE INDEX "idx_invoices_student" ON "public"."invoices" USING "btree" ("student_id");
@@ -7209,7 +7103,6 @@ CREATE INDEX "idx_roles_def_name" ON "public"."roles_definition" USING "btree" (
 CREATE INDEX "idx_school_ai_quotas_school" ON "public"."school_ai_quotas" USING "btree" ("school_id");
 CREATE INDEX "idx_school_ai_quotas_usage" ON "public"."school_ai_quotas" USING "btree" ("credits_used_current_month", "ai_credits_monthly");
 CREATE INDEX "idx_school_config_cache_updated" ON "public"."school_config_cache" USING "btree" ("last_updated" DESC);
-CREATE INDEX "idx_school_feature_flags_school" ON "public"."school_feature_flags" USING "btree" ("school_id", "enabled");
 CREATE INDEX "idx_school_modules_expiry" ON "public"."school_modules" USING "btree" ("expires_at") WHERE ("expires_at" IS NOT NULL);
 CREATE INDEX "idx_school_modules_module" ON "public"."school_modules" USING "btree" ("module_id", "enabled");
 CREATE INDEX "idx_school_modules_school" ON "public"."school_modules" USING "btree" ("school_id", "enabled");
@@ -7376,8 +7269,6 @@ CREATE INDEX "question_bank_subject_id_fkey_idx" ON "public"."question_bank" USI
 CREATE INDEX "refunds_approved_by_fkey_idx" ON "public"."refunds" USING "btree" ("approved_by");
 CREATE INDEX "refunds_payment_id_fkey_idx" ON "public"."refunds" USING "btree" ("payment_id");
 CREATE INDEX "school_events_school_id_fkey_idx" ON "public"."school_events" USING "btree" ("school_id");
-CREATE INDEX "school_feature_flags_enabled_by_fkey_idx" ON "public"."school_feature_flags" USING "btree" ("enabled_by");
-CREATE INDEX "school_feature_flags_feature_flag_id_fkey_idx" ON "public"."school_feature_flags" USING "btree" ("feature_flag_id");
 CREATE INDEX "school_modules_enabled_by_fkey_idx" ON "public"."school_modules" USING "btree" ("enabled_by");
 CREATE INDEX "school_settings_updated_by_fkey_idx" ON "public"."school_settings" USING "btree" ("updated_by");
 CREATE INDEX "service_api_keys_created_by_fkey_idx" ON "public"."service_api_keys" USING "btree" ("created_by");
@@ -7577,73 +7468,61 @@ CREATE INDEX "vendor_quotations_school_id_fkey_idx" ON "public"."vendor_quotatio
 CREATE INDEX "vendor_quotations_vendor_id_fkey_idx" ON "public"."vendor_quotations" USING "btree" ("vendor_id");
 CREATE INDEX "voice_sms_campaigns_created_by_fkey_idx" ON "public"."voice_sms_campaigns" USING "btree" ("created_by");
 CREATE INDEX "voice_sms_campaigns_school_id_fkey_idx" ON "public"."voice_sms_campaigns" USING "btree" ("school_id");
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_01_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_01_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_01_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_01_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_01_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_01_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_02_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_02_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_02_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_02_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_02_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_02_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_03_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_03_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_03_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_03_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_03_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_03_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_04_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_04_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_04_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_04_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_04_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_04_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_05_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_05_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_05_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_05_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_05_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_05_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_06_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_06_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_06_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_06_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_06_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_06_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_07_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_07_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_07_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_07_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_07_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_07_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_08_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_08_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_08_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_08_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_08_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_08_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_09_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_09_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_09_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_09_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_09_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_09_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_10_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_10_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_10_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_10_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_10_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_10_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_11_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_11_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_11_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_11_request_id_idx";
 ALTER INDEX "public"."idx_ai_usage_school_date" ATTACH PARTITION "public"."ai_usage_records_2026_11_school_id_created_at_idx";
 ALTER INDEX "public"."idx_ai_usage_user" ATTACH PARTITION "public"."ai_usage_records_2026_11_user_id_created_at_idx";
-ALTER INDEX "public"."ai_usage_records_feature_flag_id_fkey_idx" ATTACH PARTITION "public"."ai_usage_records_2026_12_feature_flag_id_idx";
 ALTER INDEX "public"."idx_ai_usage_feature" ATTACH PARTITION "public"."ai_usage_records_2026_12_feature_status_idx";
 ALTER INDEX "public"."ai_usage_records_pkey" ATTACH PARTITION "public"."ai_usage_records_2026_12_pkey";
 ALTER INDEX "public"."idx_ai_usage_request" ATTACH PARTITION "public"."ai_usage_records_2026_12_request_id_idx";
@@ -7944,8 +7823,6 @@ ALTER TABLE ONLY "public"."admission_leads"
 ALTER TABLE ONLY "public"."admission_leads"
     ADD CONSTRAINT "admission_leads_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
 ALTER TABLE "public"."ai_usage_records"
-    ADD CONSTRAINT "ai_usage_records_feature_flag_id_fkey" FOREIGN KEY ("feature_flag_id") REFERENCES "public"."feature_flags"("id");
-ALTER TABLE "public"."ai_usage_records"
     ADD CONSTRAINT "ai_usage_records_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
 ALTER TABLE "public"."ai_usage_records"
     ADD CONSTRAINT "ai_usage_records_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("user_id") ON DELETE SET NULL;
@@ -8141,8 +8018,6 @@ ALTER TABLE ONLY "public"."exams"
     ADD CONSTRAINT "exams_exam_type_id_fkey" FOREIGN KEY ("exam_type_id") REFERENCES "public"."exam_types"("exam_type_id");
 ALTER TABLE ONLY "public"."exams"
     ADD CONSTRAINT "exams_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id");
-ALTER TABLE ONLY "public"."feature_flags"
-    ADD CONSTRAINT "feature_flags_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "public"."modules"("id") ON DELETE CASCADE;
 ALTER TABLE ONLY "public"."fee_components"
     ADD CONSTRAINT "fee_components_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
 ALTER TABLE ONLY "public"."fee_template_components"
@@ -8435,12 +8310,6 @@ ALTER TABLE ONLY "public"."school_config_cache"
     ADD CONSTRAINT "school_config_cache_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
 ALTER TABLE ONLY "public"."school_events"
     ADD CONSTRAINT "school_events_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE RESTRICT;
-ALTER TABLE ONLY "public"."school_feature_flags"
-    ADD CONSTRAINT "school_feature_flags_enabled_by_fkey" FOREIGN KEY ("enabled_by") REFERENCES "public"."profiles"("user_id");
-ALTER TABLE ONLY "public"."school_feature_flags"
-    ADD CONSTRAINT "school_feature_flags_feature_flag_id_fkey" FOREIGN KEY ("feature_flag_id") REFERENCES "public"."feature_flags"("id") ON DELETE CASCADE;
-ALTER TABLE ONLY "public"."school_feature_flags"
-    ADD CONSTRAINT "school_feature_flags_school_id_fkey" FOREIGN KEY ("school_id") REFERENCES "public"."schools"("school_id") ON DELETE CASCADE;
 ALTER TABLE ONLY "public"."school_modules"
     ADD CONSTRAINT "school_modules_enabled_by_fkey" FOREIGN KEY ("enabled_by") REFERENCES "public"."profiles"("user_id");
 ALTER TABLE ONLY "public"."school_modules"
@@ -8918,7 +8787,6 @@ CREATE POLICY "exam_reg_manage" ON "public"."pre_admission_registrations" USING 
           WHERE ("admin_school_access"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))))));
 ALTER TABLE "public"."exam_types" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."exams" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE "public"."feature_flags" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."fee_components" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."fee_template_components" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."fee_templates" ENABLE ROW LEVEL SECURITY;
@@ -9328,7 +9196,6 @@ CREATE POLICY "po_item_access" ON "public"."purchase_order_items" USING (("po_id
 ALTER TABLE "public"."pre_admission_exams" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."pre_admission_registrations" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."profiles" ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "public_view_feature_flags" ON "public"."feature_flags" FOR SELECT USING (true);
 CREATE POLICY "public_view_modules" ON "public"."modules" FOR SELECT USING (true);
 ALTER TABLE "public"."purchase_order_items" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."purchase_orders" ENABLE ROW LEVEL SECURITY;
@@ -9377,7 +9244,6 @@ CREATE POLICY "run_manage" ON "public"."payroll_runs" USING ((("school_id" IN ( 
 ALTER TABLE "public"."school_ai_quotas" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."school_config_cache" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."school_events" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE "public"."school_feature_flags" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "school_isolation_co_areas" ON "public"."co_scholastic_areas" USING (("school_id" = (( SELECT "current_setting"('app.current_school_id'::"text") AS "current_setting"))::integer));
 CREATE POLICY "school_isolation_exam_mapping" ON "public"."exam_class_mapping" USING ((EXISTS ( SELECT 1
    FROM "public"."exams" "e"
@@ -11355,32 +11221,6 @@ CREATE POLICY "unified_school_events_UPDATE" ON "public"."school_events" FOR UPD
    FROM ("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
   WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('teacher'::character varying)::"text", ('front_office'::character varying)::"text"])))))))));
-CREATE POLICY "unified_school_feature_flags_DELETE" ON "public"."school_feature_flags" FOR DELETE USING ((true AND (EXISTS ( SELECT 1
-   FROM (("public"."user_roles" "ur"
-     JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
-     JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
-  WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_feature_flags"."school_id")))))));
-CREATE POLICY "unified_school_feature_flags_INSERT" ON "public"."school_feature_flags" FOR INSERT WITH CHECK ((true AND (EXISTS ( SELECT 1
-   FROM (("public"."user_roles" "ur"
-     JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
-     JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
-  WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_feature_flags"."school_id")))))));
-CREATE POLICY "unified_school_feature_flags_SELECT" ON "public"."school_feature_flags" FOR SELECT USING (((true AND (EXISTS ( SELECT 1
-   FROM (("public"."user_roles" "ur"
-     JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
-     JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
-  WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_feature_flags"."school_id")))))) OR (true AND ("school_id" IN ( SELECT "profiles"."school_id"
-   FROM "public"."profiles"
-  WHERE ("profiles"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")))))));
-CREATE POLICY "unified_school_feature_flags_UPDATE" ON "public"."school_feature_flags" FOR UPDATE USING ((true AND (EXISTS ( SELECT 1
-   FROM (("public"."user_roles" "ur"
-     JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
-     JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
-  WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_feature_flags"."school_id"))))))) WITH CHECK ((true AND (EXISTS ( SELECT 1
-   FROM (("public"."user_roles" "ur"
-     JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
-     JOIN "public"."profiles" "p" ON (("p"."user_id" = "ur"."user_id")))
-  WHERE (("ur"."user_id" = ( SELECT ( SELECT "auth"."uid"() AS "uid") AS "uid")) AND (("rd"."role_name")::"text" = ANY (ARRAY[('admin'::character varying)::"text", ('super_admin'::character varying)::"text"])) AND ((("rd"."role_name")::"text" = 'super_admin'::"text") OR ("p"."school_id" = "school_feature_flags"."school_id")))))));
 CREATE POLICY "unified_school_modules_DELETE" ON "public"."school_modules" FOR DELETE USING ((true AND (EXISTS ( SELECT 1
    FROM (("public"."user_roles" "ur"
      JOIN "public"."roles_definition" "rd" ON (("ur"."role_id" = "rd"."role_id")))
@@ -12803,9 +12643,6 @@ GRANT ALL ON FUNCTION "public"."has_school_access"("target_school_id" integer) T
 GRANT ALL ON FUNCTION "public"."is_admin"() TO "anon";
 GRANT ALL ON FUNCTION "public"."is_admin"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_admin"() TO "service_role";
-GRANT ALL ON FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) TO "anon";
-GRANT ALL ON FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."is_feature_enabled"("feature_flag_param" character varying) TO "service_role";
 GRANT ALL ON FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) TO "anon";
 GRANT ALL ON FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_module_enabled"("module_slug_param" character varying) TO "service_role";
@@ -13173,12 +13010,6 @@ GRANT ALL ON TABLE "public"."exams" TO "service_role";
 GRANT ALL ON SEQUENCE "public"."exams_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."exams_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."exams_id_seq" TO "service_role";
-GRANT ALL ON TABLE "public"."feature_flags" TO "anon";
-GRANT ALL ON TABLE "public"."feature_flags" TO "authenticated";
-GRANT ALL ON TABLE "public"."feature_flags" TO "service_role";
-GRANT ALL ON SEQUENCE "public"."feature_flags_id_seq" TO "anon";
-GRANT ALL ON SEQUENCE "public"."feature_flags_id_seq" TO "authenticated";
-GRANT ALL ON SEQUENCE "public"."feature_flags_id_seq" TO "service_role";
 GRANT ALL ON TABLE "public"."fee_components" TO "anon";
 GRANT ALL ON TABLE "public"."fee_components" TO "authenticated";
 GRANT ALL ON TABLE "public"."fee_components" TO "service_role";
@@ -13606,12 +13437,6 @@ GRANT ALL ON TABLE "public"."school_events" TO "service_role";
 GRANT ALL ON SEQUENCE "public"."school_events_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."school_events_id_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."school_events_id_seq" TO "service_role";
-GRANT ALL ON TABLE "public"."school_feature_flags" TO "anon";
-GRANT ALL ON TABLE "public"."school_feature_flags" TO "authenticated";
-GRANT ALL ON TABLE "public"."school_feature_flags" TO "service_role";
-GRANT ALL ON SEQUENCE "public"."school_feature_flags_id_seq" TO "anon";
-GRANT ALL ON SEQUENCE "public"."school_feature_flags_id_seq" TO "authenticated";
-GRANT ALL ON SEQUENCE "public"."school_feature_flags_id_seq" TO "service_role";
 GRANT ALL ON TABLE "public"."school_modules" TO "anon";
 GRANT ALL ON TABLE "public"."school_modules" TO "authenticated";
 GRANT ALL ON TABLE "public"."school_modules" TO "service_role";

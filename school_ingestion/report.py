@@ -22,15 +22,13 @@ class IngestionReport:
         self.warnings: list[str] = []
         self.errors: list[str] = []
 
-    def set_phase(self, name: str, data: dict[str, Any]) -> None:
+    def set_phase(self, name: str, data: dict[str, Any] | None = None) -> None:
+        if data is None:
+            data = {}
         self.phases[name] = data
 
-    def add_phase_warning(self, name: str, message: str) -> None:
-        if name not in self.phases:
-            self.phases[name] = {}
-        if "warnings" not in self.phases[name]:
-            self.phases[name]["warnings"] = []
-        self.phases[name]["warnings"].append(message)
+    def add_phase_warning(self, message: str) -> None:
+        self.warnings.append(message)
 
     def warn(self, message: str) -> None:
         self.warnings.append(message)
