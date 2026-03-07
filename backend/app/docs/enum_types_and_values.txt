@@ -1,0 +1,402 @@
+[
+  {
+    "enum_name": "aal_level",
+    "enum_value": "aal1"
+  },
+  {
+    "enum_name": "aal_level",
+    "enum_value": "aal2"
+  },
+  {
+    "enum_name": "aal_level",
+    "enum_value": "aal3"
+  },
+  {
+    "enum_name": "academic_status",
+    "enum_value": "active"
+  },
+  {
+    "enum_name": "academic_status",
+    "enum_value": "inactive"
+  },
+  {
+    "enum_name": "academic_status",
+    "enum_value": "graduated"
+  },
+  {
+    "enum_name": "academic_status",
+    "enum_value": "transferred"
+  },
+  {
+    "enum_name": "academic_status",
+    "enum_value": "expelled"
+  },
+  {
+    "enum_name": "academic_status",
+    "enum_value": "suspended"
+  },
+  {
+    "enum_name": "academic_status",
+    "enum_value": "on_leave"
+  },
+  {
+    "enum_name": "achievement_type",
+    "enum_value": "academic"
+  },
+  {
+    "enum_name": "achievement_type",
+    "enum_value": "sports"
+  },
+  {
+    "enum_name": "achievement_type",
+    "enum_value": "cultural"
+  },
+  {
+    "enum_name": "achievement_type",
+    "enum_value": "social_service"
+  },
+  {
+    "enum_name": "achievement_type",
+    "enum_value": "leadership"
+  },
+  {
+    "enum_name": "achievement_type",
+    "enum_value": "attendance"
+  },
+  {
+    "enum_name": "achievement_type",
+    "enum_value": "behavior"
+  },
+  {
+    "enum_name": "achievement_type",
+    "enum_value": "other"
+  },
+  {
+    "enum_name": "achievement_visibility",
+    "enum_value": "public"
+  },
+  {
+    "enum_name": "achievement_visibility",
+    "enum_value": "school_only"
+  },
+  {
+    "enum_name": "achievement_visibility",
+    "enum_value": "private"
+  },
+  {
+    "enum_name": "action",
+    "enum_value": "INSERT"
+  },
+  {
+    "enum_name": "action",
+    "enum_value": "UPDATE"
+  },
+  {
+    "enum_name": "action",
+    "enum_value": "DELETE"
+  },
+  {
+    "enum_name": "action",
+    "enum_value": "TRUNCATE"
+  },
+  {
+    "enum_name": "action",
+    "enum_value": "ERROR"
+  },
+  {
+    "enum_name": "attendance_status",
+    "enum_value": "present"
+  },
+  {
+    "enum_name": "attendance_status",
+    "enum_value": "absent"
+  },
+  {
+    "enum_name": "attendance_status",
+    "enum_value": "late"
+  },
+  {
+    "enum_name": "attendance_status",
+    "enum_value": "excused"
+  },
+  {
+    "enum_name": "attendance_status",
+    "enum_value": "half_day"
+  },
+  {
+    "enum_name": "attendance_status",
+    "enum_value": "on_leave"
+  },
+  {
+    "enum_name": "buckettype",
+    "enum_value": "STANDARD"
+  },
+  {
+    "enum_name": "buckettype",
+    "enum_value": "ANALYTICS"
+  },
+  {
+    "enum_name": "buckettype",
+    "enum_value": "VECTOR"
+  },
+  {
+    "enum_name": "club_activity_status",
+    "enum_value": "planned"
+  },
+  {
+    "enum_name": "club_activity_status",
+    "enum_value": "in_progress"
+  },
+  {
+    "enum_name": "club_activity_status",
+    "enum_value": "completed"
+  },
+  {
+    "enum_name": "club_activity_status",
+    "enum_value": "cancelled"
+  },
+  {
+    "enum_name": "club_activity_status",
+    "enum_value": "postponed"
+  },
+  {
+    "enum_name": "club_activity_type",
+    "enum_value": "meeting"
+  },
+  {
+    "enum_name": "club_activity_type",
+    "enum_value": "workshop"
+  },
+  {
+    "enum_name": "club_activity_type",
+    "enum_value": "competition"
+  },
+  {
+    "enum_name": "club_activity_type",
+    "enum_value": "performance"
+  },
+  {
+    "enum_name": "club_activity_type",
+    "enum_value": "trip"
+  },
+  {
+    "enum_name": "club_activity_type",
+    "enum_value": "social_service"
+  },
+  {
+    "enum_name": "club_activity_type",
+    "enum_value": "other"
+  },
+  {
+    "enum_name": "club_membership_role",
+    "enum_value": "member"
+  },
+  {
+    "enum_name": "club_membership_role",
+    "enum_value": "secretary"
+  },
+  {
+    "enum_name": "club_membership_role",
+    "enum_value": "vice_president"
+  },
+  {
+    "enum_name": "club_membership_role",
+    "enum_value": "president"
+  },
+  {
+    "enum_name": "club_membership_status",
+    "enum_value": "active"
+  },
+  {
+    "enum_name": "club_membership_status",
+    "enum_value": "inactive"
+  },
+  {
+    "enum_name": "club_membership_status",
+    "enum_value": "suspended"
+  },
+  {
+    "enum_name": "club_membership_status",
+    "enum_value": "graduated"
+  },
+  {
+    "enum_name": "club_type",
+    "enum_value": "sports"
+  },
+  {
+    "enum_name": "club_type",
+    "enum_value": "cultural"
+  },
+  {
+    "enum_name": "club_type",
+    "enum_value": "academic"
+  },
+  {
+    "enum_name": "club_type",
+    "enum_value": "social_service"
+  },
+  {
+    "enum_name": "club_type",
+    "enum_value": "technology"
+  },
+  {
+    "enum_name": "club_type",
+    "enum_value": "arts"
+  },
+  {
+    "enum_name": "club_type",
+    "enum_value": "other"
+  },
+  {
+    "enum_name": "code_challenge_method",
+    "enum_value": "s256"
+  },
+  {
+    "enum_name": "code_challenge_method",
+    "enum_value": "plain"
+  },
+  {
+    "enum_name": "discount_type",
+    "enum_value": "percentage"
+  },
+  {
+    "enum_name": "discount_type",
+    "enum_value": "fixed_amount"
+  },
+  {
+    "enum_name": "discount_type",
+    "enum_value": "sibling"
+  },
+  {
+    "enum_name": "discount_type",
+    "enum_value": "staff"
+  },
+  {
+    "enum_name": "discount_type",
+    "enum_value": "scholarship"
+  },
+  {
+    "enum_name": "discount_type",
+    "enum_value": "early_bird"
+  },
+  {
+    "enum_name": "discount_type",
+    "enum_value": "custom"
+  },
+  {
+    "enum_name": "equality_op",
+    "enum_value": "eq"
+  },
+  {
+    "enum_name": "equality_op",
+    "enum_value": "neq"
+  },
+  {
+    "enum_name": "equality_op",
+    "enum_value": "lt"
+  },
+  {
+    "enum_name": "equality_op",
+    "enum_value": "lte"
+  },
+  {
+    "enum_name": "equality_op",
+    "enum_value": "gt"
+  },
+  {
+    "enum_name": "equality_op",
+    "enum_value": "gte"
+  },
+  {
+    "enum_name": "equality_op",
+    "enum_value": "in"
+  },
+  {
+    "enum_name": "factor_status",
+    "enum_value": "unverified"
+  },
+  {
+    "enum_name": "factor_status",
+    "enum_value": "verified"
+  },
+  {
+    "enum_name": "factor_type",
+    "enum_value": "totp"
+  },
+  {
+    "enum_name": "factor_type",
+    "enum_value": "webauthn"
+  },
+  {
+    "enum_name": "factor_type",
+    "enum_value": "phone"
+  },
+  {
+    "enum_name": "meeting_frequency",
+    "enum_value": "daily"
+  },
+  {
+    "enum_name": "meeting_frequency",
+    "enum_value": "weekly"
+  },
+  {
+    "enum_name": "meeting_frequency",
+    "enum_value": "bi_weekly"
+  },
+  {
+    "enum_name": "meeting_frequency",
+    "enum_value": "monthly"
+  },
+  {
+    "enum_name": "meeting_frequency",
+    "enum_value": "quarterly"
+  },
+  {
+    "enum_name": "meeting_frequency",
+    "enum_value": "as_needed"
+  },
+  {
+    "enum_name": "oauth_authorization_status",
+    "enum_value": "pending"
+  },
+  {
+    "enum_name": "oauth_authorization_status",
+    "enum_value": "approved"
+  },
+  {
+    "enum_name": "oauth_authorization_status",
+    "enum_value": "denied"
+  },
+  {
+    "enum_name": "oauth_authorization_status",
+    "enum_value": "expired"
+  },
+  {
+    "enum_name": "oauth_client_type",
+    "enum_value": "public"
+  },
+  {
+    "enum_name": "oauth_client_type",
+    "enum_value": "confidential"
+  },
+  {
+    "enum_name": "oauth_registration_type",
+    "enum_value": "dynamic"
+  },
+  {
+    "enum_name": "oauth_registration_type",
+    "enum_value": "manual"
+  },
+  {
+    "enum_name": "oauth_response_type",
+    "enum_value": "code"
+  },
+  {
+    "enum_name": "one_time_token_type",
+    "enum_value": "confirmation_token"
+  },
+  {
+    "enum_name": "one_time_token_type",
+    "enum_value": "reauthentication_token"
+  }
+]

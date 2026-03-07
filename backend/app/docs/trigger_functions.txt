@@ -1,0 +1,117 @@
+[
+  {
+    "schema": "public",
+    "trigger_function": "audit_profile_changes",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.audit_profile_changes()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\nDECLARE\n    changes_json JSONB;\nBEGIN\n    IF (TG_OP = 'DELETE') THEN\n        INSERT INTO public.audit_logs (\n            school_id, user_id, action, table_name, record_id, old_data, ip_address\n        )\n        VALUES (\n            OLD.school_id,\n            auth.uid(), -- Standard Supabase Auth function\n            'DELETE',\n            'profiles',\n            OLD.user_id::TEXT,\n            to_jsonb(OLD),\n            inet_client_addr()\n        );\n        RETURN OLD;\n\n    ELSIF (TG_OP = 'UPDATE') THEN\n        -- 🔒 Secure call to helper function (Must specify schema)\n        changes_json := public.compute_jsonb_diff(to_jsonb(OLD), to_jsonb(NEW));\n        \n        -- Optimization: Don't log if there are no real changes\n        IF changes_json = '{}'::jsonb THEN\n            RETURN NEW;\n        END IF;\n\n        INSERT INTO public.audit_logs (\n            school_id, user_id, action, table_name, record_id, old_data, new_data, changes, ip_address\n        )\n        VALUES (\n            NEW.school_id,\n            auth.uid(),\n            'UPDATE',\n            'profiles',\n            NEW.user_id::TEXT,\n            to_jsonb(OLD),\n            to_jsonb(NEW),\n            changes_json,\n            inet_client_addr()\n        );\n        RETURN NEW;\n\n    ELSIF (TG_OP = 'INSERT') THEN\n        INSERT INTO public.audit_logs (\n            school_id, user_id, action, table_name, record_id, new_data, ip_address\n        )\n        VALUES (\n            NEW.school_id,\n            auth.uid(),\n            'INSERT',\n            'profiles',\n            NEW.user_id::TEXT,\n            to_jsonb(NEW),\n            inet_client_addr()\n        );\n        RETURN NEW;\n    END IF;\n\n    RETURN NULL;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "audit_trigger",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.audit_trigger()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  old_data_json   JSONB;\n  new_data_json   JSONB;\n  changes_json    JSONB;\n  target_school_id INTEGER;\n  record_id       TEXT;\nBEGIN\n  -- ── 1. Determine operation data ──────────────────────────────\n  IF TG_OP = 'UPDATE' THEN\n    old_data_json := to_jsonb(OLD);\n    new_data_json := to_jsonb(NEW);\n    changes_json  := public.compute_jsonb_diff(old_data_json, new_data_json);\n    -- Skip if no real changes\n    IF changes_json = '{}'::jsonb THEN\n      RETURN NEW;\n    END IF;\n  ELSIF TG_OP = 'DELETE' THEN\n    old_data_json := to_jsonb(OLD);\n  ELSIF TG_OP = 'INSERT' THEN\n    new_data_json := to_jsonb(NEW);\n  END IF;\n\n  -- ── 2. Resolve school_id ─────────────────────────────────────\n  -- Strategy A: record has its own school_id column\n  BEGIN\n    IF TG_OP = 'DELETE' THEN\n      target_school_id := (old_data_json->>'school_id')::INTEGER;\n    ELSE\n      target_school_id := (new_data_json->>'school_id')::INTEGER;\n    END IF;\n  EXCEPTION WHEN OTHERS THEN\n    target_school_id := NULL;\n  END;\n\n  -- Strategy B: no school_id on the record — look it up from profiles\n  -- using user_id (handles user_roles, user_preferences, etc.)\n  IF target_school_id IS NULL THEN\n    BEGIN\n      IF TG_OP = 'DELETE' THEN\n        SELECT p.school_id INTO target_school_id\n        FROM public.profiles p\n        WHERE p.user_id = (old_data_json->>'user_id')::uuid;\n      ELSE\n        SELECT p.school_id INTO target_school_id\n        FROM public.profiles p\n        WHERE p.user_id = (new_data_json->>'user_id')::uuid;\n      END IF;\n    EXCEPTION WHEN OTHERS THEN\n      target_school_id := NULL;\n    END;\n  END IF;\n\n  -- Strategy C: still NULL — skip audit logging entirely\n  -- This handles platform-level records (super_admin, school_id=NULL profiles)\n  -- audit_logs requires a non-null school_id so we cannot log these\n  IF target_school_id IS NULL THEN\n    IF TG_OP = 'DELETE' THEN\n      RETURN OLD;\n    ELSE\n      RETURN NEW;\n    END IF;\n  END IF;\n\n  -- ── 3. Resolve record_id ─────────────────────────────────────\n  IF TG_OP = 'DELETE' THEN\n    record_id := COALESCE(\n      old_data_json->>'id',\n      old_data_json->>'user_id',\n      old_data_json->>'uuid',\n      'unknown'\n    );\n  ELSE\n    record_id := COALESCE(\n      new_data_json->>'id',\n      new_data_json->>'user_id',\n      new_data_json->>'uuid',\n      'unknown'\n    );\n  END IF;\n\n  -- ── 4. Write audit log ────────────────────────────────────────\n  INSERT INTO public.audit_logs (\n    school_id,\n    user_id,\n    action,\n    table_name,\n    record_id,\n    old_data,\n    new_data,\n    changes,\n    ip_address,\n    user_agent\n  ) VALUES (\n    target_school_id,\n    auth.uid(),\n    TG_OP,\n    TG_TABLE_NAME,\n    record_id,\n    old_data_json,\n    new_data_json,\n    changes_json,\n    inet_client_addr(),\n    current_setting('request.headers', true)::json->>'user-agent'\n  );\n\n  IF TG_OP = 'DELETE' THEN\n    RETURN OLD;\n  ELSE\n    RETURN NEW;\n  END IF;\n\nEXCEPTION WHEN OTHERS THEN\n  -- Never block the original operation due to audit failure\n  RAISE LOG 'audit_trigger failed on %.% for op %: %',\n            TG_TABLE_NAME, record_id, TG_OP, SQLERRM;\n  IF TG_OP = 'DELETE' THEN\n    RETURN OLD;\n  ELSE\n    RETURN NEW;\n  END IF;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "check_active_academic_year",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.check_active_academic_year()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nBEGIN\n    -- Prevent disabling the last active year\n    IF NEW.is_active = FALSE THEN\n        IF NOT EXISTS (\n            SELECT 1 FROM public.academic_years\n            WHERE school_id = NEW.school_id\n            AND is_active = TRUE\n            AND id != NEW.id\n        ) THEN\n            RAISE EXCEPTION 'Action Blocked: At least one academic year must be active for school_id %', NEW.school_id;\n        END IF;\n    END IF;\n    \n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "create_default_constraint_profile",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.create_default_constraint_profile()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\nBEGIN\n    INSERT INTO timetable_constraint_profiles (school_id)\n    VALUES (NEW.school_id)\n    ON CONFLICT (school_id) DO NOTHING;\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "create_default_user_preferences",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.create_default_user_preferences()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nBEGIN\n    INSERT INTO public.user_preferences (user_id)\n    VALUES (NEW.user_id)\n    ON CONFLICT (user_id) DO NOTHING;\n    \n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "generate_book_barcode",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.generate_book_barcode()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\nBEGIN\n    IF NEW.barcode IS NULL THEN\n        NEW.barcode := 'LIB-' || NEW.school_id || '-' || NEW.accession_number;\n    END IF;\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "handle_new_user",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.handle_new_user()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\nDECLARE\n  v_school_id  INTEGER;\n  v_first_name TEXT;\n  v_last_name  TEXT;\nBEGIN\n  v_school_id  := (NEW.raw_app_meta_data->>'school_id')::INTEGER;\n  v_first_name := COALESCE(NEW.raw_user_meta_data->>'first_name', '');\n  v_last_name  := COALESCE(NEW.raw_user_meta_data->>'last_name', '');\n\n  INSERT INTO public.profiles (user_id, school_id, first_name,\n    last_name, is_active, created_at, updated_at)\n  VALUES (NEW.id, v_school_id, v_first_name, v_last_name,\n    true, NOW(), NOW())\n  ON CONFLICT (user_id) DO NOTHING;\n  RETURN NEW;\nEXCEPTION WHEN OTHERS THEN\n  RAISE LOG 'handle_new_user: failed for user %: %', NEW.id, SQLERRM;\n  RETURN NEW;\nEND; $function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "process_stock_transfer",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.process_stock_transfer()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\nDECLARE\n    item RECORD;\nBEGIN\n    IF NEW.status = 'completed' AND OLD.status != 'completed' THEN\n        FOR item IN SELECT * FROM inventory_stock_transfer_items WHERE transfer_id = NEW.id LOOP\n            -- Deduct from Source\n            UPDATE inventory_stock \n            SET current_quantity = current_quantity - item.transfer_quantity\n            WHERE item_id = item.item_id AND location_id = NEW.from_location_id;\n            \n            -- Add to Destination (Insert if not exists)\n            INSERT INTO inventory_stock (school_id, item_id, location_id, current_quantity)\n            VALUES (NEW.school_id, item.item_id, NEW.to_location_id, item.transfer_quantity)\n            ON CONFLICT (item_id, location_id) \n            DO UPDATE SET current_quantity = inventory_stock.current_quantity + item.transfer_quantity;\n        END LOOP;\n    END IF;\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "record_class_history",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.record_class_history()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\nDECLARE\n    v_school_id INTEGER;\n    v_academic_year_id INTEGER;\nBEGIN\n    -- Get school_id from profile\n    SELECT p.school_id INTO v_school_id\n    FROM public.profiles p\n    WHERE p.user_id = NEW.user_id;\n    \n    -- Get active academic year\n    SELECT id INTO v_academic_year_id\n    FROM public.academic_years\n    WHERE school_id = v_school_id\n    AND is_active = TRUE\n    LIMIT 1;\n    \n    -- Mark previous history as not current\n    UPDATE public.class_history\n    SET is_current = FALSE\n    WHERE student_id = NEW.student_id\n    AND is_current = TRUE;\n    \n    -- Insert new history record\n    IF NEW.current_class_id IS NOT NULL THEN\n        INSERT INTO public.class_history (\n            student_id,\n            class_id,\n            academic_year_id,\n            school_id,\n            moved_from_class_id,\n            created_by\n        ) VALUES (\n            NEW.student_id,\n            NEW.current_class_id,\n            v_academic_year_id,\n            v_school_id,\n            OLD.current_class_id,\n            auth.uid()\n        );\n    END IF;\n    \n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "stamp_school_created_by",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.stamp_school_created_by()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\nBEGIN\n  IF NEW.created_by IS NULL THEN\n    NEW.created_by := auth.uid();\n  END IF;\n  RETURN NEW;\nEND; $function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "update_class_strength",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.update_class_strength()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nBEGIN\n    -- Decrement old class\n    IF OLD.current_class_id IS NOT NULL AND OLD.current_class_id != NEW.current_class_id THEN\n        UPDATE public.classes\n        SET current_strength = current_strength - 1\n        WHERE class_id = OLD.current_class_id;\n    END IF;\n    \n    -- Increment new class\n    IF NEW.current_class_id IS NOT NULL AND (OLD.current_class_id IS NULL OR OLD.current_class_id != NEW.current_class_id) THEN\n        UPDATE public.classes\n        SET current_strength = current_strength + 1\n        WHERE class_id = NEW.current_class_id;\n    END IF;\n    \n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "update_invoice_status_logic",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.update_invoice_status_logic()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\nBEGIN\n    -- 1. Check for Full Payment\n    -- Using a small epsilon for numeric comparison safety is good practice\n    IF NEW.amount_paid >= NEW.total_amount THEN\n        NEW.status := 'paid';\n        NEW.payment_status := 'paid'; \n        \n    -- 2. Check for Partial Payment\n    ELSIF NEW.amount_paid > 0 THEN\n        -- Only switch to partial if currently in a non-final state\n        IF NEW.status IN ('issued', 'overdue', 'draft') THEN\n            NEW.status := 'partial';\n            NEW.payment_status := 'partial';\n        END IF;\n        \n    -- 3. Check for No Payment (Revert logic)\n    ELSE\n        IF NEW.status IN ('paid', 'partial') THEN\n            -- Check due date to decide if issued or overdue\n            IF NEW.due_date < CURRENT_DATE THEN\n                NEW.status := 'overdue';\n            ELSE\n                NEW.status := 'issued';\n            END IF;\n            NEW.payment_status := 'unpaid';\n        END IF;\n    END IF;\n\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "update_stock_on_damage",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.update_stock_on_damage()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\nBEGIN\n    UPDATE inventory_stock\n    SET current_quantity = current_quantity - NEW.damaged_quantity\n    WHERE item_id = NEW.item_id AND location_id = NEW.location_id;\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "update_stock_on_issue",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.update_stock_on_issue()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\nBEGIN\n    UPDATE inventory_stock\n    SET current_quantity = current_quantity - NEW.quantity\n    WHERE item_id = NEW.item_id AND location_id = NEW.location_id;\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "update_stock_on_receipt",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.update_stock_on_receipt()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\nDECLARE\n    v_school_id INTEGER;\nBEGIN\n    -- FIX: Fetch the School ID from the Parent Table (goods_receipts)\n    SELECT school_id INTO v_school_id \n    FROM goods_receipts \n    WHERE id = NEW.grn_id;\n\n    -- Insert or Update Stock using the fetched v_school_id\n    INSERT INTO inventory_stock (school_id, item_id, location_id, current_quantity)\n    VALUES (v_school_id, NEW.item_id, NEW.location_id, NEW.accepted_quantity)\n    ON CONFLICT (item_id, location_id)\n    DO UPDATE SET \n        current_quantity = inventory_stock.current_quantity + EXCLUDED.current_quantity,\n        last_updated = NOW();\n        \n    -- Update PO Received Quantity\n    IF NEW.po_item_id IS NOT NULL THEN\n        UPDATE purchase_order_items\n        SET received_quantity = received_quantity + NEW.accepted_quantity\n        WHERE id = NEW.po_item_id;\n    END IF;\n\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "update_timetable_constraint_profiles_updated_at",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.update_timetable_constraint_profiles_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n    NEW.updated_at = NOW();\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "update_timetable_generated_updated_at",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.update_timetable_generated_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n    NEW.updated_at = NOW();\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "update_timetable_solver_jobs_updated_at",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.update_timetable_solver_jobs_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n    NEW.updated_at = NOW();\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "public",
+    "trigger_function": "update_updated_at_column",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION public.update_updated_at_column()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public'\nAS $function$\nBEGIN\n    NEW.updated_at = clock_timestamp();\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "realtime",
+    "trigger_function": "subscription_check_filters",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION realtime.subscription_check_filters()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n    /*\n    Validates that the user defined filters for a subscription:\n    - refer to valid columns that the claimed role may access\n    - values are coercable to the correct column type\n    */\n    declare\n        col_names text[] = coalesce(\n                array_agg(c.column_name order by c.ordinal_position),\n                '{}'::text[]\n            )\n            from\n                information_schema.columns c\n            where\n                format('%I.%I', c.table_schema, c.table_name)::regclass = new.entity\n                and pg_catalog.has_column_privilege(\n                    (new.claims ->> 'role'),\n                    format('%I.%I', c.table_schema, c.table_name)::regclass,\n                    c.column_name,\n                    'SELECT'\n                );\n        filter realtime.user_defined_filter;\n        col_type regtype;\n\n        in_val jsonb;\n    begin\n        for filter in select * from unnest(new.filters) loop\n            -- Filtered column is valid\n            if not filter.column_name = any(col_names) then\n                raise exception 'invalid column for filter %', filter.column_name;\n            end if;\n\n            -- Type is sanitized and safe for string interpolation\n            col_type = (\n                select atttypid::regtype\n                from pg_catalog.pg_attribute\n                where attrelid = new.entity\n                      and attname = filter.column_name\n            );\n            if col_type is null then\n                raise exception 'failed to lookup type for column %', filter.column_name;\n            end if;\n\n            -- Set maximum number of entries for in filter\n            if filter.op = 'in'::realtime.equality_op then\n                in_val = realtime.cast(filter.value, (col_type::text || '[]')::regtype);\n                if coalesce(jsonb_array_length(in_val), 0) > 100 then\n                    raise exception 'too many values for `in` filter. Maximum 100';\n                end if;\n            else\n                -- raises an exception if value is not coercable to type\n                perform realtime.cast(filter.value, col_type);\n            end if;\n\n        end loop;\n\n        -- Apply consistent order to filters so the unique constraint on\n        -- (subscription_id, entity, filters) can't be tricked by a different filter order\n        new.filters = coalesce(\n            array_agg(f order by f.column_name, f.op, f.value),\n            '{}'\n        ) from unnest(new.filters) f;\n\n        return new;\n    end;\n    $function$\n"
+  },
+  {
+    "schema": "storage",
+    "trigger_function": "enforce_bucket_name_length",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION storage.enforce_bucket_name_length()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nbegin\n    if length(new.name) > 100 then\n        raise exception 'bucket name \"%\" is too long (% characters). Max is 100.', new.name, length(new.name);\n    end if;\n    return new;\nend;\n$function$\n"
+  },
+  {
+    "schema": "storage",
+    "trigger_function": "protect_delete",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION storage.protect_delete()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n    -- Check if storage.allow_delete_query is set to 'true'\n    IF COALESCE(current_setting('storage.allow_delete_query', true), 'false') != 'true' THEN\n        RAISE EXCEPTION 'Direct deletion from storage tables is not allowed. Use the Storage API instead.'\n            USING HINT = 'This prevents accidental data loss from orphaned objects.',\n                  ERRCODE = '42501';\n    END IF;\n    RETURN NULL;\nEND;\n$function$\n"
+  },
+  {
+    "schema": "storage",
+    "trigger_function": "update_updated_at_column",
+    "pg_get_functiondef": "CREATE OR REPLACE FUNCTION storage.update_updated_at_column()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n    NEW.updated_at = now();\n    RETURN NEW; \nEND;\n$function$\n"
+  }
+]

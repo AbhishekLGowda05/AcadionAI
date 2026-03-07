@@ -1,0 +1,1002 @@
+[
+  {
+    "schemaname": "public",
+    "tablename": "ai_usage_records",
+    "policyname": "admin_view_ai_usage",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text, ('accountant'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = ai_usage_records.school_id)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "audit_logs",
+    "policyname": "unified_audit_logs_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND false)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "biometric_logs",
+    "policyname": "bio_log_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT auth.uid() AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text]))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "certificate_issuance",
+    "policyname": "cert_view_own",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((student_id IN ( SELECT student_contacts.student_id\n   FROM student_contacts\n  WHERE (student_contacts.profile_user_id = ( SELECT auth.uid() AS uid)))) OR (student_id IN ( SELECT students.student_id\n   FROM students\n  WHERE (students.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "club_activity_participation",
+    "policyname": "view_participation",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT auth.uid() AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text])))))) OR (student_id IN ( SELECT students.student_id\n   FROM students\n  WHERE (students.user_id = ( SELECT auth.uid() AS uid)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "co_scholastic_areas",
+    "policyname": "school_isolation_co_areas",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "co_scholastic_grades",
+    "policyname": "unified_co_scholastic_grades_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "co_scholastic_grades",
+    "policyname": "unified_co_scholastic_grades_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "co_scholastic_grades",
+    "policyname": "unified_co_scholastic_grades_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (student_id IN ( SELECT students.student_id\n   FROM students\n  WHERE (students.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))))) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "co_scholastic_grades",
+    "policyname": "unified_co_scholastic_grades_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text])))))))",
+    "with_check": "((true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "device_tokens",
+    "policyname": "Users manage own tokens",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(auth.uid() IS NOT NULL)",
+    "with_check": "(auth.uid() IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exam_class_mapping",
+    "policyname": "school_isolation_exam_mapping",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM exams e\n  WHERE ((e.id = exam_class_mapping.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exam_types",
+    "policyname": "unified_exam_types_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exam_types",
+    "policyname": "unified_exam_types_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exam_types",
+    "policyname": "unified_exam_types_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND ((school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'teacher'::text)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exam_types",
+    "policyname": "unified_exam_types_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exams",
+    "policyname": "unified_exams_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exams",
+    "policyname": "unified_exams_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exams",
+    "policyname": "unified_exams_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND ((school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'teacher'::text)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "exams",
+    "policyname": "unified_exams_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "goods_receipt_items",
+    "policyname": "grn_item_access",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "((grn_id IN ( SELECT goods_receipts.id\n   FROM goods_receipts)) AND (EXISTS ( SELECT 1\n   FROM goods_receipts gr\n  WHERE ((gr.id = goods_receipt_items.grn_id) AND (gr.school_id IN ( SELECT profiles.school_id\n           FROM profiles\n          WHERE (profiles.user_id = ( SELECT auth.uid() AS uid))))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grade_definitions",
+    "policyname": "unified_grade_definitions_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((true AND (school_id = get_current_school_id())) OR (true AND has_school_access(school_id)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grade_definitions",
+    "policyname": "unified_grade_definitions_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((true AND (school_id = get_current_school_id())) OR (true AND has_school_access(school_id)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grade_definitions",
+    "policyname": "unified_grade_definitions_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND (school_id = get_current_school_id())) OR (true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND ((school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'teacher'::text)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grade_definitions",
+    "policyname": "unified_grade_definitions_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((true AND (school_id = get_current_school_id())) OR (true AND has_school_access(school_id)))",
+    "with_check": "((true AND (school_id = get_current_school_id())) OR (true AND has_school_access(school_id)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grading_scales",
+    "policyname": "unified_grading_scales_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "(true AND ((school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('principal'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grading_scales",
+    "policyname": "unified_grading_scales_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND ((school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('principal'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grading_scales",
+    "policyname": "unified_grading_scales_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND ((school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('principal'::character varying)::text]))))))) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grading_scales",
+    "policyname": "unified_grading_scales_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "(true AND ((school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('principal'::character varying)::text])))))))",
+    "with_check": "(true AND ((school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('principal'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_issue_items",
+    "policyname": "inv_issue_item_access",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(issue_id IN ( SELECT inventory_issues.id\n   FROM inventory_issues))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "inventory_stock_transfer_items",
+    "policyname": "transfer_item_access",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(transfer_id IN ( SELECT inventory_stock_transfers.id\n   FROM inventory_stock_transfers))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "invoice_applied_discounts",
+    "policyname": "view_applied_discounts",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(invoice_id IN ( SELECT invoices.id\n   FROM invoices))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "job_applications",
+    "policyname": "unified_job_applications_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND true)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_book_reservations",
+    "policyname": "unified_library_book_reservations_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND (user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_book_reservations",
+    "policyname": "unified_library_book_reservations_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(true AND ((user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) OR ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('librarian'::character varying)::text]))))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "library_book_reservations",
+    "policyname": "unified_library_book_reservations_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('librarian'::character varying)::text])))))))",
+    "with_check": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('librarian'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "lms_assessment_attempts",
+    "policyname": "unified_lms_assessment_attempts_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND (student_id IN ( SELECT students.student_id\n   FROM students\n  WHERE (students.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "lms_assessment_questions",
+    "policyname": "question_access",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(assessment_id IN ( SELECT lms_online_assessments.id\n   FROM lms_online_assessments))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "lms_assignment_submissions",
+    "policyname": "manage_submissions",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "((student_id IN ( SELECT students.student_id\n   FROM students\n  WHERE (students.user_id = ( SELECT auth.uid() AS uid)))) OR ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT auth.uid() AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "lms_assignments",
+    "policyname": "view_assignments",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT auth.uid() AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text])))))) OR (EXISTS ( SELECT 1\n   FROM students s\n  WHERE ((s.user_id = ( SELECT auth.uid() AS uid)) AND (s.current_class_id = ANY (lms_assignments.class_ids))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "login_attempts",
+    "policyname": "service_role_manage_logins",
+    "permissive": "PERMISSIVE",
+    "roles": "{service_role}",
+    "cmd": "ALL",
+    "qual": "true",
+    "with_check": "true"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "marks",
+    "policyname": "unified_marks_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "marks",
+    "policyname": "unified_marks_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "marks",
+    "policyname": "unified_marks_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (student_id IN ( SELECT students.student_id\n   FROM students\n  WHERE (students.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))))) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "marks",
+    "policyname": "unified_marks_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text])))))))",
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "modules",
+    "policyname": "public_view_modules",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "true",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_questions",
+    "policyname": "unified_objective_exam_questions_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND has_school_access(e.school_id))))) OR (true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text]))))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'teacher'::text)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_questions",
+    "policyname": "unified_objective_exam_questions_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND has_school_access(e.school_id))))) OR (true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text]))))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'teacher'::text)))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_questions",
+    "policyname": "unified_objective_exam_questions_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND has_school_access(e.school_id))))) OR (true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text]))))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'teacher'::text)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_questions",
+    "policyname": "unified_objective_exam_questions_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND has_school_access(e.school_id))))) OR (true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text]))))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'teacher'::text)))))))",
+    "with_check": "((true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND has_school_access(e.school_id))))) OR (true AND (EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('teacher'::character varying)::text, ('principal'::character varying)::text]))))))) OR (true AND ((EXISTS ( SELECT 1\n   FROM objective_exams e\n  WHERE ((e.exam_id = objective_exam_questions.exam_id) AND (e.school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'teacher'::text)))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_results",
+    "policyname": "unified_objective_exam_results_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_results",
+    "policyname": "unified_objective_exam_results_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_results",
+    "policyname": "unified_objective_exam_results_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (student_id IN ( SELECT students.student_id\n   FROM students\n  WHERE (students.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exam_results",
+    "policyname": "unified_objective_exam_results_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "objective_exams",
+    "policyname": "school_isolation_obj_exams",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_order_items",
+    "policyname": "po_item_access",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(po_id IN ( SELECT purchase_orders.id\n   FROM purchase_orders))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requisition_items",
+    "policyname": "req_items_access",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "((requisition_id IN ( SELECT purchase_requisitions.id\n   FROM purchase_requisitions)) AND (EXISTS ( SELECT 1\n   FROM purchase_requisitions pr\n  WHERE (pr.id = purchase_requisition_items.requisition_id))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "purchase_requisitions",
+    "policyname": "unified_purchase_requisitions_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND (school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "question_bank",
+    "policyname": "unified_question_bank_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "question_bank",
+    "policyname": "unified_question_bank_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "question_bank",
+    "policyname": "unified_question_bank_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND ((school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'teacher'::text)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "question_bank",
+    "policyname": "unified_question_bank_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "report_card_templates",
+    "policyname": "school_isolation_templates",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "roles_definition",
+    "policyname": "unified_roles_definition_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "(true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'super_admin'::text)))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "roles_definition",
+    "policyname": "unified_roles_definition_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'super_admin'::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "roles_definition",
+    "policyname": "unified_roles_definition_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = 'super_admin'::text))))) OR ((( SELECT auth.role() AS role) = ANY (ARRAY['authenticated'::text])) AND true))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "roles_definition",
+    "policyname": "unified_roles_definition_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "(true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'super_admin'::text)))))",
+    "with_check": "(true AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = 'super_admin'::text)))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_ai_quotas",
+    "policyname": "unified_school_ai_quotas_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "(true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text, ('accountant'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_ai_quotas.school_id))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_ai_quotas",
+    "policyname": "unified_school_ai_quotas_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text, ('accountant'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_ai_quotas.school_id))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_ai_quotas",
+    "policyname": "unified_school_ai_quotas_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text, ('accountant'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_ai_quotas.school_id)))))) OR (true AND (school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_ai_quotas",
+    "policyname": "unified_school_ai_quotas_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "(true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text, ('accountant'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_ai_quotas.school_id))))))",
+    "with_check": "(true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text, ('accountant'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_ai_quotas.school_id))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_config_cache",
+    "policyname": "view_own_config_cache",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "(school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT auth.uid() AS uid))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_modules",
+    "policyname": "unified_school_modules_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "(true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_modules.school_id))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_modules",
+    "policyname": "unified_school_modules_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_modules.school_id))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_modules",
+    "policyname": "unified_school_modules_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_modules.school_id)))))) OR (true AND (school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "school_modules",
+    "policyname": "unified_school_modules_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "(true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_modules.school_id))))))",
+    "with_check": "(true AND (EXISTS ( SELECT 1\n   FROM ((user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n     JOIN profiles p ON ((p.user_id = ur.user_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])) AND (((rd.role_name)::text = 'super_admin'::text) OR (p.school_id = school_modules.school_id))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "schools",
+    "policyname": "schools_delete",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "(created_by = auth.uid())",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "schools",
+    "policyname": "schools_insert",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((rd.role_id = ur.role_id)))\n  WHERE ((ur.user_id = auth.uid()) AND ((rd.role_name)::text = 'super_admin'::text))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "schools",
+    "policyname": "schools_select",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((created_by = auth.uid()) OR (school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = auth.uid()))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "schools",
+    "policyname": "schools_update",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((created_by = auth.uid()) OR ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = auth.uid()))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((rd.role_id = ur.role_id)))\n  WHERE ((ur.user_id = auth.uid()) AND ((rd.role_name)::text = 'admin'::text))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "service_api_keys",
+    "policyname": "super_admin_manage_keys",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = 'super_admin'::text))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "skill_categories",
+    "policyname": "school_isolation_skill_cats",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "skills",
+    "policyname": "school_isolation_skills",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "(school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_feedback",
+    "policyname": "feedback_access",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "ALL",
+    "qual": "((reviewer_id = ( SELECT auth.uid() AS uid)) OR (reviewee_id = ( SELECT auth.uid() AS uid)) OR ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT auth.uid() AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_feedback_cycles",
+    "policyname": "unified_staff_feedback_cycles_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_feedback_cycles",
+    "policyname": "unified_staff_feedback_cycles_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_feedback_cycles",
+    "policyname": "unified_staff_feedback_cycles_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text]))))))) OR (true AND (school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_feedback_cycles",
+    "policyname": "unified_staff_feedback_cycles_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])))))))",
+    "with_check": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_inventory_assignments",
+    "policyname": "staff_asset_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT auth.uid() AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('front_office'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_late_arrivals",
+    "policyname": "late_arrival_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT auth.uid() AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_shift_assignments",
+    "policyname": "shift_read",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((user_id = ( SELECT auth.uid() AS uid)) OR ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT auth.uid() AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT auth.uid() AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('super_admin'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "staff_wall_posts",
+    "policyname": "unified_staff_wall_posts_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND (( SELECT ( SELECT auth.uid() AS uid) AS uid) = posted_by))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_measurements",
+    "policyname": "unified_student_measurements_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('front_office'::character varying)::text])))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_measurements",
+    "policyname": "unified_student_measurements_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('front_office'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_measurements",
+    "policyname": "unified_student_measurements_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('front_office'::character varying)::text]))))))) OR (true AND ((student_id IN ( SELECT students.student_id\n   FROM students\n  WHERE (students.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) OR (student_id IN ( SELECT student_contacts.student_id\n   FROM student_contacts\n  WHERE (student_contacts.profile_user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_measurements",
+    "policyname": "unified_student_measurements_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('front_office'::character varying)::text])))))))",
+    "with_check": "(true AND ((school_id IN ( SELECT profiles.school_id\n   FROM profiles\n  WHERE (profiles.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)))) AND (EXISTS ( SELECT 1\n   FROM (user_roles ur\n     JOIN roles_definition rd ON ((ur.role_id = rd.role_id)))\n  WHERE ((ur.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid)) AND ((rd.role_name)::text = ANY (ARRAY[('admin'::character varying)::text, ('front_office'::character varying)::text])))))))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_report_cards",
+    "policyname": "unified_student_report_cards_DELETE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "DELETE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_report_cards",
+    "policyname": "unified_student_report_cards_INSERT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "INSERT",
+    "qual": null,
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_report_cards",
+    "policyname": "unified_student_report_cards_SELECT",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "SELECT",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND ((is_published = true) AND (EXISTS ( SELECT 1\n   FROM (students s\n     JOIN profiles p ON ((p.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))))\n  WHERE (s.student_id = student_report_cards.student_id))))) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)) OR (true AND (student_id IN ( SELECT students.student_id\n   FROM students\n  WHERE (students.user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))))))",
+    "with_check": null
+  },
+  {
+    "schemaname": "public",
+    "tablename": "student_report_cards",
+    "policyname": "unified_student_report_cards_UPDATE",
+    "permissive": "PERMISSIVE",
+    "roles": "{public}",
+    "cmd": "UPDATE",
+    "qual": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))",
+    "with_check": "((true AND has_school_access(school_id)) OR (true AND (school_id = (( SELECT current_setting('app.current_school_id'::text) AS current_setting))::integer)))"
+  }
+]
