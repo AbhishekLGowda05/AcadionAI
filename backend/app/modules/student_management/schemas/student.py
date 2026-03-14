@@ -472,3 +472,71 @@ class StudentResponse(BaseModel):
             "Populated only when the service performs a profile join."
         ),
     )
+
+
+# ======================================================================
+# Student Achievement
+# ======================================================================
+
+VALID_ACHIEVEMENT_TYPES = {"academic", "sports", "cultural", "co-curricular", "other"}
+
+
+class AchievementCreate(BaseModel):
+    """Create a new student achievement record."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    title: str = Field(..., min_length=1, max_length=200)
+    description: str | None = Field(default=None)
+    achievement_type: str | None = Field(default=None)
+    date_awarded: dt.date | None = Field(default=None)
+    academic_year_id: int = Field(
+        ..., description="Required: academic year for this achievement",
+    )
+    category_id: int | None = Field(default=None)
+    points_awarded: int = Field(
+        default=0,
+        ge=0,
+        description="Points to award (admin-set, not auto-calculated)",
+    )
+
+    @field_validator("achievement_type")
+    @classmethod
+    def validate_type(cls, v: str | None) -> str | None:
+        if v is not None and v not in VALID_ACHIEVEMENT_TYPES:
+            raise ValueError(f"achievement_type must be one of {VALID_ACHIEVEMENT_TYPES}")
+        return v
+
+
+class AchievementResponse(BaseModel):
+    """Full achievement record response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    student_id: int
+    school_id: int
+    academic_year_id: int
+    title: str
+    description: str | None = None
+    achievement_type: str | None = None
+    date_awarded: dt.date | None = None
+    points_awarded: int
+    is_verified: bool
+    awarded_by_user_id: UUID | None = None
+    category_id: int | None = None
+    certificate_issued: bool = False
+    certificate_number: str | None = None
+    certificate_url: str | None = None
+    created_at: dt.datetime
+    updated_at: dt.datetime
+
+
+class AchievementVerifyResponse(BaseModel):
+    """Response after verifying an achievement."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    is_verified: bool
+    message: str = "Achievement verified successfully."

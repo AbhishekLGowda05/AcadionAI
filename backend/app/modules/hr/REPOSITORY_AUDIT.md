@@ -3,8 +3,18 @@
 **Module:** 9 — Human Resources  
 **File Created:** `app/modules/hr/repositories.py`  
 **Date:** 2026-02-26  
-**Branch:** `feat/core-tests`  
+**Last Updated:** 2026-03-10 — Endpoint Enhancement Pass  
+**Branch:** `feat/setup`  
 **Author:** GitHub Copilot (Senior Backend Engineering Pass)
+
+---
+
+## Changelog
+
+| Date | Change | Author |
+|------|--------|--------|
+| 2026-02-26 | Initial audit and repository implementation | GitHub Copilot |
+| 2026-03-10 | Added 3 new `TeacherRepository` methods; 5 new schemas; 2 new API routes; enhanced `GET /teachers` | GitHub Copilot |
 
 ---
 
@@ -263,6 +273,9 @@ supports_soft_delete = True       # Teacher uses SoftDeleteMixin
 | `assign_subject(...)` | Two-step: clears `is_primary` → inserts new record |
 | `remove_subject(school_id, teacher_id, assignment_id)` | Isolation via JOIN |
 | `update_subject(school_id, teacher_subject_id, updates)` | Clears old primary if `is_primary=True` |
+| `list_teachers_filtered(school_id, subject_id, is_active, limit, offset)` | ✨ **NEW (2026-03-10)** Dynamic raw SQL with optional subject/active filters; batch-fetches subject assignments for all returned teachers in a second query |
+| `get_teacher_timetable(school_id, teacher_id, academic_year_id)` | ✨ **NEW (2026-03-10)** Raw SQL via `text()` joining `timetable_slots`, `periods`, `classes`, `subjects` — zero ORM import from timetable module |
+| `get_teacher_classes(school_id, teacher_id, academic_year_id)` | ✨ **NEW (2026-03-10)** Raw SQL via `text()` returning DISTINCT class-subject pairs for marks-entry UI |
 
 ---
 
@@ -481,6 +494,240 @@ All lint errors were resolved before finalising the file:
 | Import block unsorted | Reordered to stdlib → third-party → local |
 
 **Final state:** `get_errors()` returns zero errors on `repositories.py`.
+
+---
+
+## 15. 2026-03-10 Enhancement Pass — Detailed Record
+
+### 15.1 Overview
+
+Three new repository methods, five new Pydantic schemas, three new service
+methods, and two new API routes were added. The existing `GET /teachers` route
+was also enhanced with new query parameters and a richer response model.
+
+All changes comply with the architecture rules in §12. No existing methods
+were modified. No cross-module ORM imports were introduced.
+
+---
+
+### 15.2 New Schemas — `app/modules/hr/schemas/teacher.py`
+
+Five new classes appended to the bottom of the file:
+
+| Class | Purpose |
+|-------|---------|
+| `TeacherSubjectBriefResponse` | Lightweight subject assignment for list views. Fields: `assignment_id`, `subject_id`, `subject_name`, `is_primary`. `ConfigDict(from_attributes=True)`. |
+| `TeacherWithSubjectsResponse` | Full teacher row with nested `subjects: list[TeacherSubjectBriefResponse]`. Used as the new response model for `GET /teachers`. All core teacher fields included. |
+| `TeacherTimetableSlot` | One slot in a weekly schedule. Fields: `timetable_id`, `day_of_week`, `period_id`, `period_name`, `start_time`, `end_time`, `class_id`, `grade_level`, `section`, `subject_id`, `subject_name`. |
+| `TeacherTimetableResponse` | Envelope schema for timetable endpoint. Fields: `teacher_id`, `academic_year_id`, `schedule: list[TeacherTimetableSlot]`. |
+| `TeacherClassResponse` | One distinct class-subject pair for marks-entry UI. Fields: `class_id`, `grade_level`, `section`, `class_name`, `subject_id`, `subject_name`. |
+
+All five schemas are exported from `app/modules/hr/schemas/__init__.py`
+and added to `__all__`.
+
+Added `from datetime import time` to the import block of `teacher.py` to
+support `start_time`/`end_time` fields in `TeacherTimetableSlot`.
+
+---
+
+### 15.3 New Repository Methods — `app/modules/hr/repositories.py`
+
+Three methods added to `TeacherRepository` (after `update_subject`):
+
+#### `list_teachers_filtered(school_id, subject_id, is_active, limit, offset)`
+
+```python
+async def list_teachers_filtered(
+    self,
+    school_id: int,
+    subject_id: int | None = None,
+    is_active: bool | None = None,
+    *,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[dict]
+```
+
+**Implementation strategy:**
+
+1. Builds a dynamic SQL query string with optional `AND` clauses for
+   `subject_id` and `is_active`. Clauses are constructed from trusted
+   code-level conditions (not user input) — no SQL injection risk.
+2. Executes the main query to get matching teacher rows as `RowMapping` dicts.
+3. If results exist, executes a second query using `text()` to batch-fetch
+   all `teacher_subjects` rows for the returned `teacher_id` list, joining to
+   `subjects` to pull in `subject_name`.
+4. Groups subjects by `teacher_id` in Python and merges into the teacher dicts.
+5. Returns `list[dict]` — these are passed directly to
+   `TeacherWithSubjectsResponse(**r)` in the API layer.
+
+**Why raw SQL instead of ORM here:**  
+The optional subject filter requires a `JOIN` to `teacher_subjects` that the
+`BaseRepository.list()` method cannot express. Using `text()` keeps the query
+explicit and avoids a `selectinload` that would load subjects for teachers
+that may be filtered out by `subject_id`.
+
+#### `get_teacher_timetable(school_id, teacher_id, academic_year_id)`
+
+```python
+async def get_teacher_timetable(
+    self,
+    school_id: int,
+    teacher_id: int,
+    academic_year_id: int,
+) -> list[dict]
+```
+
+Uses `text()` to query:
+```sql
+SELECT
+    ts.id            AS timetable_id,
+    ts.day_of_week,
+    ts.period_id,
+    p.period_name,
+    p.start_time,
+    p.end_time,
+    ts.class_id,
+    c.grade_level,
+    c.section,
+    ts.subject_id,
+    s.subject_name
+FROM timetable_slots ts
+JOIN periods  p ON p.id = ts.period_id   AND p.school_id = :school_id
+JOIN classes  c ON c.class_id = ts.class_id AND c.school_id = :school_id
+JOIN subjects s ON s.id = ts.subject_id  AND s.school_id = :school_id
+WHERE ts.teacher_id = :teacher_id
+  AND ts.school_id  = :school_id
+  AND ts.academic_year_id = :academic_year_id
+ORDER BY ts.day_of_week, p.start_time
+```
+
+Returns `list[dict]` (one per slot). Zero ORM imports from timetable or
+academic modules — R5 compliance maintained.
+
+#### `get_teacher_classes(school_id, teacher_id, academic_year_id)`
+
+```python
+async def get_teacher_classes(
+    self,
+    school_id: int,
+    teacher_id: int,
+    academic_year_id: int,
+) -> list[dict]
+```
+
+Uses `text()` to query:
+```sql
+SELECT DISTINCT
+    ts.class_id,
+    c.grade_level,
+    c.section,
+    c.class_name,
+    ts.subject_id,
+    s.subject_name
+FROM timetable_slots ts
+JOIN classes  c ON c.class_id = ts.class_id AND c.school_id = :school_id
+LEFT JOIN subjects s ON s.id = ts.subject_id AND s.school_id = :school_id
+WHERE ts.teacher_id = :teacher_id
+  AND ts.school_id  = :school_id
+  AND ts.academic_year_id = :academic_year_id
+ORDER BY c.grade_level, c.section
+```
+
+Returns `list[dict]` of DISTINCT class-subject pairs. Used by the front-end
+marks-entry screen to let a teacher pick which class to enter marks for.
+
+---
+
+### 15.4 New Service Methods — `app/modules/hr/services/teacher_service.py`
+
+Three methods added after `remove_subject_assignment()`:
+
+#### `list_teachers_filtered(school_id, subject_id, is_active, limit, offset)`
+Thin delegation to `self.repo.list_teachers_filtered(...)`. Returns
+`list[dict]`. No business logic — the repo returns dicts directly usable
+by the API layer.
+
+#### `get_teacher_timetable(school_id, teacher_id, academic_year_id)`
+1. Validates teacher exists in school using `self.repo.get(teacher_id, school_id=school_id)` — raises `ResourceNotFoundError("Teacher", str(teacher_id))` if not found.
+2. Delegates to `self.repo.get_teacher_timetable(school_id, teacher_id, academic_year_id)`.
+3. Returns `dict` with keys `teacher_id`, `academic_year_id`, `schedule`.
+
+#### `get_teacher_classes(school_id, teacher_id, academic_year_id)`
+1. Validates teacher exists using same pattern as above.
+2. Delegates to `self.repo.get_teacher_classes(school_id, teacher_id, academic_year_id)`.
+3. Returns `list[dict]`.
+
+---
+
+### 15.5 API Route Changes — `app/modules/hr/api.py`
+
+#### Enhanced: `GET /teachers`
+
+| Before | After |
+|--------|-------|
+| `response_model=TeacherListResponse` | `response_model=list[TeacherWithSubjectsResponse]` |
+| No subject filter | `subject_id: int \| None = Query(default=None)` |
+| No active filter | `is_active: bool \| None = Query(default=None)` |
+| `svc.list_teachers(...)` | `svc.list_teachers_filtered(...)` |
+| Returns basic teacher fields | Returns teachers with nested `subjects` list |
+
+Auth: `_any_staff` (unchanged — any authenticated staff may list teachers).
+
+#### New: `GET /teachers/{teacher_id}/timetable`
+
+```
+GET /api/v1/hr/teachers/{teacher_id}/timetable?academic_year_id=<int>
+```
+
+| Property | Value |
+|----------|-------|
+| Response model | `TeacherTimetableResponse` |
+| Required query param | `academic_year_id: int` |
+| Auth | `_any_staff` + `_hr_module` |
+| Service call | `TeacherService.get_teacher_timetable(teacher_id, school_id, academic_year_id)` |
+| 404 behaviour | Raises `ResourceNotFoundError` if teacher not found in school |
+| Cross-module boundary | Raw SQL only — no ORM import from timetable/academic modules |
+
+**Path ordering note:** This route uses path `/teachers/{teacher_id}/timetable`
+— the `timetable` segment is at position 3, so it cannot shadow the existing
+`/teachers/{teacher_id}` route (different depth). No ordering risk.
+
+#### New: `GET /teachers/{teacher_id}/classes`
+
+```
+GET /api/v1/hr/teachers/{teacher_id}/classes?academic_year_id=<int>
+```
+
+| Property | Value |
+|----------|-------|
+| Response model | `list[TeacherClassResponse]` |
+| Required query param | `academic_year_id: int` |
+| Auth | `_any_staff` + `_hr_module` |
+| Service call | `TeacherService.get_teacher_classes(teacher_id, school_id, academic_year_id)` |
+| 404 behaviour | Raises `ResourceNotFoundError` if teacher not found in school |
+| Use case | Front-end marks-entry screen — teacher picks a class before entering marks |
+
+#### Verified: `GET /employment-statuses`
+
+Confirmed already correct — no changes needed. The `list_statuses` repository
+method filters by `school_id` from the JWT; employment statuses are school-scoped
+and cannot leak across tenants.
+
+---
+
+### 15.6 Architecture Rules Compliance — Enhancement Pass
+
+| Rule | Check | Status |
+|------|-------|--------|
+| R1 | `school_id` sourced from JWT only, never from request body or query | ✅ All three new routes extract `school_id = current_user["school_id"]` |
+| R2 | Repos flush only, services commit | ✅ New repo methods are read-only; no flush/commit changes needed |
+| R3 | Return ORM instances / dicts, never Pydantic schemas from repo | ✅ All new repo methods return `list[dict]` |
+| R4 | Zero business logic in repositories | ✅ New methods are pure query logic |
+| R5 | No cross-module ORM imports in HR | ✅ Timetable/classes queries use `text()` raw SQL exclusively |
+| R6 | Fully typed signatures | ✅ All new methods fully annotated |
+| R7 | `ResourceNotFoundError(resource_type=..., resource_id=...)` used correctly | ✅ Both new service methods validate teacher existence before querying timetable |
+| R8 | `school_id` in every WHERE clause on school-scoped tables | ✅ All three raw SQL queries filter `school_id` on every joined table |
 
 ---
 

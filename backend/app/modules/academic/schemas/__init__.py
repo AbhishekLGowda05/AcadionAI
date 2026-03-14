@@ -13,6 +13,8 @@ from app.modules.academic.schemas.subjects import (
     SubjectCreate,
     SubjectUpdate,
     SubjectResponse,
+    SubjectBulkCreate,
+    SubjectClassResponse,
 )
 from app.modules.academic.schemas.stream_subjects import (
     StreamSubjectCreate,
@@ -22,6 +24,10 @@ from app.modules.academic.schemas.classes import (
     ClassCreate,
     ClassUpdate,
     ClassResponse,
+    ClassStudentResponse,
+    ClassSummaryResponse,
+    ClassBulkCreate,
+    AssignClassTeacherRequest,
 )
 from app.modules.academic.schemas.class_subjects import (
     ClassSubjectCreate,
@@ -64,6 +70,9 @@ from app.modules.academic.schemas.exams import (
     ExamCreate,
     ExamUpdate,
     ExamResponse,
+    ExamKPIResponse,
+    MarksStatusResponse,
+    RanklistEntryResponse,
 )
 from app.modules.academic.schemas.exam_class_mapping import (
     ExamClassMappingCreate,
@@ -75,6 +84,14 @@ from app.modules.academic.schemas.marks import (
     MarkResponse,
     MarkBulkEntry,
     SubjectStatisticsResponse,
+    MarksKPIResponse,
+    ClassPerformanceBarItem,
+    ClassPerformanceBarResponse,
+    StudentProgressionItem,
+    StudentProgressionResponse,
+    SubjectTrendItem,
+    SubjectTrendResponse,
+    StudentExamMarksResponse,
 )
 from app.modules.academic.schemas.grading_scales import (
     GradingScaleCreate,
@@ -161,6 +178,8 @@ __all__ = [
     "SubjectCreate",
     "SubjectUpdate",
     "SubjectResponse",
+    "SubjectBulkCreate",
+    "SubjectClassResponse",
     # StreamSubject
     "StreamSubjectCreate",
     "StreamSubjectResponse",
@@ -168,6 +187,10 @@ __all__ = [
     "ClassCreate",
     "ClassUpdate",
     "ClassResponse",
+    "ClassStudentResponse",
+    "ClassSummaryResponse",
+    "ClassBulkCreate",
+    "AssignClassTeacherRequest",
     # ClassSubject
     "ClassSubjectCreate",
     "ClassSubjectUpdate",
@@ -200,6 +223,9 @@ __all__ = [
     "ExamCreate",
     "ExamUpdate",
     "ExamResponse",
+    "ExamKPIResponse",
+    "MarksStatusResponse",
+    "RanklistEntryResponse",
     #  ExamClassMapping
     "ExamClassMappingCreate",
     "ExamClassMappingResponse",
@@ -209,6 +235,14 @@ __all__ = [
     "MarkResponse",
     "MarkBulkEntry",
     "SubjectStatisticsResponse",
+    "MarksKPIResponse",
+    "ClassPerformanceBarItem",
+    "ClassPerformanceBarResponse",
+    "StudentProgressionItem",
+    "StudentProgressionResponse",
+    "SubjectTrendItem",
+    "SubjectTrendResponse",
+    "StudentExamMarksResponse",
     #  GradingScale
     "GradingScaleCreate",
     "GradingScaleUpdate",

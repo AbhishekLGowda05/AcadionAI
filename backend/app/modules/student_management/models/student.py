@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from app.modules.student_management.models.student_document import StudentDocument
     from app.modules.student_management.models.student_measurement import StudentMeasurement
     from app.modules.student_management.models.class_history import ClassHistory
+    from app.modules.student_management.models.student_achievement import StudentAchievement
 
 
 class Student(Base, SchoolIsolatedMixin, TimestampMixin):
@@ -281,6 +282,13 @@ class Student(Base, SchoolIsolatedMixin, TimestampMixin):
     # To ClassHistory — NO cascade delete (history records are permanent audit trails)
     class_history: Mapped[list["ClassHistory"]] = relationship(
         "ClassHistory",
+        back_populates="student",
+        lazy="noload",
+    )
+
+    # To StudentAchievement (owned child — no cascade delete, achievements are records)
+    achievements: Mapped[list["StudentAchievement"]] = relationship(
+        "StudentAchievement",
         back_populates="student",
         lazy="noload",
     )

@@ -20,7 +20,7 @@ Performance:
 
 Benefits:
 - Eliminates N+1 queries for school config
-- Enables module/feature flag checks at route level
+- Enables module checks at route level
 - Provides school metadata for audit logging
 - Supports multi-tenancy isolation
 """

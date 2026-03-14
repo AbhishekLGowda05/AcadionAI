@@ -28,6 +28,7 @@ from typing import Callable
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import JSONResponse
 from starlette.types import ASGIApp
 
 from app.core.exceptions import (
@@ -53,7 +54,7 @@ PUBLIC_PATHS = {
 
 # Path prefixes that bypass authentication
 PUBLIC_PATH_PREFIXES = (
-    "/auth/",  # Login, signup, password reset
+    "/api/v1/auth/",  # Login, signup, password reset
     "/webhooks/",  # Webhook handlers (use HMAC verification)
     "/static/",  # Static files (if any)
 )
@@ -122,9 +123,9 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
                 "Missing Authorization header on protected path: %s",
                 request.url.path,
             )
-            raise AuthenticationError(
-                message="Authorization header is required",
-                error_code="MISSING_AUTH_HEADER",
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Authorization header is required", "error_code": "MISSING_AUTH_HEADER"},
             )
 
         # ---- Step 3: Parse Bearer token ----
@@ -132,9 +133,9 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
             logger.warning(
                 "Invalid Authorization header format (expected 'Bearer <token>')"
             )
-            raise AuthenticationError(
-                message="Authorization header must use Bearer scheme",
-                error_code="INVALID_AUTH_SCHEME",
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Authorization header must use Bearer scheme", "error_code": "INVALID_AUTH_SCHEME"},
             )
 
         token = auth_header[7:]  # Remove "Bearer " prefix
@@ -144,17 +145,26 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
             payload = verify_supabase_jwt(token)
         except TokenExpiredError:
             logger.warning("Expired JWT token presented")
-            raise  # Re-raise with original error
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Token has expired", "error_code": "TOKEN_EXPIRED"},
+            )
         except InvalidTokenError:
             logger.warning("Invalid JWT token signature")
-            raise  # Re-raise with original error
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Invalid token", "error_code": "INVALID_TOKEN"},
+            )
         except Exception as exc:
             logger.error(
                 "Unexpected error during JWT verification: %s",
                 exc,
                 exc_info=True,
             )
-            raise InvalidTokenError(details={"reason": str(exc)}) from exc
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Token verification failed", "error_code": "INVALID_TOKEN"},
+            )
 
         # ---- Step 5: Extract user claims ----
         user = extract_user_claims(payload)
@@ -162,9 +172,9 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
         # ---- Step 6: Validate critical claims are present ----
         if not user.get("user_id"):
             logger.warning("JWT missing 'sub' claim")
-            raise AuthenticationError(
-                message="Token is missing required user identity",
-                error_code="MISSING_USER_ID",
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Token is missing required user identity", "error_code": "MISSING_USER_ID"},
             )
 
         if user.get("school_id") is None and user.get("role") != "super_admin":
@@ -172,9 +182,9 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
                 "JWT missing school_id in app_metadata (user_id=%s)",
                 user.get("user_id"),
             )
-            raise AuthenticationError(
-                message="Token is missing school association",
-                error_code="MISSING_SCHOOL_ID",
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Token is missing school association", "error_code": "MISSING_SCHOOL_ID"},
             )
 
         # ---- Step 7: Attach claims to request.state ----

@@ -26,6 +26,7 @@ from app.core.exceptions import (
 )
 
 from .conftest import (
+    make_achievement,
     make_class_history,
     make_contact,
     make_document,
@@ -74,6 +75,7 @@ class TestStudentService:
         self.svc.document_repo = AsyncMock()
         self.svc.history_repo = AsyncMock()
         self.svc.measurement_repo = AsyncMock()
+        self.svc.achievement_repo = AsyncMock()
         self.svc.audit_repo = AsyncMock()
 
     # ── enroll_student ───────────────────────────────────────────────
@@ -831,3 +833,147 @@ class TestStudentBulkService:
         assert result["deactivated_count"] == 1
         assert 2 in result["skipped_ids"]
         self.session.commit.assert_called_once()
+
+
+# ======================================================================
+# 7. Student Achievement Service Tests
+# ======================================================================
+
+
+class TestStudentAchievementService:
+    """Tests for achievement-related methods on StudentService."""
+
+    @pytest.fixture(autouse=True)
+    def _setup(self, mock_session):
+        from app.modules.student_management.services.student_service import (
+            StudentService,
+        )
+
+        self.session = mock_session
+        self.svc = StudentService(mock_session)
+        self.svc.student_repo = AsyncMock()
+        self.svc.contact_repo = AsyncMock()
+        self.svc.document_repo = AsyncMock()
+        self.svc.history_repo = AsyncMock()
+        self.svc.measurement_repo = AsyncMock()
+        self.svc.achievement_repo = AsyncMock()
+        self.svc.audit_repo = AsyncMock()
+
+    # ── list_student_achievements ─────────────────────────────────────
+
+    async def test_list_achievements_admin_returns_list(self):
+        achievements = [make_achievement(id=i) for i in (1, 2)]
+        self.svc.achievement_repo.list_achievements = AsyncMock(
+            return_value=achievements,
+        )
+        result = await self.svc.list_student_achievements(
+            student_id=1, school_id=1, current_user=_user(),
+        )
+        assert len(result) == 2
+        self.svc.achievement_repo.list_achievements.assert_awaited_once()
+
+    async def test_list_achievements_parent_with_access(self):
+        achievements = [make_achievement()]
+        self.svc.achievement_repo.check_parent_student_access = AsyncMock(
+            return_value=True,
+        )
+        self.svc.achievement_repo.list_achievements = AsyncMock(
+            return_value=achievements,
+        )
+        parent_user = _user(role="parent")
+        result = await self.svc.list_student_achievements(
+            student_id=1, school_id=1, current_user=parent_user,
+        )
+        assert len(result) == 1
+
+    async def test_list_achievements_parent_without_access_raises_403(self):
+        from fastapi import HTTPException
+
+        self.svc.achievement_repo.check_parent_student_access = AsyncMock(
+            return_value=False,
+        )
+        parent_user = _user(role="parent")
+        with pytest.raises(HTTPException) as exc_info:
+            await self.svc.list_student_achievements(
+                student_id=1, school_id=1, current_user=parent_user,
+            )
+        assert exc_info.value.status_code == 403
+
+    # ── award_achievement ─────────────────────────────────────────────
+
+    async def test_award_achievement_success(self):
+        student = make_student()
+        achievement = make_achievement()
+        self.svc.student_repo.get = AsyncMock(return_value=student)
+        self.svc.achievement_repo.create_achievement = AsyncMock(
+            return_value=achievement,
+        )
+        result = await self.svc.award_achievement(
+            student_id=1,
+            school_id=1,
+            data={"title": "Best Student", "academic_year_id": 5},
+            awarded_by_user_id="00000000-0000-0000-0000-000000000099",
+        )
+        assert result is not None
+        self.session.commit.assert_awaited_once()
+
+    async def test_award_achievement_student_not_found_raises(self):
+        self.svc.student_repo.get = AsyncMock(return_value=None)
+        with pytest.raises(StudentNotFoundError):
+            await self.svc.award_achievement(
+                student_id=999,
+                school_id=1,
+                data={"title": "Award", "academic_year_id": 5},
+                awarded_by_user_id="00000000-0000-0000-0000-000000000099",
+            )
+        self.session.rollback.assert_awaited_once()
+
+    async def test_award_achievement_rolls_back_on_generic_error(self):
+        student = make_student()
+        self.svc.student_repo.get = AsyncMock(return_value=student)
+        self.svc.achievement_repo.create_achievement = AsyncMock(
+            side_effect=RuntimeError("DB error"),
+        )
+        with pytest.raises(RuntimeError):
+            await self.svc.award_achievement(
+                student_id=1,
+                school_id=1,
+                data={"title": "X", "academic_year_id": 5},
+                awarded_by_user_id="00000000-0000-0000-0000-000000000099",
+            )
+        self.session.rollback.assert_awaited_once()
+
+    # ── verify_achievement ────────────────────────────────────────────
+
+    async def test_verify_achievement_success(self):
+        achievement = make_achievement(is_verified=False)
+        self.svc.achievement_repo.get_achievement = AsyncMock(
+            return_value=achievement,
+        )
+        result = await self.svc.verify_achievement(
+            achievement_id=1, school_id=1,
+        )
+        assert result.is_verified is True
+        self.session.flush.assert_awaited()
+        self.session.commit.assert_awaited_once()
+
+    async def test_verify_achievement_not_found_raises(self):
+        self.svc.achievement_repo.get_achievement = AsyncMock(
+            return_value=None,
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc.verify_achievement(
+                achievement_id=999, school_id=1,
+            )
+        self.session.rollback.assert_awaited_once()
+
+    async def test_verify_achievement_already_verified_raises(self):
+        achievement = make_achievement(is_verified=True)
+        self.svc.achievement_repo.get_achievement = AsyncMock(
+            return_value=achievement,
+        )
+        with pytest.raises(InvalidDataError, match="already verified"):
+            await self.svc.verify_achievement(
+                achievement_id=1, school_id=1,
+            )
+        self.session.rollback.assert_awaited_once()

@@ -39,7 +39,7 @@ from typing import Any, AsyncGenerator
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import Column, Integer, String, Table, event, text
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     create_async_engine,
@@ -85,24 +85,13 @@ from app.modules.academic.models.assessments_reports import (
 )
 
 # ---------------------------------------------------------------------------
-# Stub tables for FK targets whose models don't exist yet
+# Cross-module models used in new repository queries (TASK 0-4).
+# Importing the real models avoids stale stub definitions that would clash
+# with the full ORM class when repositories.py imports them.
 # ---------------------------------------------------------------------------
-
-if "teachers" not in Base.metadata.tables:
-    Table(
-        "teachers",
-        Base.metadata,
-        Column("teacher_id", Integer, primary_key=True, autoincrement=True),
-        Column("school_id", Integer, nullable=False),
-    )
-
-if "students" not in Base.metadata.tables:
-    Table(
-        "students",
-        Base.metadata,
-        Column("student_id", Integer, primary_key=True, autoincrement=True),
-        Column("school_id", Integer, nullable=False),
-    )
+from app.modules.student_management.models.student import Student  # noqa: F401
+from app.modules.hr.models.teacher import Teacher  # noqa: F401
+from app.modules.core.models.profile import Profile  # noqa: F401
 
 # ---------------------------------------------------------------------------
 # Resolve test database URL: explicit TEST_DATABASE_URL > DATABASE_URL from

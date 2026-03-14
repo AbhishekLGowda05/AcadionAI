@@ -1,13 +1,14 @@
 """
 Application lifespan events.
 
-Initializes Redis on startup and cleans up on shutdown.
+Initializes Redis and shared HTTP client on startup and cleans up on shutdown.
 """
 
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
+import httpx
 import redis.asyncio as aioredis
 
 from fastapi import FastAPI
@@ -22,6 +23,21 @@ from app.infrastructure.redis_client import (
 
 logger = get_logger(__name__)
 
+# ------------------------------------------------------------------
+# Shared httpx.AsyncClient singleton for Supabase Auth calls
+# ------------------------------------------------------------------
+_http_client: httpx.AsyncClient | None = None
+
+
+def get_http_client() -> httpx.AsyncClient:
+    """Return the shared httpx.AsyncClient (created at startup)."""
+    if _http_client is None:
+        raise RuntimeError(
+            "HTTP client not initialised. "
+            "Ensure the application startup (events.py lifespan) has completed."
+        )
+    return _http_client
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,6 +45,8 @@ async def lifespan(app: FastAPI):
     # ============================
     # STARTUP
     # ============================
+
+    global _http_client  # noqa: PLW0603
 
     logger.info("Application startup...")
 
@@ -50,6 +68,15 @@ async def lifespan(app: FastAPI):
 
         logger.error("Redis initialization failed: %s", e)
 
+    # Shared httpx client for Supabase Auth calls
+    _http_client = httpx.AsyncClient(
+        timeout=httpx.Timeout(15.0),
+        limits=httpx.Limits(
+            max_keepalive_connections=20,
+            max_connections=50,
+        ),
+    )
+    logger.info("Shared httpx client initialized")
 
     yield
 
@@ -59,6 +86,11 @@ async def lifespan(app: FastAPI):
     # ============================
 
     logger.info("Application shutdown...")
+
+    if _http_client is not None:
+        await _http_client.aclose()
+        _http_client = None
+        logger.info("Shared httpx client closed")
 
     try:
 

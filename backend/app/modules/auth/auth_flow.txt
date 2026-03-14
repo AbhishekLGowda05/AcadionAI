@@ -1,0 +1,112 @@
+
+Full Conceptual Walkthrough — Auth Module
+Before I answer your questions: do I need more context?
+No. The api.py, the blueprint document, the schema, and your description together give me everything I need. The existing code patterns (how get_current_user works, how school_id is always pulled from JWT, how audit logging works, how the repo pattern is used) are all clear. I'm ready to answer all your questions.
+
+Question 1: The Auth Flow Shift — Frontend → Backend → Supabase
+You're right to call this out as the most fundamental change. Previously, the frontend held the Supabase keys and called Supabase Auth directly, which means every user's browser was holding an open connection to Supabase's auth pool. Now the shift is:
+The frontend knows nothing about Supabase. It only knows your backend's URL. When a user logs in, the frontend sends username, school_id, and password to your backend's /api/v1/auth/login endpoint. Your backend then constructs the dummy email internally, calls Supabase Auth using its own service-role key (which only the backend holds), gets the JWT back, and then returns that JWT to the frontend. The frontend's browser never touches Supabase directly.
+The auth pool connection concern you mentioned is real and valid. Supabase has connection limits on their auth service. By routing all auth through your backend, you have exactly one connection point — your backend's Supabase client — rather than thousands of browser sessions each holding their own auth socket. This is a significant architectural improvement.
+
+Question 2: Onboarding New Teachers and Students — CRUD and the Multi-System Problem
+This is the most important operational question and it has a two-part answer, because creating a person in your system requires touching two systems: Supabase Auth and your PostgreSQL database.
+For a new teacher being onboarded by the admin:
+The admin fills in the teacher's details in the frontend. The frontend sends this to a backend endpoint (which will live in the User Management section of the Core module or in the Auth module). The backend does the following in sequence: first, it creates a Supabase Auth user using the dummy email pattern (teachername.schoolid@acadion.internal) and an auto-generated or provided initial password — this uses Supabase's admin API, which your backend already has access to through the service-role key. Second, it takes the UUID that Supabase returns for that newly created auth user and immediately inserts a row into your profiles table using that UUID as the user_id. Third, it inserts the appropriate role into user_roles. If the person is a teacher, it also inserts into the teachers table. All of these database writes happen in a single transaction. If any of them fail, the transaction rolls back, and the compensating action (deleting the Supabase auth user that was already created) is called. This is exactly the same compensating action pattern described for principal-signup in your blueprint.
+The admin then receives a confirmation and is responsible for distributing the username and initial password to the teacher through whatever offline channel they use (WhatsApp, printed sheet, verbal communication). The teacher logs in using those credentials.
+For new student admissions:
+The same pattern applies but additionally you'd create a row in the students table. Bulk imports at the start of an academic year would use your existing bulk profile creation endpoint as a starting point, but it would need to be extended to also call the Supabase admin API in a loop (or batch) to create auth users for each person. This is expensive if done naively — each Supabase user creation is an HTTP call — so bulk onboarding would either batch these calls with careful error handling or accept that it's a slower administrative operation.
+The key insight: the POST /profiles endpoint you already have is incomplete for real onboarding because it only creates the DB row, not the Supabase auth user. The Auth module (or an extension of the Core module's profile service) needs a new endpoint that does both atomically.
+
+Question 3: Forgot Password and Reset Password — How It Works in Plain English
+Forgot Password (initiated by the user who can't log in):
+The user tells the frontend "I forgot my password." The frontend asks for their username and school_id. That's it — no email address, because users don't know their @acadion.internal email and shouldn't. The frontend sends username and school_id to your backend's /api/v1/auth/forgot-password endpoint. The backend reconstructs the dummy email internally, then calls Supabase's password reset API with that dummy email. Supabase sends a password reset email to the address configured in the contact_email field of the user's profile (this is wired up through Supabase's email template configuration, which you set once at the Supabase project level). The backend always returns a success response regardless of whether the username/school_id combination even exists — this is intentional to prevent attackers from using the endpoint to figure out which usernames are valid. The user checks their personal email, clicks the reset link, and Supabase handles the actual password reset process through its own hosted UI.
+Reset Password by Admin (for a user who is locked out or needs a fresh password):
+This is a separate operation that doesn't require the user to know their old password. The admin calls a backend endpoint that uses Supabase's admin update_user API to force-set a new password for a given user_id. The admin then communicates the new password to the user through offline channels. This is the same pattern as the initial onboarding — the system generates or accepts a password, the admin distributes it.
+Change Password (by the user themselves, while logged in):
+The user is already authenticated. They provide their new password. The backend calls Supabase's update_user with the user's existing JWT to change the password. Supabase handles verifying the session is valid. An audit log entry is written. No email is involved.
+
+Question 4: JWT Routing — How the Token Gets from Supabase Back to the Frontend
+The flow is straightforward. When your backend calls Supabase's sign-in API, Supabase returns a response object that contains an access_token (the JWT) and a refresh_token. Your backend receives both of these values. Your backend's login endpoint response body includes both tokens in its JSON response, along with the user info object. The frontend receives this JSON response just like any other API response — it reads the access_token and refresh_token fields out of the JSON body and stores them.
+The JWT never stays on the backend. The backend receives it from Supabase, immediately puts it in the response payload, and forgets it. From that point on, the JWT lives only in the frontend's storage.
+
+Question 5: Token Storage, Attachment to Requests, and Token Refresh
+Storage on the frontend:
+The access_token and refresh_token both need to be stored somewhere the frontend JavaScript can read them to attach to API calls. The standard choices are localStorage, sessionStorage, or an in-memory variable. Your blueprint and the security architecture of this system suggest localStorage is fine for this type of application (school ERP, not a banking app), with the understanding that you accept the XSS risk tradeoff. Alternatively, the refresh token could be stored in an httpOnly cookie (which JavaScript cannot read, making it immune to XSS), with the access token stored in memory — but this requires more backend plumbing to handle the cookie. For your use case, localStorage for both is the pragmatic choice.
+Attaching the token to every API call:
+The frontend should have a single HTTP client (an Axios instance, a fetch wrapper, or whatever library is being used) configured with a request interceptor. This interceptor runs before every outgoing request and automatically reads the access_token from storage and adds it as an Authorization: Bearer <token> header. This way, no individual API call in the frontend code needs to manually add the header — it happens automatically for every request.
+Token refresh:
+JWTs expire. Supabase's default access token lifetime is one hour. When the access token expires, the next API call your frontend makes will get a 401 response from your backend (because get_current_user will reject the expired token). The frontend HTTP client should have a response interceptor that detects 401 responses, automatically calls your backend's /api/v1/auth/refresh endpoint with the stored refresh_token, receives a new access_token and refresh_token in the response, updates both values in localStorage, and then retries the original failed request with the new token. This entire process is invisible to the user — they never see an error or a login screen during normal usage. The refresh token itself has a much longer lifetime (Supabase defaults to weeks). If the refresh token is also expired (user was idle for a very long time), the retry will also fail with a 401, and only then does the frontend redirect the user to the login page.
+The user_roles table — a note:
+Looking at your schema, the user_roles table does not have a school_id column — it only has user_id and role_id. The school_id context comes from the profiles table. This is fine because a user is always tied to a school through their profile. Your get_current_user dependency already reads school_id from the JWT claims (injected by the Supabase database hook), so this is already handled correctly in the existing infrastructure.
+
+The One Remaining Gap I'd Flag Before You Start Building
+The existing POST /profiles and POST /profiles/bulk endpoints in your Core module create database rows but do not create Supabase auth users. This means they work only for users who were imported during initial onboarding (where auth users were created by some other means). For ongoing user management — new teachers hired mid-year, new students admitted — you'll need endpoints in the Auth module (or an extension of Core's profile service) that call the Supabase admin API to create the auth user first, then create the DB rows. This is the "User Management CRUD" gap mentioned in your blueprint document (item 2C), and it's tightly coupled to Auth even though it lives conceptually in the Core module. I'd recommend building it as part of the Auth module and simply wiring the router into the appropriate path.
+Everything else in your blueprint is accurate and the plan is solid. You can start building with confidence.
+Let me look at the screenshot and understand the full picture before answering.
+The screenshot shows your Supabase project's Auth Providers page. Email is Enabled, Phone is Disabled. This is critical context.
+Let me now address everything systematically.
+
+Issue 1: No Email = Broken Forgot Password. Here's the Real Solution.
+Since your users have phones but not email accounts, Supabase's built-in password reset flow (which sends a magic link to email) is completely useless for you. The dummy @acadion.internal email would receive nothing anyway since it's not a real inbox.
+The correct approach for your system:
+Forgot password must be a fully custom flow that bypasses Supabase's email reset entirely. Here's how it works in plain English:
+When a user says "I forgot my password," they provide their username and school_id. Your backend looks up their phone_number from the profiles table. Your backend generates a short-lived, random 6-digit OTP, stores it temporarily in Redis with a 10-minute expiry (keyed to the dummy email or user_id), and sends it to the phone number via your SMS gateway (you already have sms_gateway as a key type in your service_api_keys table — this is not an accident). The user enters the OTP on the frontend, your backend validates it against Redis, and if it matches, the backend calls Supabase's admin update_user API to force-set the new password the user provides. Redis entry is deleted after use. Done.
+This means your forgot password flow has three endpoints:
+* POST /auth/forgot-password → sends OTP via SMS to the phone on their profile
+* POST /auth/verify-otp → validates OTP, returns a short-lived "reset token" (not a JWT, just a Redis-stored one-time token)
+* POST /auth/reset-password → accepts the reset token + new password, calls Supabase admin to update, invalidates the token
+No email involved anywhere. No Supabase email templates needed.
+Looking at your screenshot — Phone auth provider is currently Disabled. You do not need to enable Supabase Phone auth for this. Your SMS flow is completely independent of Supabase's phone auth. You're using SMS just as a delivery channel for your own OTP system, not as a Supabase auth method. Keep Phone disabled in Supabase.
+
+Issue 2: The 401 + Token Refresh "Expensive Call" Problem
+You're right to question this. Let me explain what actually happens in production apps and why it's not as expensive as it sounds, then tell you what the right approach is.
+The real-world pattern (used by Zomato, Swiggy, every major Indian app):
+The frontend doesn't wait for a 401 to know the token is expired. The JWT itself contains an exp (expiry timestamp) field in its payload, which is readable without any server call — it's just a base64-decoded JSON string. So the frontend HTTP interceptor, before making any API call, checks: "Is the current access token going to expire in the next 60 seconds?" If yes, it proactively calls the refresh endpoint before the original request, gets fresh tokens, then makes the original request. This means 99% of users never experience a failed request followed by a retry. The refresh happens silently while the token is still technically valid.
+The 401-triggered retry is only a fallback safety net for edge cases (server time drift, token revoked on another device, etc.). In normal usage it almost never fires.
+The actual latency breakdown:
+A token refresh call to your backend hits a single Supabase API call with no database query. It's typically 50-80ms total round trip in India. This happens at most once per hour per user, proactively in the background. It does not add perceptible delay.
+What about the refresh token itself expiring?
+Supabase refresh tokens default to a 7-day sliding window — each time you use the refresh token, the window resets. If a user opens the app daily, they're effectively never logged out. If they don't open the app for 7 days, on the next open the frontend tries to refresh, gets a 401 on the refresh endpoint itself (which is different from a regular 401), the interceptor recognizes this specific case, clears localStorage, and redirects to login. This is identical to how WhatsApp Web, Google, and every banking app handles session expiry.
+
+Issue 3: Bulk Import — 100 to 500 New Students at Academic Year Start
+This is a real infrastructure challenge. Here's the complete approach:
+Why naive bulk import fails:
+Creating a Supabase auth user requires one HTTP call per user to Supabase's admin API. 500 sequential calls would take minutes and would almost certainly hit Supabase's rate limits. You cannot do this synchronously in a single API request.
+The correct pattern — background job with progress tracking:
+The bulk import becomes an async job. Here's the flow:
+The admin uploads a CSV or sends a JSON array of student records to a POST /auth/bulk-import endpoint. The backend validates the data format immediately (check for missing required fields, duplicate usernames within the batch, etc.) and returns a job_id instantly — the HTTP response comes back in under a second. The actual work runs in a background task (you already have APScheduler in your stack — apscheduler_jobs table exists in your schema). The background job processes records in batches of 10, with a small delay between batches to stay within Supabase rate limits. For each record: create Supabase auth user, create profiles row, create user_roles row, create students or teachers row as appropriate. Progress is written to Redis (bulk_import:{job_id}:progress). Failed records are collected and don't block the rest of the batch.
+The frontend polls GET /auth/bulk-import/{job_id}/status every 2-3 seconds to show a progress bar. When complete, the response includes a summary: how many succeeded, how many failed, and the details of failures (so the admin can fix and re-upload just the failed ones).
+What gets auto-generated:
+Username is derived from a deterministic pattern (e.g., first name + last initial + school_id suffix, or simply the name column from the CSV). The initial password is also auto-generated following whatever pattern you've already established for the school. Both are included in the job result so the admin can export and distribute credentials.
+
+Issue 4: The profiles and profiles/bulk Gap — Fixing the Two-System Problem
+Now for the concrete fix you asked for. The existing endpoints need to be understood in two distinct operational contexts:
+Context A — Initial platform-level onboarding (done by your backend team):
+When you onboard a new school for the first time, your team populates users from the school's data template. In this context, Supabase auth users are created separately (by your backend team using scripts or a super-admin tool), and then the POST /profiles/bulk endpoint is used to populate the database rows. The user_id values in those bulk profile records are the UUIDs that Supabase already assigned. This is why the existing endpoint only creates DB rows — it's designed for this scenario where auth users already exist.
+Context B — School-initiated ongoing onboarding (admin adds new teacher or admits new student):
+This is where the gap is. The admin doesn't have the ability to create Supabase auth users — only your backend can do that. So you need new endpoints that do both operations atomically. These are:
+* POST /auth/users/create — creates one user (Supabase auth + profiles + roles + teacher/student record) for when a school hires a new teacher or admits a new student mid-year
+* POST /auth/users/bulk-import — the async job endpoint described above for bulk admissions
+These live in the Auth module, not the Core module, because they touch Supabase auth. The existing Core module endpoints (/profiles, /profiles/bulk) remain as-is for the initial platform onboarding scenario where your team is the operator.
+The key distinction to document in your codebase:
+POST /profiles = "I already created the Supabase auth user elsewhere, now create the DB row" (platform team use)
+POST /auth/users/create = "Create a complete new user from scratch across both systems" (school admin use)
+This separation is intentional and should be preserved. Trying to merge them into one endpoint would create ambiguity about whether a user_id in the request means "this Supabase user already exists" or "generate a new one."
+
+Summary of What Gets Built in the Auth Module (Updated)
+Given all of the above, your auth module endpoint list now looks like this:
+Endpoint	Purpose
+POST /auth/login	Username + school_id + password → JWT
+POST /auth/logout	Revoke session
+GET /auth/me	Current user
+POST /auth/refresh	Exchange refresh token
+POST /auth/change-password	Change own password (logged in)
+POST /auth/forgot-password	Send OTP via SMS
+POST /auth/verify-otp	Validate OTP, return reset token
+POST /auth/reset-password	Set new password using reset token
+POST /auth/users/create	Admin creates a single new user (both systems)
+POST /auth/users/bulk-import	Admin bulk-imports users (async job)
+GET /auth/users/bulk-import/{job_id}/status	Poll import job progress
+POST /auth/principal-signup	Atomic school + first admin onboarding
+POST /auth/admin/reset-user-password	Admin force-resets any user's password
+The SMS OTP system uses your existing service_api_keys SMS gateway infrastructure. No Supabase email or Supabase Phone auth involved anywhere.

@@ -15,7 +15,6 @@ Schema inventory:
 
 import datetime as dt
 from typing import Any
-from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -78,10 +77,6 @@ class SchoolCreate(BaseModel):
         default=None,
         description="Arbitrary school-level configuration JSON",
     )
-    data_retention_policy: dict[str, Any] | None = Field(
-        default=None,
-        description="Data retention periods per category",
-    )
 
     # --- Validators ---------------------------------------------------
     @field_validator("phone_number")
@@ -135,7 +130,6 @@ class SchoolUpdate(BaseModel):
 
     # Config
     configuration: dict[str, Any] | None = None
-    data_retention_policy: dict[str, Any] | None = None
 
     # Status — only is_active can be toggled directly; suspension has
     # its own action endpoint.
@@ -175,9 +169,6 @@ class SchoolResponse(BaseModel):
     name: str
     logo_url: str | None = None
 
-    # Ownership
-    created_by: UUID | None = None
-
     # Address
     address: str | None = None
     city: str | None = None
@@ -192,11 +183,6 @@ class SchoolResponse(BaseModel):
 
     # Status
     is_active: bool | None = True
-    is_suspended: bool | None = False
-    suspension_reason: str | None = None
-
-    # Governance
-    data_retention_policy: dict[str, Any] | None = None
 
     # Timestamps
     created_at: dt.datetime | None = None
@@ -218,7 +204,6 @@ class SchoolSummary(BaseModel):
     city: str | None = None
     state: str | None = None
     is_active: bool
-    is_suspended: bool
 
 
 # ======================================================================
@@ -267,3 +252,46 @@ class PaymentConfigUpdate(BaseModel):
         max_length=255,
         description="Razorpay Webhook Secret (whsec_…)",
     )
+
+
+# ======================================================================
+# Dashboard / Onboarding / Activity
+# ======================================================================
+
+class DashboardKPIResponse(BaseModel):
+    """KPI counters for the admin dashboard."""
+
+    school_id: int
+    name: str
+    is_active: bool
+    has_payment_configured: bool
+    active_academic_year: str | None = None
+    total_academic_years: int = 0
+    total_profiles: int = 0
+
+
+class OnboardingStatusResponse(BaseModel):
+    """Onboarding milestone checklist."""
+
+    school_profile_complete: bool = False
+    academic_year_created: bool = False
+    payment_configured: bool = False
+    first_staff_added: bool = False
+
+
+class PaymentConfigStatusResponse(BaseModel):
+    """Which Razorpay credential fields are set."""
+
+    has_key_id: bool = False
+    has_key_secret: bool = False
+    has_webhook_secret: bool = False
+
+
+class ActivityFeedItem(BaseModel):
+    """Single entry in the admin dashboard activity feed."""
+
+    action_type: str
+    table_name: str | None = None
+    record_id: str | None = None
+    user_id: str | None = None
+    action_timestamp: str | None = None

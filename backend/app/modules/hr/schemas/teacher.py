@@ -11,6 +11,9 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+# Re-export time for schema usage
+from datetime import time  # noqa: F811
+
 
 # ── Shared pagination wrapper ─────────────────────────────────────────
 
@@ -295,3 +298,93 @@ class TeacherListResponse(PaginatedResponse):
     items: list[TeacherSummary] = Field(  # type: ignore[assignment]
         default_factory=list, description="Page of teacher summaries"
     )
+
+
+# ======================================================================
+# Enhanced Teacher List (with nested subjects)
+# ======================================================================
+
+
+class TeacherSubjectBriefResponse(BaseModel):
+    """Lightweight subject assignment for teacher list views."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    assignment_id: int = Field(..., description="teacher_subjects.id")
+    subject_id: int = Field(..., description="FK to subjects")
+    subject_name: str | None = Field(None, description="Subject name from subjects table")
+    is_primary: bool = Field(..., description="Whether this is the primary subject")
+
+
+class TeacherWithSubjectsResponse(BaseModel):
+    """Teacher row with nested subject assignments for filtered list endpoint."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    teacher_id: int
+    user_id: uuid.UUID
+    school_id: int
+    department: str | None = None
+    subject_specialization: str | None = None
+    hire_date: datetime.date | None = None
+    employment_status_id: int | None = None
+    years_of_experience: int = 0
+    is_certified: bool = False
+    is_active: bool = True
+    designation: str | None = None
+    employee_id: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    profile_picture_url: str | None = None
+    subjects: list[TeacherSubjectBriefResponse] = Field(default_factory=list)
+
+
+# ======================================================================
+# Teacher Timetable
+# ======================================================================
+
+
+class TeacherTimetableSlot(BaseModel):
+    """A single slot in a teacher's weekly timetable."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    timetable_id: int
+    day_of_week: str
+    period_id: int
+    period_name: str | None = None
+    start_time: time | None = None
+    end_time: time | None = None
+    class_id: int
+    grade_level: int | None = None
+    section: str | None = None
+    subject_id: int
+    subject_name: str | None = None
+
+
+class TeacherTimetableResponse(BaseModel):
+    """Full weekly timetable for a teacher."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    teacher_id: int
+    academic_year_id: int
+    schedule: list[TeacherTimetableSlot]
+
+
+# ======================================================================
+# Teacher Classes
+# ======================================================================
+
+
+class TeacherClassResponse(BaseModel):
+    """A distinct class-subject pair a teacher is scheduled to teach."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    class_id: int
+    grade_level: int | None = None
+    section: str | None = None
+    class_name: str | None = None
+    subject_id: int | None = None
+    subject_name: str | None = None

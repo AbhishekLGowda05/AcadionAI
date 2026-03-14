@@ -36,6 +36,7 @@ from sqlalchemy import func, select, update, and_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from sqlalchemy.dialects.postgresql import array
+from sqlalchemy import case as sa_case
 
 from app.core.config import settings
 from app.core.exceptions import DuplicateResourceError, ResourceNotFoundError
@@ -70,6 +71,9 @@ from app.modules.academic.models import (
     StudentReportCard,
     
 )
+from app.modules.student_management.models.student import Student
+from app.modules.core.models.profile import Profile
+from app.modules.hr.models.teacher import Teacher
 
 if TYPE_CHECKING:
     pass
@@ -431,6 +435,47 @@ class SubjectRepository(BaseRepository[Subject]):
         """
         items = [{**data, "school_id": school_id} for data in subjects_data]
         return await self.bulk_create(items, resource_type="Subject")
+
+    async def list_classes_for_subject(
+        self,
+        subject_id: int,
+        school_id: int,
+    ) -> list[dict[str, Any]]:
+        """Return classes that have this subject assigned."""
+        stmt = (
+            select(
+                Class.class_id,
+                (
+                    func.concat("Grade ", Class.grade_level, " - ", Class.section)
+                ).label("class_name"),
+                Class.section,
+                Class.grade_level,
+                Teacher.teacher_id,
+                (Profile.first_name + " " + Profile.last_name).label("teacher_name"),
+            )
+            .select_from(ClassSubject)
+            .join(Class, ClassSubject.class_id == Class.class_id)
+            .outerjoin(Teacher, ClassSubject.primary_teacher_id == Teacher.teacher_id)
+            .outerjoin(Profile, Teacher.user_id == Profile.user_id)
+            .where(
+                ClassSubject.subject_id == subject_id,
+                Class.school_id == school_id,
+            )
+            .order_by(Class.grade_level, Class.section)
+        )
+        result = await self.session.execute(stmt)
+        rows = result.all()
+        return [
+            {
+                "class_id": r.class_id,
+                "class_name": r.class_name,
+                "section": r.section,
+                "grade_level": r.grade_level,
+                "teacher_id": r.teacher_id,
+                "teacher_name": r.teacher_name,
+            }
+            for r in rows
+        ]
 
 
 # ======================================================================
@@ -817,6 +862,111 @@ class ClassRepository(BaseRepository[Class]):
         """
         items = [{**data, "school_id": school_id} for data in classes_data]
         return await self.bulk_create(items, resource_type="Class")
+
+    async def list_students_in_class(
+        self,
+        class_id: int,
+        school_id: int,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        """List active students enrolled in a class."""
+        stmt = (
+            select(
+                Student.student_id,
+                (Profile.first_name + " " + Profile.last_name).label("full_name"),
+                Student.roll_number,
+                Student.is_active,
+            )
+            .join(Profile, Student.user_id == Profile.user_id)
+            .where(
+                Student.current_class_id == class_id,
+                Student.school_id == school_id,
+                Student.is_active == True,  # noqa: E712
+            )
+            .order_by(Student.roll_number, Student.student_id)
+            .limit(limit)
+            .offset(offset)
+        )
+        result = await self.session.execute(stmt)
+        rows = result.all()
+        return [
+            {
+                "student_id": r.student_id,
+                "full_name": r.full_name or "",
+                "roll_number": r.roll_number,
+                "is_active": r.is_active,
+            }
+            for r in rows
+        ]
+
+    async def get_class_summary(
+        self, class_id: int, school_id: int,
+    ) -> dict[str, Any]:
+        """Aggregated summary for a single class."""
+        # Count students
+        student_count_sq = (
+            select(func.count(Student.student_id))
+            .where(
+                Student.current_class_id == class_id,
+                Student.school_id == school_id,
+                Student.is_active == True,  # noqa: E712
+            )
+            .correlate()
+            .scalar_subquery()
+        )
+        # Count subjects
+        subject_count_sq = (
+            select(func.count(ClassSubject.id))
+            .where(ClassSubject.class_id == class_id)
+            .correlate()
+            .scalar_subquery()
+        )
+        # Count periods
+        period_count_sq = (
+            select(func.count(ClassPeriod.id))
+            .where(
+                ClassPeriod.class_id == class_id,
+                ClassPeriod.school_id == school_id,
+            )
+            .correlate()
+            .scalar_subquery()
+        )
+
+        stmt = (
+            select(
+                Class.class_id,
+                (
+                    func.concat("Grade ", Class.grade_level, " - ", Class.section)
+                ).label("name"),
+                Class.section,
+                Class.grade_level,
+                student_count_sq.label("student_count"),
+                subject_count_sq.label("subject_count"),
+                period_count_sq.label("period_count"),
+                (Profile.first_name + " " + Profile.last_name).label("class_teacher_name"),
+            )
+            .outerjoin(Teacher, Class.class_teacher_id == Teacher.teacher_id)
+            .outerjoin(Profile, Teacher.user_id == Profile.user_id)
+            .where(
+                Class.class_id == class_id,
+                Class.school_id == school_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        row = result.one_or_none()
+        if row is None:
+            return {}
+        return {
+            "class_id": row.class_id,
+            "name": row.name,
+            "section": row.section,
+            "grade_level": row.grade_level,
+            "student_count": row.student_count or 0,
+            "subject_count": row.subject_count or 0,
+            "period_count": row.period_count or 0,
+            "class_teacher_name": row.class_teacher_name,
+        }
 
 
 # ======================================================================
@@ -1798,6 +1948,91 @@ class ExamRepository(BaseRepository[Exam]):
             filters["is_active"] = is_active
         return await self.count(school_id=school_id, filters=filters)
 
+    async def get_exams_kpi(
+        self,
+        school_id: int,
+        academic_year_id: int,
+    ) -> dict[str, Any]:
+        """Aggregate exam KPI for a school + academic year."""
+        stmt = (
+            select(
+                func.count(Exam.id).label("total_exams"),
+                func.sum(
+                    sa_case(
+                        (
+                            and_(
+                                Exam.is_active == True,  # noqa: E712
+                                Exam.is_published == False,  # noqa: E712
+                            ),
+                            1,
+                        ),
+                        else_=0,
+                    )
+                ).label("draft_count"),
+                func.sum(
+                    sa_case(
+                        (
+                            and_(
+                                Exam.is_active == True,  # noqa: E712
+                                Exam.is_published == True,  # noqa: E712
+                            ),
+                            1,
+                        ),
+                        else_=0,
+                    )
+                ).label("published_count"),
+                func.sum(
+                    sa_case(
+                        (
+                            Exam.is_active == False,  # noqa: E712
+                            1,
+                        ),
+                        else_=0,
+                    )
+                ).label("completed_count"),
+            )
+            .where(
+                Exam.school_id == school_id,
+                Exam.academic_year_id == academic_year_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        row = result.one()
+        total = row.total_exams or 0
+
+        # avg_pass_rate: percentage of non-absent marks >= passing_marks
+        pass_rate_stmt = (
+            select(
+                func.avg(
+                    sa_case(
+                        (
+                            and_(
+                                Mark.marks_obtained >= Exam.passing_marks,
+                                Mark.is_absent == False,  # noqa: E712
+                            ),
+                            100.0,
+                        ),
+                        else_=0.0,
+                    )
+                ).label("avg_pass_rate"),
+            )
+            .join(Exam, Mark.exam_id == Exam.id)
+            .where(
+                Mark.school_id == school_id,
+                Exam.academic_year_id == academic_year_id,
+            )
+        )
+        pr_result = await self.session.execute(pass_rate_stmt)
+        pr_row = pr_result.one()
+
+        return {
+            "total_exams": total,
+            "draft_count": row.draft_count or 0,
+            "published_count": row.published_count or 0,
+            "completed_count": row.completed_count or 0,
+            "avg_pass_rate": round(float(pr_row.avg_pass_rate or 0), 2),
+        }
+
 
 # ======================================================================
 # 13. ExamClassMappingRepository
@@ -2013,7 +2248,6 @@ class MarkRepository(BaseRepository[Mark]):
         subject_id: int,
     ) -> dict[str, Any]:
         """Aggregate stats: avg, min, max, absent count."""
-        from sqlalchemy import case as sa_case
 
         stmt = select(
             Mark.exam_id.label("exam_id"),
@@ -2125,6 +2359,301 @@ class MarkRepository(BaseRepository[Mark]):
         if subject_id is not None:
             filters["subject_id"] = subject_id
         return await self.count(school_id=school_id, filters=filters)
+
+    # ------------------------------------------------------------------
+    # New aggregation / analytics helpers
+    # ------------------------------------------------------------------
+
+    async def get_marks_entry_status(
+        self,
+        exam_id: int,
+        class_id: int,
+        school_id: int,
+    ) -> dict[str, Any]:
+        """Return expected vs entered mark counts for an exam + class."""
+        expected_sq = (
+            select(func.count(Student.student_id))
+            .where(
+                Student.current_class_id == class_id,
+                Student.school_id == school_id,
+                Student.is_active == True,  # noqa: E712
+            )
+            .correlate()
+            .scalar_subquery()
+        )
+        entered_sq = (
+            select(func.count(func.distinct(Mark.student_id)))
+            .where(
+                Mark.exam_id == exam_id,
+                Mark.school_id == school_id,
+            )
+            .join(Student, Mark.student_id == Student.student_id)
+            .where(Student.current_class_id == class_id)
+            .correlate()
+            .scalar_subquery()
+        )
+        stmt = select(
+            expected_sq.label("expected_count"),
+            entered_sq.label("entered_count"),
+        )
+        result = await self.session.execute(stmt)
+        row = result.one()
+        expected = row.expected_count or 0
+        entered = row.entered_count or 0
+        return {
+            "exam_id": exam_id,
+            "class_id": class_id,
+            "expected_count": expected,
+            "entered_count": entered,
+            "completion_percentage": round(
+                (entered / expected * 100) if expected else 0.0, 2,
+            ),
+        }
+
+    async def compute_class_ranklist(
+        self,
+        exam_id: int,
+        class_id: int,
+        school_id: int,
+    ) -> list[dict[str, Any]]:
+        """Rank students in a class for a given exam by total marks."""
+        stmt = (
+            select(
+                Mark.student_id,
+                (Profile.first_name + " " + Profile.last_name).label("full_name"),
+                func.sum(Mark.marks_obtained).label("total_marks_obtained"),
+                func.sum(Mark.max_marks).label("total_max_marks"),
+            )
+            .join(Student, Mark.student_id == Student.student_id)
+            .join(Profile, Student.user_id == Profile.user_id)
+            .where(
+                Mark.exam_id == exam_id,
+                Mark.school_id == school_id,
+                Student.current_class_id == class_id,
+                Mark.is_absent == False,  # noqa: E712
+            )
+            .group_by(Mark.student_id, Profile.first_name, Profile.last_name)
+            .order_by(func.sum(Mark.marks_obtained).desc())
+        )
+        result = await self.session.execute(stmt)
+        rows = result.all()
+        ranklist: list[dict[str, Any]] = []
+        for rank, r in enumerate(rows, start=1):
+            total_obtained = float(r.total_marks_obtained or 0)
+            total_max = float(r.total_max_marks or 0)
+            ranklist.append({
+                "rank": rank,
+                "student_id": r.student_id,
+                "full_name": r.full_name or "",
+                "total_marks_obtained": total_obtained,
+                "total_max_marks": total_max,
+                "percentage": round(
+                    (total_obtained / total_max * 100) if total_max else 0.0, 2,
+                ),
+            })
+        return ranklist
+
+    async def get_marks_kpi(
+        self,
+        school_id: int,
+        academic_year_id: int,
+    ) -> dict[str, Any]:
+        """Aggregated KPIs across all marks for an academic year."""
+        stmt = (
+            select(
+                func.count(Mark.id).label("total_entries"),
+                func.avg(Mark.marks_obtained).label("school_avg"),
+                func.sum(
+                    sa_case(
+                        (
+                            and_(
+                                Mark.marks_obtained >= Exam.passing_marks,
+                                Mark.is_absent == False,  # noqa: E712
+                            ),
+                            1,
+                        ),
+                        else_=0,
+                    )
+                ).label("pass_count"),
+                func.sum(
+                    sa_case(
+                        (Mark.is_absent == False, 1),  # noqa: E712
+                        else_=0,
+                    )
+                ).label("appeared_count"),
+            )
+            .join(Exam, Mark.exam_id == Exam.id)
+            .where(
+                Mark.school_id == school_id,
+                Exam.academic_year_id == academic_year_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        row = result.one()
+        appeared = row.appeared_count or 0
+        passed = row.pass_count or 0
+        return {
+            "total_entries": row.total_entries or 0,
+            "school_average": round(float(row.school_avg or 0), 2),
+            "overall_pass_rate": round(
+                (passed / appeared * 100) if appeared else 0.0, 2,
+            ),
+            "subjects_below_threshold": 0,  # placeholder for future logic
+        }
+
+    async def get_class_exam_performance(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        class_id: int,
+    ) -> list[dict[str, Any]]:
+        """Bar-chart data: avg marks per exam for a class."""
+        stmt = (
+            select(
+                Exam.id.label("exam_id"),
+                Exam.exam_name.label("exam_name"),
+                func.round(func.avg(Mark.marks_obtained), 2).label("avg_marks"),
+                func.count(Mark.id).label("student_count"),
+            )
+            .join(Exam, Mark.exam_id == Exam.id)
+            .join(Student, Mark.student_id == Student.student_id)
+            .where(
+                Mark.school_id == school_id,
+                Exam.academic_year_id == academic_year_id,
+                Student.current_class_id == class_id,
+            )
+            .group_by(Exam.id, Exam.exam_name)
+            .order_by(Exam.start_date)
+        )
+        result = await self.session.execute(stmt)
+        rows = result.all()
+        return [
+            {
+                "exam_id": r.exam_id,
+                "exam_name": r.exam_name,
+                "avg_marks": float(r.avg_marks or 0),
+                "student_count": r.student_count or 0,
+            }
+            for r in rows
+        ]
+
+    async def get_student_subject_progression(
+        self,
+        school_id: int,
+        student_id: int,
+        subject_id: int,
+    ) -> list[dict[str, Any]]:
+        """Line-chart: student marks per exam for a subject."""
+        stmt = (
+            select(
+                Exam.id.label("exam_id"),
+                Exam.exam_name.label("exam_name"),
+                Mark.marks_obtained,
+                Mark.max_marks,
+            )
+            .join(Exam, Mark.exam_id == Exam.id)
+            .where(
+                Mark.school_id == school_id,
+                Mark.student_id == student_id,
+                Mark.subject_id == subject_id,
+                Mark.is_absent == False,  # noqa: E712
+            )
+            .order_by(Exam.start_date)
+        )
+        result = await self.session.execute(stmt)
+        rows = result.all()
+        return [
+            {
+                "exam_id": r.exam_id,
+                "exam_name": r.exam_name,
+                "marks_obtained": float(r.marks_obtained or 0),
+                "max_marks": float(r.max_marks or 0),
+                "percentage": round(
+                    (float(r.marks_obtained or 0) / float(r.max_marks or 1) * 100),
+                    2,
+                ),
+            }
+            for r in rows
+        ]
+
+    async def get_class_subject_trend(
+        self,
+        school_id: int,
+        class_id: int,
+        subject_id: int,
+    ) -> list[dict[str, Any]]:
+        """Trend: class avg for a subject across exams."""
+        stmt = (
+            select(
+                Exam.id.label("exam_id"),
+                Exam.exam_name.label("exam_name"),
+                func.round(func.avg(Mark.marks_obtained), 2).label("class_avg"),
+                func.max(Mark.marks_obtained).label("highest"),
+                func.min(Mark.marks_obtained).label("lowest"),
+            )
+            .join(Exam, Mark.exam_id == Exam.id)
+            .join(Student, Mark.student_id == Student.student_id)
+            .where(
+                Mark.school_id == school_id,
+                Mark.subject_id == subject_id,
+                Student.current_class_id == class_id,
+                Mark.is_absent == False,  # noqa: E712
+            )
+            .group_by(Exam.id, Exam.exam_name)
+            .order_by(Exam.start_date)
+        )
+        result = await self.session.execute(stmt)
+        rows = result.all()
+        return [
+            {
+                "exam_id": r.exam_id,
+                "exam_name": r.exam_name,
+                "class_avg": float(r.class_avg or 0),
+                "highest": float(r.highest or 0),
+                "lowest": float(r.lowest or 0),
+            }
+            for r in rows
+        ]
+
+    async def get_student_exam_marks(
+        self,
+        school_id: int,
+        student_id: int,
+        exam_id: int,
+    ) -> list[dict[str, Any]]:
+        """All subject marks for a student in a given exam."""
+        stmt = (
+            select(
+                Mark.subject_id,
+                Subject.name.label("subject_name"),
+                Mark.marks_obtained,
+                Mark.max_marks,
+                Mark.is_absent,
+            )
+            .join(Subject, Mark.subject_id == Subject.subject_id)
+            .where(
+                Mark.school_id == school_id,
+                Mark.student_id == student_id,
+                Mark.exam_id == exam_id,
+            )
+            .order_by(Subject.name)
+        )
+        result = await self.session.execute(stmt)
+        rows = result.all()
+        return [
+            {
+                "subject_id": r.subject_id,
+                "subject_name": r.subject_name,
+                "marks_obtained": float(r.marks_obtained or 0),
+                "max_marks": float(r.max_marks or 0),
+                "is_absent": r.is_absent or False,
+                "percentage": round(
+                    (float(r.marks_obtained or 0) / float(r.max_marks or 1) * 100),
+                    2,
+                ) if not r.is_absent else 0.0,
+            }
+            for r in rows
+        ]
 
 
 # ======================================================================
@@ -2784,7 +3313,6 @@ class StudentObjectiveAnswerRepository(BaseRepository[StudentObjectiveAnswer]):
         exam_id: int,
     ) -> dict[str, int]:
         """Quick stats: total, attempted (non-null option), correct, wrong."""
-        from sqlalchemy import case as sa_case
 
         stmt = select(
             func.count(StudentObjectiveAnswer.id).label("total"),
@@ -3159,7 +3687,6 @@ class BaselineAssessmentScoreRepository(BaseRepository[BaselineAssessmentScore])
         baseline_id: int,
     ) -> dict[str, int]:
         """Count students at each proficiency level for a baseline."""
-        from sqlalchemy import case as sa_case
 
         stmt = select(
             func.sum(

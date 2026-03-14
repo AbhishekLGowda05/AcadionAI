@@ -2,8 +2,7 @@
 Audit Log & Login Attempt Models — Security & Compliance
 
 ``AuditLog`` tracks every significant system change (INSERT, UPDATE, DELETE)
-for compliance and forensic analysis.  This is a **partitioned table** —
-monthly partitions are managed by PostgreSQL.
+for compliance and forensic analysis.  Maps to the ``audits`` table.
 
 ``LoginAttempt`` records authentication attempts (successes and failures)
 for security monitoring and brute-force detection.
@@ -12,35 +11,29 @@ for security monitoring and brute-force detection.
 from __future__ import annotations
 
 import datetime as dt
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, Integer, String, Text, func, BigInteger
 from sqlalchemy.dialects.postgresql import INET, JSONB, UUID as PG_UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-
-if TYPE_CHECKING:
-    from app.modules.core.models.school import School
 
 
 class AuditLog(Base):
     """
     System-wide audit trail.
 
-    **Partitioned table** — composite PK ``(id, created_at)`` enables
-    partition pruning by date range.
+    Maps to the ``audits`` table.
 
     Attributes
     ----------
-    id : int
-        Auto-incrementing (shared sequence).
-    school_id : int
-        FK → ``schools.school_id``.
+    audit_id : int
+        Auto-incrementing primary key.
     user_id : UUID | None
         FK → ``profiles.user_id`` (NULL for system actions).
-    action : str
+    action_type : str
         Action type (CREATE, UPDATE, DELETE, LOGIN, etc.).
     table_name : str
         Affected database table.
@@ -50,41 +43,22 @@ class AuditLog(Base):
         Previous state (for UPDATE/DELETE).
     new_data : dict | None
         New state (for CREATE/UPDATE).
-    changes : dict | None
-        Diff of changed fields.
+    action_timestamp : datetime
+        When the action occurred.
     ip_address : str | None
         Caller IP address.
-    user_agent : str | None
-        HTTP User-Agent header.
-    request_id : UUID | None
-        Request correlation ID.
-    created_at : datetime
-        Part of composite PK for partitioning.
     """
 
     __tablename__ = "audit_logs"
 
     id: Mapped[int] = mapped_column(
-        Integer,
+        BigInteger,
         primary_key=True,
         autoincrement=True,
     )
-    created_at: Mapped[dt.datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        primary_key=True,
-        server_default=func.now(),
-        comment="Part of composite PK — enables partition pruning",
-    )
-    school_id: Mapped[int] = mapped_column(
-        Integer,
-        ForeignKey("schools.school_id"),
-        nullable=False,
-        index=True,
-    )
+    school_id: Mapped[int] = mapped_column(Integer, nullable=False)
     user_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("profiles.user_id"),
         nullable=True,
     )
     action: Mapped[str] = mapped_column(
@@ -107,27 +81,17 @@ class AuditLog(Base):
     new_data: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB, nullable=True,
     )
-    changes: Mapped[dict[str, Any] | None] = mapped_column(
-        JSONB, nullable=True,
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        comment="When the action occurred",
     )
     ip_address: Mapped[str | None] = mapped_column(INET, nullable=True)
-    user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
-    request_id: Mapped[UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True), nullable=True,
-    )
-
-    # ------------------------------------------------------------------
-    # Relationships
-    # ------------------------------------------------------------------
-    school: Mapped[School] = relationship(
-        "School",
-        back_populates="audit_logs",
-        lazy="noload",
-    )
 
     def __repr__(self) -> str:
         return (
-            f"<AuditLog(id={self.id}, action={self.action!r}, "
+            f"<AuditLog(audit_id={self.id}, action_type={self.action!r}, "
             f"table={self.table_name!r})>"
         )
 

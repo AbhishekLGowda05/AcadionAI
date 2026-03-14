@@ -199,6 +199,14 @@ class RedisClient:
             logger.warning("Redis INCR %s failed: %s", key, exc)
             return None
 
+    async def getdel(self, key: str) -> str | None:
+        """Atomically get and delete a key (Redis 6.2+). Returns the value or None."""
+        try:
+            return await self._client.getdel(key)
+        except Exception as exc:
+            logger.warning("Redis GETDEL %s failed: %s", key, exc)
+            return None
+
     async def decr(self, key: str) -> Optional[int]:
         """Atomically decrement an integer key by 1."""
         try:

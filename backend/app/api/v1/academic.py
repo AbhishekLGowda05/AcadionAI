@@ -63,6 +63,24 @@ from app.modules.academic.schemas import (
     MarkResponse,
     MarkBulkEntry,
     SubjectStatisticsResponse,
+    # New schemas
+    ClassStudentResponse,
+    ClassSummaryResponse,
+    ClassBulkCreate,
+    AssignClassTeacherRequest,
+    SubjectBulkCreate,
+    SubjectClassResponse,
+    ExamKPIResponse,
+    MarksStatusResponse,
+    RanklistEntryResponse,
+    MarksKPIResponse,
+    ClassPerformanceBarResponse,
+    ClassPerformanceBarItem,
+    StudentProgressionResponse,
+    StudentProgressionItem,
+    SubjectTrendResponse,
+    SubjectTrendItem,
+    StudentExamMarksResponse,
     GradingScaleCreate,
     GradingScaleUpdate,
     GradingScaleResponse,
@@ -287,6 +305,40 @@ async def list_subjects(
     return [SubjectResponse.model_validate(s) for s in subjects]
 
 
+@router.post(
+    "/subjects/bulk",
+    response_model=list[SubjectResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Bulk-create subjects",
+)
+async def bulk_create_subjects(
+    data: SubjectBulkCreate,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> list[SubjectResponse]:
+    svc = SubjectService(db)
+    subjects = await svc.bulk_create_subjects(
+        get_school_id(user),
+        [s.model_dump() for s in data.subjects],
+    )
+    return [SubjectResponse.model_validate(s) for s in subjects]
+
+
+@router.get(
+    "/subjects/{subject_id}/classes",
+    response_model=list[SubjectClassResponse],
+    summary="List classes that have this subject assigned",
+)
+async def list_classes_for_subject(
+    subject_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> list[SubjectClassResponse]:
+    svc = SubjectService(db)
+    rows = await svc.list_classes_for_subject(subject_id, get_school_id(user))
+    return [SubjectClassResponse(**r) for r in rows]
+
+
 @router.get(
     "/subjects/{subject_id}",
     response_model=SubjectResponse,
@@ -438,6 +490,25 @@ async def list_classes(
     return [ClassResponse.model_validate(c) for c in classes]
 
 
+@router.post(
+    "/classes/bulk",
+    response_model=list[ClassResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Bulk-create classes",
+)
+async def bulk_create_classes(
+    data: ClassBulkCreate,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> list[ClassResponse]:
+    svc = ClassService(db)
+    classes = await svc.bulk_create_classes(
+        get_school_id(user),
+        [c.model_dump() for c in data.classes],
+    )
+    return [ClassResponse.model_validate(c) for c in classes]
+
+
 @router.get(
     "/classes/{class_id}",
     response_model=ClassResponse,
@@ -485,6 +556,58 @@ async def delete_class(
 ) -> None:
     svc = ClassService(db)
     await svc.delete_class(class_id, get_school_id(user))
+
+
+@router.get(
+    "/classes/{class_id}/students",
+    response_model=list[ClassStudentResponse],
+    summary="List students enrolled in a class",
+)
+async def list_students_in_class(
+    class_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+) -> list[ClassStudentResponse]:
+    svc = ClassService(db)
+    rows = await svc.list_students_in_class(
+        class_id, get_school_id(user), limit=limit, offset=offset,
+    )
+    return [ClassStudentResponse(**r) for r in rows]
+
+
+@router.get(
+    "/classes/{class_id}/summary",
+    response_model=ClassSummaryResponse,
+    summary="Get aggregated summary for a class",
+)
+async def get_class_summary(
+    class_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> ClassSummaryResponse:
+    svc = ClassService(db)
+    data = await svc.get_class_summary(class_id, get_school_id(user))
+    return ClassSummaryResponse(**data)
+
+
+@router.put(
+    "/classes/{class_id}/teacher",
+    response_model=ClassResponse,
+    summary="Assign or change the class teacher",
+)
+async def assign_class_teacher(
+    class_id: int,
+    body: AssignClassTeacherRequest,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> ClassResponse:
+    svc = ClassService(db)
+    cls = await svc.assign_class_teacher(
+        class_id, get_school_id(user), body.teacher_id,
+    )
+    return ClassResponse.model_validate(cls)
 
 
 # ===========================================================================
@@ -1231,6 +1354,21 @@ async def list_exams_by_class(
 
 
 @router.get(
+    "/exams/kpi",
+    response_model=ExamKPIResponse,
+    summary="Get exam KPIs for a school and academic year",
+)
+async def get_exams_kpi(
+    academic_year_id: int = Query(...),
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> ExamKPIResponse:
+    svc = ExamService(db)
+    data = await svc.get_exams_kpi(get_school_id(user), academic_year_id)
+    return ExamKPIResponse(**data)
+
+
+@router.get(
     "/exams/{exam_id}",
     response_model=ExamResponse,
     summary="Get an exam by ID",
@@ -1365,6 +1503,21 @@ async def create_mark(
 
 
 @router.get(
+    "/marks/kpi",
+    response_model=MarksKPIResponse,
+    summary="Marks KPIs for an academic year",
+)
+async def get_marks_kpi(
+    academic_year_id: int = Query(...),
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> MarksKPIResponse:
+    svc = MarkService(db)
+    data = await svc.get_marks_kpi(get_school_id(user), academic_year_id)
+    return MarksKPIResponse(**data)
+
+
+@router.get(
     "/marks/{mark_id}",
     response_model=MarkResponse,
     summary="Get a mark by ID",
@@ -1495,6 +1648,116 @@ async def auto_assign_grade(
         mark_id, get_school_id(user), academic_year_id=academic_year_id,
     )
     return MarkResponse.model_validate(mark)
+
+
+@router.get(
+    "/exams/{exam_id}/classes/{class_id}/marks-status",
+    response_model=MarksStatusResponse,
+    summary="Marks entry status for an exam + class",
+)
+async def get_marks_entry_status(
+    exam_id: int,
+    class_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> MarksStatusResponse:
+    svc = MarkService(db)
+    data = await svc.get_marks_entry_status(exam_id, class_id, get_school_id(user))
+    return MarksStatusResponse(**data)
+
+
+@router.get(
+    "/exams/{exam_id}/classes/{class_id}/ranklist",
+    response_model=list[RanklistEntryResponse],
+    summary="Class ranklist for a given exam",
+)
+async def get_class_ranklist(
+    exam_id: int,
+    class_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> list[RanklistEntryResponse]:
+    svc = MarkService(db)
+    rows = await svc.compute_class_ranklist(exam_id, class_id, get_school_id(user))
+    return [RanklistEntryResponse(**r) for r in rows]
+
+
+@router.get(
+    "/marks/classes/{class_id}/performance",
+    response_model=ClassPerformanceBarResponse,
+    summary="Bar-chart: avg marks per exam for a class",
+)
+async def get_class_exam_performance(
+    class_id: int,
+    academic_year_id: int = Query(...),
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> ClassPerformanceBarResponse:
+    svc = MarkService(db)
+    items = await svc.get_class_exam_performance(
+        get_school_id(user), academic_year_id, class_id,
+    )
+    return ClassPerformanceBarResponse(
+        items=[ClassPerformanceBarItem(**i) for i in items],
+    )
+
+
+@router.get(
+    "/marks/students/{student_id}/subjects/{subject_id}/progression",
+    response_model=StudentProgressionResponse,
+    summary="Line-chart: student marks per exam for a subject",
+)
+async def get_student_subject_progression(
+    student_id: int,
+    subject_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> StudentProgressionResponse:
+    svc = MarkService(db)
+    items = await svc.get_student_subject_progression(
+        get_school_id(user), student_id, subject_id,
+    )
+    return StudentProgressionResponse(
+        items=[StudentProgressionItem(**i) for i in items],
+    )
+
+
+@router.get(
+    "/marks/classes/{class_id}/subjects/{subject_id}/trend",
+    response_model=SubjectTrendResponse,
+    summary="Trend: class avg for a subject across exams",
+)
+async def get_class_subject_trend(
+    class_id: int,
+    subject_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> SubjectTrendResponse:
+    svc = MarkService(db)
+    items = await svc.get_class_subject_trend(
+        get_school_id(user), class_id, subject_id,
+    )
+    return SubjectTrendResponse(
+        items=[SubjectTrendItem(**i) for i in items],
+    )
+
+
+@router.get(
+    "/marks/students/{student_id}/exams/{exam_id}",
+    response_model=list[StudentExamMarksResponse],
+    summary="All subject marks for a student in a given exam",
+)
+async def get_student_exam_marks(
+    student_id: int,
+    exam_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: dict[str, Any] = Depends(get_current_user),
+) -> list[StudentExamMarksResponse]:
+    svc = MarkService(db)
+    rows = await svc.get_student_exam_marks(
+        get_school_id(user), student_id, exam_id,
+    )
+    return [StudentExamMarksResponse(**r) for r in rows]
 
 
 # ===========================================================================

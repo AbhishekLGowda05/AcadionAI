@@ -242,6 +242,31 @@ def make_measurement(**overrides: Any) -> _Attr:
     return _Attr(**defaults)
 
 
+def make_achievement(**overrides: Any) -> _Attr:
+    """Build a lightweight StudentAchievement-like object with sensible defaults."""
+    defaults: dict[str, Any] = {
+        "id": 1,
+        "student_id": 1,
+        "school_id": 1,
+        "academic_year_id": 5,
+        "title": "Science Fair Winner",
+        "description": "First place in regional science fair",
+        "achievement_type": "academic",
+        "date_awarded": dt.date(2025, 8, 15),
+        "points_awarded": 10,
+        "is_verified": True,
+        "awarded_by_user_id": UUID("00000000-0000-0000-0000-000000000099"),
+        "created_at": dt.datetime(2025, 8, 15, 9, 0, 0, tzinfo=dt.timezone.utc),  # noqa: UP017
+        "updated_at": dt.datetime(2025, 8, 15, 9, 0, 0, tzinfo=dt.timezone.utc),  # noqa: UP017
+        "category_id": None,
+        "certificate_issued": False,
+        "certificate_number": None,
+        "certificate_url": None,
+    }
+    defaults.update(overrides)
+    return _Attr(**defaults)
+
+
 # ======================================================================
 # 5.  ASYNC RESULT BUILDER
 # ======================================================================

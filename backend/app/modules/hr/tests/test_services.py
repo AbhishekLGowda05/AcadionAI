@@ -26,6 +26,7 @@ from .conftest import (
     make_attendance,
     make_biometric_device,
     make_development_activity,
+    make_employment_status,
     make_feedback,
     make_feedback_cycle,
     make_inventory_assignment,
@@ -280,6 +281,79 @@ class TestTeacherService:
         ):
             result = await self.svc.list_teacher_subjects(1, admin_user)
         assert len(result) == 2
+
+    # -- get_teacher_by_user_id ----------------------------------------
+
+    async def test_get_teacher_by_user_id_returns_response(self, admin_user):
+        teacher = make_teacher()
+        self.svc.repo.get_by_user_id = AsyncMock(return_value=teacher)
+        with patch(
+            "app.modules.hr.services.teacher_service.TeacherResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.get_teacher_by_user_id(uuid4(), admin_user)
+        assert result is not None
+
+    async def test_get_teacher_by_user_id_raises_not_found(self, admin_user):
+        self.svc.repo.get_by_user_id = AsyncMock(return_value=None)
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc.get_teacher_by_user_id(uuid4(), admin_user)
+
+    # -- list_employment_statuses --------------------------------------
+
+    async def test_list_employment_statuses_returns_list(self, admin_user):
+        statuses = [make_employment_status(status_id=i) for i in (1, 2)]
+        self.svc.repo.list_statuses = AsyncMock(return_value=statuses)
+        with patch(
+            "app.modules.hr.services.teacher_service.EmploymentStatusResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.list_employment_statuses(admin_user)
+        assert len(result) == 2
+
+    # -- create_employment_status --------------------------------------
+
+    async def test_create_employment_status_raises_permission_for_non_admin(self, staff_user):
+        data = MagicMock()
+        with pytest.raises(InsufficientPermissionsError):
+            await self.svc.create_employment_status(data, staff_user)
+
+    async def test_create_employment_status_success(self, admin_user):
+        status = make_employment_status()
+        self.svc.repo.create_status = AsyncMock(return_value=status)
+        data = MagicMock(status_name="Permanent", description="Full-time", is_active=True)
+        with patch(
+            "app.modules.hr.services.teacher_service.EmploymentStatusResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            await self.svc.create_employment_status(data, admin_user)
+        self.session.commit.assert_awaited()
+
+    # -- update_employment_status --------------------------------------
+
+    async def test_update_employment_status_raises_permission_for_non_admin(self, staff_user):
+        data = MagicMock()
+        with pytest.raises(InsufficientPermissionsError):
+            await self.svc.update_employment_status(1, data, staff_user)
+
+    async def test_update_employment_status_raises_not_found(self, admin_user):
+        self.svc.repo.update_status = AsyncMock(return_value=None)
+        data = MagicMock()
+        data.model_dump.return_value = {"status_name": "X"}
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc.update_employment_status(999, data, admin_user)
+
+    async def test_update_employment_status_success(self, admin_user):
+        status = make_employment_status()
+        self.svc.repo.update_status = AsyncMock(return_value=status)
+        data = MagicMock()
+        data.model_dump.return_value = {"status_name": "Updated"}
+        with patch(
+            "app.modules.hr.services.teacher_service.EmploymentStatusResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            await self.svc.update_employment_status(1, data, admin_user)
+        self.session.commit.assert_awaited()
 
 
 # =====================================================================
@@ -745,6 +819,155 @@ class TestLeaveAndDevelopmentService:
         assert call_kwargs["status"] == "cancelled"
         self.session.commit.assert_awaited()
 
+    # -- log_development_activity --------------------------------------
+
+    async def test_log_development_activity_commits(self, admin_user):
+        activity = make_development_activity()
+        self.svc.repo.create_development = AsyncMock(return_value=activity)
+        data = MagicMock()
+        data.model_dump.return_value = {"activity_type": "workshop", "title": "AI"}
+        with patch(
+            "app.modules.hr.services.leave_service.ProfessionalDevelopmentResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            await self.svc.log_development_activity(data, admin_user)
+        self.session.commit.assert_awaited()
+
+    # -- list_development_activities -----------------------------------
+
+    async def test_list_development_own_user(self, staff_user):
+        activities = [make_development_activity(id=i) for i in (1, 2)]
+        self.svc.repo.list_development = AsyncMock(return_value=activities)
+        with patch(
+            "app.modules.hr.services.leave_service.ProfessionalDevelopmentResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.list_development_activities(staff_user)
+        assert len(result) == 2
+        # Called with caller_id as target since user_id=None
+        call_kwargs = self.svc.repo.list_development.call_args
+        assert call_kwargs[0][0] == staff_user["school_id"]
+
+    async def test_list_development_admin_can_view_others(self, admin_user):
+        other_user_id = uuid4()
+        activities = [make_development_activity()]
+        self.svc.repo.list_development = AsyncMock(return_value=activities)
+        with patch(
+            "app.modules.hr.services.leave_service.ProfessionalDevelopmentResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.list_development_activities(
+                admin_user, user_id=other_user_id,
+            )
+        assert len(result) == 1
+
+    async def test_list_development_non_admin_cannot_view_others(self, staff_user):
+        other_user_id = uuid4()
+        with pytest.raises(InsufficientPermissionsError):
+            await self.svc.list_development_activities(
+                staff_user, user_id=other_user_id,
+            )
+
+    # -- create_feedback_cycle -----------------------------------------
+
+    async def test_create_feedback_cycle_raises_permission_for_non_admin(self, staff_user):
+        data = MagicMock()
+        with pytest.raises(InsufficientPermissionsError):
+            await self.svc.create_feedback_cycle(data, staff_user)
+
+    async def test_create_feedback_cycle_success(self, admin_user):
+        cycle = make_feedback_cycle()
+        self.svc.repo.create_feedback_cycle = AsyncMock(return_value=cycle)
+        data = MagicMock(
+            cycle_name="Q1 2026", start_date=dt.date(2026, 1, 1),
+            end_date=dt.date(2026, 3, 31), is_active=True,
+        )
+        with patch(
+            "app.modules.hr.services.leave_service.FeedbackCycleResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            await self.svc.create_feedback_cycle(data, admin_user)
+        self.session.commit.assert_awaited()
+
+    # -- list_feedback_cycles ------------------------------------------
+
+    async def test_list_feedback_cycles_returns_list(self, admin_user):
+        cycles = [make_feedback_cycle(id=i) for i in (1, 2)]
+        self.svc.repo.list_feedback_cycles = AsyncMock(return_value=cycles)
+        with patch(
+            "app.modules.hr.services.leave_service.FeedbackCycleResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.list_feedback_cycles(admin_user)
+        assert len(result) == 2
+
+    # -- get_active_feedback_cycle -------------------------------------
+
+    async def test_get_active_feedback_cycle_found(self, admin_user):
+        cycle = make_feedback_cycle(is_active=True)
+        self.svc.repo.get_active_cycle = AsyncMock(return_value=cycle)
+        with patch(
+            "app.modules.hr.services.leave_service.FeedbackCycleResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.get_active_feedback_cycle(admin_user)
+        assert result is not None
+
+    async def test_get_active_feedback_cycle_raises_not_found(self, admin_user):
+        self.svc.repo.get_active_cycle = AsyncMock(return_value=None)
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc.get_active_feedback_cycle(admin_user)
+
+    # -- update_feedback_cycle -----------------------------------------
+
+    async def test_update_feedback_cycle_raises_permission_for_non_admin(self, staff_user):
+        data = MagicMock()
+        with pytest.raises(InsufficientPermissionsError):
+            await self.svc.update_feedback_cycle(1, data, staff_user)
+
+    async def test_update_feedback_cycle_raises_not_found(self, admin_user):
+        self.svc.repo.update_feedback_cycle = AsyncMock(return_value=None)
+        data = MagicMock()
+        data.model_dump.return_value = {"cycle_name": "X"}
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc.update_feedback_cycle(999, data, admin_user)
+
+    async def test_update_feedback_cycle_success(self, admin_user):
+        cycle = make_feedback_cycle()
+        self.svc.repo.update_feedback_cycle = AsyncMock(return_value=cycle)
+        data = MagicMock()
+        data.model_dump.return_value = {"cycle_name": "Updated"}
+        with patch(
+            "app.modules.hr.services.leave_service.FeedbackCycleResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            await self.svc.update_feedback_cycle(1, data, admin_user)
+        self.session.commit.assert_awaited()
+
+    # -- get_my_feedback_received --------------------------------------
+
+    async def test_get_my_feedback_received_returns_list(self, admin_user):
+        feedbacks = [make_feedback(id=i) for i in (1, 2)]
+        self.svc.repo.get_feedback_for_reviewee = AsyncMock(return_value=feedbacks)
+        with patch(
+            "app.modules.hr.services.leave_service.StaffFeedbackResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.get_my_feedback_received(1, admin_user)
+        assert len(result) == 2
+
+    # -- get_feedback_given --------------------------------------------
+
+    async def test_get_feedback_given_returns_list(self, admin_user):
+        feedbacks = [make_feedback(id=i) for i in (1, 2)]
+        self.svc.repo.get_feedback_by_reviewer = AsyncMock(return_value=feedbacks)
+        with patch(
+            "app.modules.hr.services.leave_service.StaffFeedbackResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.get_feedback_given(1, admin_user)
+        assert len(result) == 2
+
     # -- submit_feedback -----------------------------------------------
 
     async def test_submit_feedback_raises_when_cycle_not_active(self, admin_user):
@@ -1068,6 +1291,272 @@ class TestCollaborationService:
         data = MagicMock(return_date=None)
         with pytest.raises(InsufficientPermissionsError):
             await self.svc.return_inventory(1, data, staff_user)
+
+    # -- list_inventory_assignments ------------------------------------
+
+    async def test_list_inventory_assignments_admin_can_filter_any_user(self, admin_user):
+        assignments = [make_inventory_assignment(id=i) for i in (1, 2)]
+        self.svc.repo.list_inventory_assignments = AsyncMock(return_value=assignments)
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffInventoryAssignmentResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.list_inventory_assignments(
+                admin_user, user_id=uuid4(),
+            )
+        assert len(result) == 2
+
+    async def test_list_inventory_assignments_non_admin_forced_to_own(self, staff_user):
+        assignments = [make_inventory_assignment()]
+        self.svc.repo.list_inventory_assignments = AsyncMock(return_value=assignments)
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffInventoryAssignmentResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.list_inventory_assignments(staff_user)
+        # Should have been called with current_user's user_id
+        call_kwargs = self.svc.repo.list_inventory_assignments.call_args[1]
+        assert call_kwargs["user_id"] == staff_user["user_id"]
+        assert len(result) == 1
+
+    # -- create_post ---------------------------------------------------
+
+    async def test_create_post_commits(self, admin_user):
+        post = make_wall_post()
+        self.svc.repo.create_post = AsyncMock(return_value=post)
+        data = MagicMock(
+            post_type="announcement", content="Hello",
+            image_urls=None, document_urls=None,
+            visibility="all", target_department=None, is_pinned=False,
+        )
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffWallPostResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            await self.svc.create_post(data, admin_user)
+        self.session.commit.assert_awaited()
+        self.svc.repo.create_post.assert_awaited_once()
+
+    # -- delete_post ---------------------------------------------------
+
+    async def test_delete_post_raises_not_found(self, admin_user):
+        self.svc.repo.get_post = AsyncMock(return_value=None)
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc.delete_post(999, admin_user)
+
+    async def test_delete_post_raises_permission_when_not_owner_not_admin(self, staff_user):
+        post = make_wall_post(posted_by=str(uuid4()))
+        self.svc.repo.get_post = AsyncMock(return_value=post)
+        with pytest.raises(InsufficientPermissionsError):
+            await self.svc.delete_post(1, staff_user)
+
+    async def test_delete_post_allows_admin(self, admin_user):
+        post = make_wall_post(posted_by=str(uuid4()))
+        self.svc.repo.get_post = AsyncMock(return_value=post)
+        self.svc.repo.delete_post = AsyncMock()
+        await self.svc.delete_post(1, admin_user)
+        self.session.commit.assert_awaited()
+
+    async def test_delete_post_allows_author(self, staff_user):
+        post = make_wall_post(posted_by=staff_user["user_id"])
+        self.svc.repo.get_post = AsyncMock(return_value=post)
+        self.svc.repo.delete_post = AsyncMock()
+        await self.svc.delete_post(1, staff_user)
+        self.session.commit.assert_awaited()
+
+    # -- get_post ------------------------------------------------------
+
+    async def test_get_post_returns_response(self, admin_user):
+        post = make_wall_post(comments=[])
+        self.svc.repo.get_post = AsyncMock(return_value=post)
+        self.svc.repo.get_like_count = AsyncMock(return_value=3)
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffWallPostResponse.model_validate",
+            return_value=MagicMock(like_count=0, comment_count=0),
+        ):
+            result = await self.svc.get_post(1, admin_user)
+        assert result is not None
+
+    async def test_get_post_raises_not_found(self, admin_user):
+        self.svc.repo.get_post = AsyncMock(return_value=None)
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc.get_post(999, admin_user)
+
+    # -- list_posts ----------------------------------------------------
+
+    async def test_list_posts_returns_summaries(self, admin_user):
+        posts = [make_wall_post(id=i) for i in (1, 2)]
+        self.svc.repo.list_posts = AsyncMock(return_value=posts)
+        self.svc.repo.get_like_count = AsyncMock(return_value=0)
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffWallPostSummary.model_validate",
+            return_value=MagicMock(like_count=0, comment_count=0),
+        ):
+            result = await self.svc.list_posts(admin_user)
+        assert len(result) == 2
+
+    # -- add_comment ---------------------------------------------------
+
+    async def test_add_comment_commits(self, admin_user):
+        comment_obj = MagicMock(id=1)
+        self.svc.repo.add_comment = AsyncMock(return_value=comment_obj)
+        data = MagicMock(comment_text="Nice post!")
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffWallCommentResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            await self.svc.add_comment(1, data, admin_user)
+        self.session.commit.assert_awaited()
+
+    # -- delete_comment ------------------------------------------------
+
+    async def test_delete_comment_raises_not_found(self, admin_user):
+        # session.execute returns scalar_one_or_none = None
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+        self.session.execute = AsyncMock(return_value=mock_result)
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc.delete_comment(999, admin_user)
+
+    async def test_delete_comment_raises_permission_when_not_owner_not_admin(self, staff_user):
+        comment = MagicMock(
+            id=1, school_id=42,
+            commented_by=str(uuid4()),
+        )
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = comment
+        self.session.execute = AsyncMock(return_value=mock_result)
+        with pytest.raises(InsufficientPermissionsError):
+            await self.svc.delete_comment(1, staff_user)
+
+    async def test_delete_comment_allows_admin(self, admin_user):
+        comment = MagicMock(
+            id=1, school_id=42,
+            commented_by=str(uuid4()),
+        )
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = comment
+        self.session.execute = AsyncMock(return_value=mock_result)
+        self.svc.repo.delete_comment = AsyncMock()
+        await self.svc.delete_comment(1, admin_user)
+        self.session.commit.assert_awaited()
+
+    async def test_delete_comment_allows_author(self, staff_user):
+        comment = MagicMock(
+            id=1, school_id=42,
+            commented_by=staff_user["user_id"],
+        )
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = comment
+        self.session.execute = AsyncMock(return_value=mock_result)
+        self.svc.repo.delete_comment = AsyncMock()
+        await self.svc.delete_comment(1, staff_user)
+        self.session.commit.assert_awaited()
+
+    # -- list_my_tasks -------------------------------------------------
+
+    async def test_list_my_tasks_returns_response(self, admin_user):
+        tasks = [make_task(id=i) for i in (1, 2)]
+        self.svc.repo.count_tasks = AsyncMock(return_value=2)
+        self.svc.repo.list_tasks = AsyncMock(return_value=tasks)
+        mock_response = MagicMock(total=2)
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffTaskSummary.model_validate",
+            return_value=MagicMock(),
+        ), patch(
+            "app.modules.hr.services.collaboration_service.TaskListResponse",
+            return_value=mock_response,
+        ):
+            result = await self.svc.list_my_tasks(admin_user)
+        assert result.total == 2
+
+    # -- list_assigned_tasks -------------------------------------------
+
+    async def test_list_assigned_tasks_returns_response(self, admin_user):
+        tasks = [make_task()]
+        self.svc.repo.count_tasks = AsyncMock(return_value=1)
+        self.svc.repo.list_tasks = AsyncMock(return_value=tasks)
+        mock_response = MagicMock(total=1)
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffTaskSummary.model_validate",
+            return_value=MagicMock(),
+        ), patch(
+            "app.modules.hr.services.collaboration_service.TaskListResponse",
+            return_value=mock_response,
+        ):
+            result = await self.svc.list_assigned_tasks(admin_user)
+        assert result.total == 1
+
+    # -- list_all_tasks ------------------------------------------------
+
+    async def test_list_all_tasks_raises_permission_for_non_admin(self, staff_user):
+        with pytest.raises(InsufficientPermissionsError):
+            await self.svc.list_all_tasks(staff_user)
+
+    async def test_list_all_tasks_success_for_admin(self, admin_user):
+        self.svc.repo.count_tasks = AsyncMock(return_value=0)
+        self.svc.repo.list_tasks = AsyncMock(return_value=[])
+        mock_response = MagicMock(total=0)
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffTaskSummary.model_validate",
+            return_value=MagicMock(),
+        ), patch(
+            "app.modules.hr.services.collaboration_service.TaskListResponse",
+            return_value=mock_response,
+        ):
+            result = await self.svc.list_all_tasks(admin_user)
+        assert result.total == 0
+
+    # -- get_task ------------------------------------------------------
+
+    async def test_get_task_raises_not_found(self, admin_user):
+        self.svc.repo.get_task = AsyncMock(return_value=None)
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc.get_task(999, admin_user)
+
+    async def test_get_task_raises_permission_when_not_involved(self, staff_user):
+        task = make_task(
+            assigned_to=str(uuid4()), assigned_by=str(uuid4()),
+        )
+        self.svc.repo.get_task = AsyncMock(return_value=task)
+        with pytest.raises(InsufficientPermissionsError):
+            await self.svc.get_task(1, staff_user)
+
+    async def test_get_task_allows_admin(self, admin_user):
+        task = make_task(assigned_to=str(uuid4()), assigned_by=str(uuid4()))
+        self.svc.repo.get_task = AsyncMock(return_value=task)
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffTaskResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.get_task(1, admin_user)
+        assert result is not None
+
+    async def test_get_task_allows_assignee(self, staff_user):
+        task = make_task(assigned_to=staff_user["user_id"])
+        self.svc.repo.get_task = AsyncMock(return_value=task)
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffTaskResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            result = await self.svc.get_task(1, staff_user)
+        assert result is not None
+
+    # -- create_task ---------------------------------------------------
+
+    async def test_create_task_commits_and_returns(self, admin_user):
+        task = make_task()
+        self.svc.repo.create_task = AsyncMock(return_value=task)
+        data = MagicMock(
+            title="Do this", description=None, assigned_to=uuid4(),
+            priority="medium", due_date=None, attachment_urls=None,
+        )
+        with patch(
+            "app.modules.hr.services.collaboration_service.StaffTaskResponse.model_validate",
+            return_value=MagicMock(),
+        ):
+            await self.svc.create_task(data, admin_user)
+        self.session.commit.assert_awaited()
 
 
 # =====================================================================

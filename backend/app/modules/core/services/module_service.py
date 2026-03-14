@@ -50,7 +50,7 @@ _CACHE_TTL_MODULES = CACHE_TTL_MODULE_SETTINGS  # 3 600 s
 
 
 class ModuleService:
-    """Manages module subscriptions and feature-flag toggles."""
+    """Manages module subscriptions."""
 
     __slots__ = (
         "session",

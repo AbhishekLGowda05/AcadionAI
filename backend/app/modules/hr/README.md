@@ -2,7 +2,8 @@
 
 **AcadionAI · FastAPI Multi-Tenant School ERP**  
 **Path:** `app/modules/hr/` · **API prefix:** `/api/v1/hr`  
-**Date written:** 2026-02-26
+**Date written:** 2026-02-26  
+**Last updated:** 2026-03-10 — Endpoint Enhancement Pass
 
 ---
 
@@ -80,15 +81,22 @@ PostgreSQL (Supabase)
 | **MODIFIED** | `app/modules/hr/services/attendance_service.py` | Added `list_late_arrivals()` method |
 | **MODIFIED** | `app/modules/hr/services/__init__.py` | Added BiometricService to exports |
 | **MODIFIED** | `app/api/router.py` | Registered HR router under `/v1` |
+| **MODIFIED** ✨ | `app/modules/hr/schemas/teacher.py` | Added 5 new schemas: `TeacherSubjectBriefResponse`, `TeacherWithSubjectsResponse`, `TeacherTimetableSlot`, `TeacherTimetableResponse`, `TeacherClassResponse` |
+| **MODIFIED** ✨ | `app/modules/hr/schemas/__init__.py` | Exported the 5 new schemas |
+| **MODIFIED** ✨ | `app/modules/hr/repositories.py` | Added 3 new `TeacherRepository` methods: `list_teachers_filtered`, `get_teacher_timetable`, `get_teacher_classes` |
+| **MODIFIED** ✨ | `app/modules/hr/services/teacher_service.py` | Added 3 new methods: `list_teachers_filtered`, `get_teacher_timetable`, `get_teacher_classes` |
+| **MODIFIED** ✨ | `app/modules/hr/api.py` | Enhanced `GET /teachers`; added `GET /teachers/{id}/timetable` and `GET /teachers/{id}/classes` |
+
+✨ = changed in the 2026-03-10 enhancement pass
 
 ### Line counts
 
 | File | Lines |
 |------|-------|
-| `app/api/v1/hr.py` | 1,390 |
+| `app/api/v1/hr.py` | ~1,462 (was 1,390) |
 | `app/modules/hr/services/biometric_service.py` | 179 |
-| `app/modules/hr/services/teacher_service.py` | 505 (was ~450) |
-| `app/modules/hr/services/attendance_service.py` | 526 (was ~500) |
+| `app/modules/hr/services/teacher_service.py` | ~590 (was ~505) |
+| `app/modules/hr/repositories.py` | expanded by ~120 lines |
 
 ---
 
@@ -228,6 +236,60 @@ async def list_teacher_subjects(
 
 **Why it was missing:** The repository had `get_subjects()` but no service
 wrapper existed, so the endpoint layer had no way to call it safely.
+
+---
+
+**ADDED ✨ — `list_teachers_filtered`** (2026-03-10):
+
+```python
+async def list_teachers_filtered(
+    self,
+    school_id: int,
+    subject_id: int | None = None,
+    is_active: bool | None = None,
+    *,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[dict]:
+```
+
+Thin delegation to `self.repo.list_teachers_filtered(...)`. Returns `list[dict]`
+ready for `TeacherWithSubjectsResponse(**r)` construction in the API layer.
+
+---
+
+**ADDED ✨ — `get_teacher_timetable`** (2026-03-10):
+
+```python
+async def get_teacher_timetable(
+    self,
+    teacher_id: int,
+    school_id: int,
+    academic_year_id: int,
+) -> dict:
+```
+
+1. Validates teacher exists via `self.repo.get(teacher_id, school_id=school_id)`.
+2. Raises `ResourceNotFoundError("Teacher", str(teacher_id))` if not found.
+3. Delegates to `self.repo.get_teacher_timetable(...)`.
+4. Returns `{"teacher_id": ..., "academic_year_id": ..., "schedule": [...]}`.
+
+---
+
+**ADDED ✨ — `get_teacher_classes`** (2026-03-10):
+
+```python
+async def get_teacher_classes(
+    self,
+    teacher_id: int,
+    school_id: int,
+    academic_year_id: int,
+) -> list[dict]:
+```
+
+1. Validates teacher exists (same pattern).
+2. Delegates to `self.repo.get_teacher_classes(...)`.
+3. Returns `list[dict]` of distinct class-subject pairs.
 
 ---
 
@@ -440,14 +502,14 @@ Employment statuses are school-defined labels like "Permanent", "Contract",
 
 ---
 
-### 6.2 Teacher Management (8 routes)
+### 6.2 Teacher Management (10 routes)
 
 Core CRUD for teachers. Teachers are linked to `profiles` (auth users) and
 `employment_statuses`.
 
 | # | Method | Path | Body | Response | Role | Service call |
 |---|--------|------|------|----------|------|-------------|
-| 4 | `GET` | `/teachers` | — | `TeacherListResponse` | admin | `TeacherService.list_teachers` |
+| 4 | `GET` | `/teachers` | — | `list[TeacherWithSubjectsResponse]` ✨ | any staff | `TeacherService.list_teachers_filtered` ✨ |
 | 5 | `POST` | `/teachers` | `TeacherCreate` | `TeacherResponse` 201 | admin | `TeacherService.create_teacher` |
 | 6 | `GET` | `/teachers/by-user/{user_id}` | — | `TeacherResponse` | any staff | `TeacherService.get_teacher_by_user_id` |
 | 7 | `GET` | `/teachers/{teacher_id}` | — | `TeacherResponse` | any staff | `TeacherService.get_teacher` |
@@ -455,20 +517,46 @@ Core CRUD for teachers. Teachers are linked to `profiles` (auth users) and
 | 9 | `DELETE` | `/teachers/{teacher_id}` | — | `204 No Content` | admin | `TeacherService.delete_teacher` |
 | 10 | `POST` | `/teachers/{teacher_id}/deactivate` | — | `TeacherResponse` | admin | `TeacherService.deactivate_teacher` |
 | 11 | `POST` | `/teachers/{teacher_id}/reactivate` | — | `TeacherResponse` | admin | `TeacherService.reactivate_teacher` |
+| 11a ✨ | `GET` | `/teachers/{teacher_id}/timetable` | — | `TeacherTimetableResponse` | any staff | `TeacherService.get_teacher_timetable` |
+| 11b ✨ | `GET` | `/teachers/{teacher_id}/classes` | — | `list[TeacherClassResponse]` | any staff | `TeacherService.get_teacher_classes` |
+
+✨ = new or changed in the 2026-03-10 enhancement pass
 
 **Query params — GET `/teachers`:**
 - `limit: int = Query(50, ge=1, le=200)`
 - `offset: int = Query(0, ge=0)`
-- `is_active: bool | None = Query(None)`
-- `employment_status_id: int | None = Query(None)`
+- `subject_id: int | None = Query(None)` ✨ — filter to teachers who teach this subject
+- `is_active: bool | None = Query(None)` ✨ — filter by active status
+
+**Query params — GET `/teachers/{teacher_id}/timetable`:** ✨
+- `academic_year_id: int` (required)
+
+**Query params — GET `/teachers/{teacher_id}/classes`:** ✨
+- `academic_year_id: int` (required)
 
 **Path param types:**
 - `{user_id}` → `uuid.UUID` (the Supabase/auth user ID)
 - `{teacher_id}` → `int` (the `teachers.teacher_id` PK)
 
 > **Critical path ordering:** Route 6 (`/teachers/by-user/{user_id}`) is
-> registered **before** route 7 (`/teachers/{teacher_id}`). Without this, FastAPI
-> would try to parse `"by-user"` as an integer teacher_id and raise a 422.
+> registered **before** route 7 (`/teachers/{teacher_id}`). The two new
+> sub-resource routes (`/timetable`, `/classes`) are at depth 3 and cannot
+> shadow depth-2 routes — no ordering risk.
+
+---
+
+### 6.2a Cross-Module Boundary Note (Timetable & Classes Routes) ✨
+
+`GET /teachers/{teacher_id}/timetable` and `GET /teachers/{teacher_id}/classes`
+both query tables owned by other modules (`timetable_slots`, `periods`,
+`classes`, `subjects`). The HR module is **strictly forbidden** from importing
+ORM models from those modules. Both endpoints use `sqlalchemy.text()` raw SQL
+queries exclusively. This is verified by:
+
+```
+grep -r "from app.modules.timetable" app/modules/hr/  → 0 matches
+grep -r "from app.modules.academic" app/modules/hr/   → 0 matches
+```
 
 ---
 
@@ -849,12 +937,15 @@ All files passed every validation check:
 ✅  app/modules/hr/services/attendance_service.py
 ✅  app/modules/hr/services/__init__.py
 ✅  app/api/router.py
+✅  app/modules/hr/schemas/teacher.py          (2026-03-10 ✨)
+✅  app/modules/hr/schemas/__init__.py          (2026-03-10 ✨)
+✅  app/modules/hr/repositories.py             (2026-03-10 ✨)
 ```
 *(validated via `python -c "import ast; ast.parse(open(f).read())"` for each file)*
 
 ### Route count
 ```
-70 route decorators (@router.get/post/patch/delete)
+70 original routes + 2 new routes (2026-03-10) = 72 routes
 ```
 
 ### Dependency completeness
@@ -875,14 +966,15 @@ AttendanceService:         14 instantiations
 BiometricService:           4 instantiations
 CollaborationService:      19 instantiations
 LeaveAndDevelopmentService: 18 instantiations
-TeacherService:            15 instantiations
+TeacherService:            17 instantiations  (was 15 — +2 for new routes)
                            ──
-Total:                     70  (= route count ✓)
+Total:                     72  (= route count ✓)
 ```
 
 ### Path ordering
-All 8 critical pairs verified — static routes all precede their parameterised
-counterparts.
+All 8 original critical pairs verified — static routes all precede their
+parameterised counterparts. The 2 new routes use depth-3 paths and do not
+create any new ordering risks.
 
 ---
 

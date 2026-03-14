@@ -19,6 +19,7 @@ from uuid import UUID
 import pytest
 
 from .conftest import (
+    make_achievement,
     make_class_history,
     make_contact,
     make_document,
@@ -525,4 +526,128 @@ class TestStudentMeasurementRepository:
             return_value=mock_execute_result(scalar=0),
         )
         result = await self.repo.exists_for_student(student_id=1, school_id=1)
+        assert result is False
+
+
+# ======================================================================
+# 6. StudentAchievementRepository
+# ======================================================================
+
+
+class TestStudentAchievementRepository:
+
+    @pytest.fixture(autouse=True)
+    def _setup(self, mock_session):
+        from app.modules.student_management.repositories import (
+            StudentAchievementRepository,
+        )
+        self.session = mock_session
+        self.repo = StudentAchievementRepository(mock_session)
+
+    # -- list_achievements ---------------------------------------------
+
+    async def test_list_achievements_returns_list(self):
+        achievements = [make_achievement(id=i) for i in (1, 2, 3)]
+        self.session.execute = AsyncMock(
+            return_value=mock_execute_result(scalars_all=achievements),
+        )
+        result = await self.repo.list_achievements(
+            student_id=1, school_id=1,
+        )
+        assert len(result) == 3
+        self.session.execute.assert_awaited_once()
+
+    async def test_list_achievements_returns_empty_list(self):
+        self.session.execute = AsyncMock(
+            return_value=mock_execute_result(scalars_all=[]),
+        )
+        result = await self.repo.list_achievements(
+            student_id=1, school_id=1,
+        )
+        assert result == []
+
+    async def test_list_achievements_respects_pagination(self):
+        achievements = [make_achievement(id=1)]
+        self.session.execute = AsyncMock(
+            return_value=mock_execute_result(scalars_all=achievements),
+        )
+        result = await self.repo.list_achievements(
+            student_id=1, school_id=1, limit=1, offset=0,
+        )
+        assert len(result) == 1
+
+    # -- create_achievement --------------------------------------------
+
+    async def test_create_achievement_flushes_and_refreshes(self):
+        self.session.add = MagicMock()
+        self.session.flush = AsyncMock()
+        self.session.refresh = AsyncMock()
+
+        result = await self.repo.create_achievement(
+            student_id=1,
+            school_id=1,
+            data={"title": "Math Olympiad", "academic_year_id": 5},
+            awarded_by_user_id="00000000-0000-0000-0000-000000000099",
+        )
+        self.session.add.assert_called_once()
+        self.session.flush.assert_awaited_once()
+        self.session.refresh.assert_awaited_once()
+        assert result is not None
+
+    async def test_create_achievement_does_not_commit(self):
+        """Repository must flush, not commit — service layer owns the tx."""
+        self.session.add = MagicMock()
+        self.session.flush = AsyncMock()
+        self.session.refresh = AsyncMock()
+
+        await self.repo.create_achievement(
+            student_id=1,
+            school_id=1,
+            data={"title": "Award", "academic_year_id": 5},
+            awarded_by_user_id="00000000-0000-0000-0000-000000000099",
+        )
+        self.session.commit.assert_not_awaited()
+
+    # -- get_achievement -----------------------------------------------
+
+    async def test_get_achievement_returns_when_found(self):
+        achievement = make_achievement(id=7)
+        self.session.execute = AsyncMock(
+            return_value=mock_execute_result(scalar_one_or_none=achievement),
+        )
+        result = await self.repo.get_achievement(
+            achievement_id=7, school_id=1,
+        )
+        assert result is not None
+        assert result.id == 7
+
+    async def test_get_achievement_returns_none_when_not_found(self):
+        self.session.execute = AsyncMock(
+            return_value=mock_execute_result(scalar_one_or_none=None),
+        )
+        result = await self.repo.get_achievement(
+            achievement_id=999, school_id=1,
+        )
+        assert result is None
+
+    # -- check_parent_student_access -----------------------------------
+
+    async def test_check_parent_student_access_returns_true(self):
+        self.session.execute = AsyncMock(
+            return_value=mock_execute_result(scalar_one_or_none=1),
+        )
+        result = await self.repo.check_parent_student_access(
+            parent_user_id="00000000-0000-0000-0000-000000000088",
+            student_id=1,
+        )
+        assert result is True
+
+    async def test_check_parent_student_access_returns_false(self):
+        self.session.execute = AsyncMock(
+            return_value=mock_execute_result(scalar_one_or_none=None),
+        )
+        result = await self.repo.check_parent_student_access(
+            parent_user_id="00000000-0000-0000-0000-000000000088",
+            student_id=1,
+        )
         assert result is False

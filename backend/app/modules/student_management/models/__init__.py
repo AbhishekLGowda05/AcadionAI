@@ -27,6 +27,7 @@ from app.modules.student_management.models.student_contact import StudentContact
 from app.modules.student_management.models.student_document import StudentDocument
 from app.modules.student_management.models.class_history import ClassHistory
 from app.modules.student_management.models.student_measurement import StudentMeasurement
+from app.modules.student_management.models.student_achievement import StudentAchievement
 
 __all__ = [
     "Student",
@@ -34,4 +35,5 @@ __all__ = [
     "StudentDocument",
     "ClassHistory",
     "StudentMeasurement",
+    "StudentAchievement",
 ]

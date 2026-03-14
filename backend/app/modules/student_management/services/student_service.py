@@ -34,6 +34,7 @@ from app.core.exceptions import (
 from app.modules.core.repositories import AuditRepository
 from app.modules.student_management.repositories import (
     ClassHistoryRepository,
+    StudentAchievementRepository,
     StudentContactRepository,
     StudentDocumentRepository,
     StudentMeasurementRepository,
@@ -92,6 +93,7 @@ class StudentService:
         "document_repo",
         "history_repo",
         "measurement_repo",
+        "achievement_repo",
         "audit_repo",
     )
 
@@ -102,6 +104,7 @@ class StudentService:
         self.document_repo = StudentDocumentRepository(session)
         self.history_repo = ClassHistoryRepository(session)
         self.measurement_repo = StudentMeasurementRepository(session)
+        self.achievement_repo = StudentAchievementRepository(session)
         self.audit_repo = AuditRepository(session)
 
     # ==================================================================
@@ -1107,7 +1110,130 @@ class StudentService:
             raise
 
     # ==================================================================
-    # 9. Internal Helpers (used by other service classes)
+    # 9. Student Achievements
+    # ==================================================================
+
+    async def list_student_achievements(
+        self,
+        student_id: int,
+        school_id: int,
+        current_user: dict[str, Any],
+        *,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[Any]:
+        """
+        Return paginated achievements for a student.
+
+        Parents may only view achievements of their own children.
+        Raises ``HTTPException(403)`` if a parent tries to access
+        a student they are not linked to.
+        """
+        from fastapi import HTTPException
+
+        role = current_user.get("role", "")
+        roles: list[str] = current_user.get("roles", [])
+
+        if role == "parent" or "parent" in roles:
+            has_access = await self.achievement_repo.check_parent_student_access(
+                parent_user_id=current_user["user_id"],
+                student_id=student_id,
+            )
+            if not has_access:
+                raise HTTPException(
+                    status_code=403,
+                    detail="You do not have access to this student's achievements.",
+                )
+
+        return await self.achievement_repo.list_achievements(
+            student_id, school_id, limit=limit, offset=offset,
+        )
+
+    async def award_achievement(
+        self,
+        student_id: int,
+        school_id: int,
+        data: dict[str, Any],
+        awarded_by_user_id: str,
+    ) -> Any:
+        """
+        Create a new achievement for a student.
+
+        Validates the student exists in the school, creates the
+        achievement, and commits the transaction.
+        """
+        try:
+            # Verify student belongs to this school
+            student = await self.student_repo.get(
+                student_id, school_id=school_id,
+            )
+            if student is None:
+                raise StudentNotFoundError(student_id=str(student_id))
+
+            achievement = await self.achievement_repo.create_achievement(
+                student_id=student_id,
+                school_id=school_id,
+                data=data,
+                awarded_by_user_id=awarded_by_user_id,
+            )
+            await self.session.commit()
+            return achievement
+
+        except StudentNotFoundError:
+            await self.session.rollback()
+            raise
+        except Exception:
+            await self.session.rollback()
+            logger.exception(
+                "Failed to award achievement for student_id=%d", student_id,
+            )
+            raise
+
+    async def verify_achievement(
+        self,
+        achievement_id: int,
+        school_id: int,
+    ) -> Any:
+        """
+        Mark an achievement as verified.
+
+        Raises ``ResourceNotFoundError`` if the achievement does not
+        exist in this school, or ``InvalidDataError`` if it is already
+        verified.
+        """
+        try:
+            achievement = await self.achievement_repo.get_achievement(
+                achievement_id, school_id,
+            )
+            if achievement is None:
+                raise ResourceNotFoundError(
+                    resource_type="Achievement",
+                    resource_id=str(achievement_id),
+                )
+
+            if achievement.is_verified:
+                raise InvalidDataError(
+                    message="Achievement is already verified.",
+                )
+
+            achievement.is_verified = True
+            await self.session.flush()
+            await self.session.refresh(achievement)
+            await self.session.commit()
+            return achievement
+
+        except (ResourceNotFoundError, InvalidDataError):
+            await self.session.rollback()
+            raise
+        except Exception:
+            await self.session.rollback()
+            logger.exception(
+                "Failed to verify achievement_id=%d", achievement_id,
+            )
+            raise
+
+    # ==================================================================
+    # 10. Internal Helpers (used by other service classes)
     # ==================================================================
 
     async def _verify_student_ownership(

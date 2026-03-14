@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
@@ -573,8 +574,9 @@ class SchoolIngestionPipeline:
             return
 
         first_name, last_name = split_name(name)
-        username = generate_username(name)
-        email = build_dummy_email(username, str(self._school_id) if self._school_id else "default")
+        phone_suffix = re.sub(r"[^0-9]", "", str(t.mobile or ""))[-4:] or "0000"
+        username = f"{generate_username(name)}_{phone_suffix}"
+        email = build_dummy_email(username, self._school_id or 0)
         phone = self._safe_phone(t.mobile)
 
         is_non_teaching = (
@@ -908,8 +910,8 @@ class SchoolIngestionPipeline:
         first_name, last_name = split_name(name)
         adm_no = clean_string(s.admission_number) or f"AUTO-{_uuid()[:8]}"
         safe_adm = adm_no.replace('/', '-').replace(' ', '').replace('\\', '').lower()
-        username = f"{generate_username(name)}.{safe_adm}"
-        email = build_dummy_email(username, str(self._school_id) if self._school_id else "default")
+        username = f"{generate_username(name)}_{safe_adm}"
+        email = build_dummy_email(username, self._school_id or 0)
         dob = parse_date(s.date_of_birth)
         gender = map_gender(s.gender)
         doa = parse_date(s.date_of_admission) or _today()
@@ -1057,8 +1059,8 @@ class SchoolIngestionPipeline:
         if parent_role_id and (s.father_name or s.mother_name):
             parent_name = s.father_name or s.mother_name or "Parent"
             pfirst, plast = split_name(parent_name)
-            pusername = f"parent.{generate_username(parent_name)}.{safe_adm}"
-            pemail = build_dummy_email(pusername, str(self._school_id) if self._school_id else "default")
+            pusername = f"parent_{generate_username(parent_name)}_{safe_adm}"
+            pemail = build_dummy_email(pusername, self._school_id or 0)
             ppassword = f"{pusername}{dob_part}{school_short}"
 
             if not self.dry_run:

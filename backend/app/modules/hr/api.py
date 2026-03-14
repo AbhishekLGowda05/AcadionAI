@@ -39,6 +39,11 @@ from app.modules.hr.schemas import (
     TeacherSubjectCreate,
     TeacherSubjectUpdate,
     TeacherSubjectResponse,
+    TeacherWithSubjectsResponse,
+    TeacherSubjectBriefResponse,
+    TeacherTimetableSlot,
+    TeacherTimetableResponse,
+    TeacherClassResponse,
     EmploymentStatusCreate,
     EmploymentStatusUpdate,
     EmploymentStatusResponse,
@@ -162,19 +167,30 @@ async def update_employment_status(
 
 @router.get(
     "/teachers",
-    response_model=TeacherListResponse,
-    summary="List active teachers",
+    response_model=list[TeacherWithSubjectsResponse],
+    summary="List teachers with optional filters",
 )
 async def list_teachers(
+    subject_id: int | None = Query(default=None, description="Filter by subject"),
+    is_active: bool | None = Query(default=None, description="Filter by active status"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
     current_user: dict[str, Any] = _any_staff,
     _module: dict[str, Any] = _hr_module,
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
-) -> TeacherListResponse:
-    """List active teachers for the school. Any authenticated staff."""
+) -> list[TeacherWithSubjectsResponse]:
+    """List teachers for the school with optional subject and active filters.
+    Returns nested subject assignments. Any authenticated staff."""
+    school_id = current_user["school_id"]
     svc = TeacherService(db)
-    return await svc.list_teachers(current_user, limit=limit, offset=offset)
+    results = await svc.list_teachers_filtered(
+        school_id=school_id,
+        subject_id=subject_id,
+        is_active=is_active,
+        limit=limit,
+        offset=offset,
+    )
+    return [TeacherWithSubjectsResponse(**r) for r in results]
 
 
 @router.post(
@@ -291,6 +307,59 @@ async def reactivate_teacher(
     """Reactivate a teacher that was previously deactivated. Admin only."""
     svc = TeacherService(db)
     return await svc.reactivate_teacher(teacher_id, current_user)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# TEACHER TIMETABLE & CLASSES (cross-module — raw SQL)
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+@router.get(
+    "/teachers/{teacher_id}/timetable",
+    response_model=TeacherTimetableResponse,
+    summary="Get teacher weekly timetable schedule",
+)
+async def get_teacher_timetable(
+    teacher_id: int,
+    academic_year_id: int = Query(..., description="Required: academic year ID"),
+    db: AsyncSession = Depends(get_db),
+    current_user: dict[str, Any] = _any_staff,
+    _module: dict[str, Any] = _hr_module,
+) -> TeacherTimetableResponse:
+    """Return a teacher's full weekly schedule. Any authenticated staff."""
+    svc = TeacherService(db)
+    data = await svc.get_teacher_timetable(
+        teacher_id=teacher_id,
+        current_user=current_user,
+        academic_year_id=academic_year_id,
+    )
+    return TeacherTimetableResponse(
+        teacher_id=data["teacher_id"],
+        academic_year_id=data["academic_year_id"],
+        schedule=[TeacherTimetableSlot(**s) for s in data["schedule"]],
+    )
+
+
+@router.get(
+    "/teachers/{teacher_id}/classes",
+    response_model=list[TeacherClassResponse],
+    summary="Get distinct classes a teacher is scheduled to teach",
+)
+async def get_teacher_classes(
+    teacher_id: int,
+    academic_year_id: int = Query(..., description="Required: academic year ID"),
+    db: AsyncSession = Depends(get_db),
+    current_user: dict[str, Any] = _any_staff,
+    _module: dict[str, Any] = _hr_module,
+) -> list[TeacherClassResponse]:
+    """Distinct classes for marks-entry UI. Any authenticated staff."""
+    svc = TeacherService(db)
+    rows = await svc.get_teacher_classes(
+        teacher_id=teacher_id,
+        current_user=current_user,
+        academic_year_id=academic_year_id,
+    )
+    return [TeacherClassResponse(**r) for r in rows]
 
 
 # ═══════════════════════════════════════════════════════════════════════════
