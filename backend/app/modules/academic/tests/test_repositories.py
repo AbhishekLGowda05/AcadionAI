@@ -20,6 +20,7 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import DuplicateResourceError
@@ -3837,3 +3838,788 @@ class TestCrossCuttingTenantIsolation:
 
         assert count_a >= 2
         assert count_b == 0
+
+
+# ======================================================================
+# TASK 0-4 — New repository method tests
+# ======================================================================
+
+
+class TestSubjectRepositoryBulkAndCrossEntity:
+    """Tests for SubjectRepository.bulk_create_subjects & list_classes_for_subject."""
+
+    @pytest.mark.asyncio
+    async def test_list_classes_for_subject_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_class,
+        make_class_subject,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="PHY")
+        c1 = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            grade_level=10, section="A",
+        )
+        c2 = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            grade_level=10, section="B",
+        )
+        await make_class_subject(
+            class_id=c1.class_id, subject_id=sub.subject_id,
+            school_id=school_a.school_id,
+        )
+        await make_class_subject(
+            class_id=c2.class_id, subject_id=sub.subject_id,
+            school_id=school_a.school_id,
+        )
+        repo = SubjectRepository(db_session)
+        rows = await repo.list_classes_for_subject(sub.subject_id, school_a.school_id)
+        assert len(rows) == 2
+        assert all("class_id" in r for r in rows)
+        assert all("class_name" in r for r in rows)
+
+    @pytest.mark.asyncio
+    async def test_list_classes_for_subject_no_assignments(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        make_subject,
+    ) -> None:
+        sub = await make_subject(school_id=school_a.school_id, short_code="ART")
+        repo = SubjectRepository(db_session)
+        rows = await repo.list_classes_for_subject(sub.subject_id, school_a.school_id)
+        assert rows == []
+
+    @pytest.mark.asyncio
+    async def test_list_classes_for_subject_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_class,
+        make_class_subject,
+    ) -> None:
+        sub_a = await make_subject(school_id=school_a.school_id, short_code="MAT")
+        c_a = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        await make_class_subject(
+            class_id=c_a.class_id, subject_id=sub_a.subject_id,
+            school_id=school_a.school_id,
+        )
+        repo = SubjectRepository(db_session)
+        # School B should see nothing for school A's subject
+        rows = await repo.list_classes_for_subject(sub_a.subject_id, school_b.school_id)
+        assert rows == []
+
+
+class TestClassRepositoryNewMethods:
+    """Tests for ClassRepository.bulk_create_classes, list_students_in_class, get_class_summary."""
+
+    # -- bulk_create_classes --
+
+    @pytest.mark.asyncio
+    async def test_bulk_create_classes_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        repo = ClassRepository(db_session)
+        classes = await repo.bulk_create_classes(
+            school_a.school_id,
+            [
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "grade_level": 9, "section": "A", "max_students": 40,
+                },
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "grade_level": 9, "section": "B", "max_students": 35,
+                },
+            ],
+        )
+        assert len(classes) == 2
+        sections = {c.section for c in classes}
+        assert sections == {"A", "B"}
+        assert all(c.school_id == school_a.school_id for c in classes)
+
+    @pytest.mark.asyncio
+    async def test_bulk_create_classes_duplicate_rolls_back(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_class,
+    ) -> None:
+        await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            grade_level=10, section="A",
+        )
+        repo = ClassRepository(db_session)
+        with pytest.raises(DuplicateResourceError):
+            await repo.bulk_create_classes(
+                school_a.school_id,
+                [
+                    {
+                        "academic_year_id": academic_year_a.id,
+                        "grade_level": 10, "section": "B", "max_students": 40,
+                    },
+                    {
+                        "academic_year_id": academic_year_a.id,
+                        "grade_level": 10, "section": "A", "max_students": 40,
+                    },
+                ],
+            )
+
+    # -- list_students_in_class --
+
+    @pytest.mark.asyncio
+    async def test_list_students_in_class_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_class,
+        make_student,
+    ) -> None:
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        s1 = await make_student(school_id=school_a.school_id)
+        s2 = await make_student(school_id=school_a.school_id)
+        # Assign students to the class
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls.class_id, "sid": s1},
+        )
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls.class_id, "sid": s2},
+        )
+        await db_session.flush()
+
+        repo = ClassRepository(db_session)
+        rows = await repo.list_students_in_class(cls.class_id, school_a.school_id)
+        assert len(rows) == 2
+        sids = {r["student_id"] for r in rows}
+        assert s1 in sids
+        assert s2 in sids
+
+    @pytest.mark.asyncio
+    async def test_list_students_in_class_empty(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_class,
+    ) -> None:
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        repo = ClassRepository(db_session)
+        rows = await repo.list_students_in_class(cls.class_id, school_a.school_id)
+        assert rows == []
+
+    @pytest.mark.asyncio
+    async def test_list_students_in_class_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_class,
+        make_student,
+    ) -> None:
+        cls_a = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls_a.class_id, "sid": sid},
+        )
+        await db_session.flush()
+
+        repo = ClassRepository(db_session)
+        rows = await repo.list_students_in_class(cls_a.class_id, school_b.school_id)
+        assert rows == []
+
+    # -- get_class_summary --
+
+    @pytest.mark.asyncio
+    async def test_get_class_summary_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_class,
+        make_subject,
+        make_class_subject,
+        make_student,
+    ) -> None:
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        sub = await make_subject(school_id=school_a.school_id, short_code="SCI")
+        await make_class_subject(
+            class_id=cls.class_id, subject_id=sub.subject_id,
+            school_id=school_a.school_id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls.class_id, "sid": sid},
+        )
+        await db_session.flush()
+
+        repo = ClassRepository(db_session)
+        summary = await repo.get_class_summary(cls.class_id, school_a.school_id)
+        assert summary["student_count"] == 1
+        assert summary["subject_count"] == 1
+        assert "name" in summary
+
+    @pytest.mark.asyncio
+    async def test_get_class_summary_not_found(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        repo = ClassRepository(db_session)
+        summary = await repo.get_class_summary(999999, school_a.school_id)
+        assert summary == {}
+
+    @pytest.mark.asyncio
+    async def test_get_class_summary_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_class,
+    ) -> None:
+        cls_a = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        repo = ClassRepository(db_session)
+        summary = await repo.get_class_summary(cls_a.class_id, school_b.school_id)
+        assert summary == {}
+
+
+class TestExamRepositoryKPI:
+    """Tests for ExamRepository.get_exams_kpi."""
+
+    @pytest.mark.asyncio
+    async def test_get_exams_kpi_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+            exam_name="E1",
+        )
+        await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+            exam_name="E2",
+        )
+        repo = ExamRepository(db_session)
+        kpi = await repo.get_exams_kpi(school_a.school_id, academic_year_a.id)
+        assert kpi["total_exams"] == 2
+        assert "draft_count" in kpi
+        assert "published_count" in kpi
+        assert "completed_count" in kpi
+        assert "avg_pass_rate" in kpi
+
+    @pytest.mark.asyncio
+    async def test_get_exams_kpi_no_exams(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        repo = ExamRepository(db_session)
+        kpi = await repo.get_exams_kpi(school_a.school_id, academic_year_a.id)
+        assert kpi["total_exams"] == 0
+        assert kpi["avg_pass_rate"] == 0
+
+    @pytest.mark.asyncio
+    async def test_get_exams_kpi_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        repo = ExamRepository(db_session)
+        kpi = await repo.get_exams_kpi(school_b.school_id, academic_year_a.id)
+        assert kpi["total_exams"] == 0
+
+
+class TestMarkRepositoryNewMethods:
+    """Tests for MarkRepository new analytics/aggregation methods."""
+
+    # -- Helper to set up common exam+class+student+marks scenario --
+
+    async def _setup_marks_scenario(
+        self, db_session, school_a, academic_year_a,
+        make_subject, make_exam_type, make_exam, make_class,
+        make_student, make_mark,
+    ):
+        """Create a class with 2 students, 1 exam, 2 subjects, and marks."""
+        sub1 = await make_subject(school_id=school_a.school_id, short_code="MA")
+        sub2 = await make_subject(school_id=school_a.school_id, short_code="SC", name="Science")
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        s1 = await make_student(school_id=school_a.school_id)
+        s2 = await make_student(school_id=school_a.school_id)
+        # Assign students to class
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls.class_id, "sid": s1},
+        )
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls.class_id, "sid": s2},
+        )
+        await db_session.flush()
+        # Create marks
+        await make_mark(
+            school_id=school_a.school_id, student_id=s1,
+            exam_id=exam.id, subject_id=sub1.subject_id,
+            marks_obtained=90.0, max_marks=100.0,
+        )
+        await make_mark(
+            school_id=school_a.school_id, student_id=s1,
+            exam_id=exam.id, subject_id=sub2.subject_id,
+            marks_obtained=80.0, max_marks=100.0,
+        )
+        await make_mark(
+            school_id=school_a.school_id, student_id=s2,
+            exam_id=exam.id, subject_id=sub1.subject_id,
+            marks_obtained=70.0, max_marks=100.0,
+        )
+        await make_mark(
+            school_id=school_a.school_id, student_id=s2,
+            exam_id=exam.id, subject_id=sub2.subject_id,
+            marks_obtained=60.0, max_marks=100.0,
+        )
+        return {
+            "sub1": sub1, "sub2": sub2, "exam": exam,
+            "cls": cls, "s1": s1, "s2": s2, "et": et,
+        }
+
+    # -- get_marks_entry_status --
+
+    @pytest.mark.asyncio
+    async def test_get_marks_entry_status_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_exam_type,
+        make_exam,
+        make_class,
+        make_student,
+        make_mark,
+    ) -> None:
+        data = await self._setup_marks_scenario(
+            db_session, school_a, academic_year_a,
+            make_subject, make_exam_type, make_exam, make_class,
+            make_student, make_mark,
+        )
+        repo = MarkRepository(db_session)
+        status = await repo.get_marks_entry_status(
+            data["exam"].id, data["cls"].class_id, school_a.school_id,
+        )
+        assert status["expected_count"] == 2
+        assert status["entered_count"] == 2
+        assert status["completion_percentage"] == 100.0
+
+    @pytest.mark.asyncio
+    async def test_get_marks_entry_status_no_marks(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_class,
+        make_student,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls.class_id, "sid": sid},
+        )
+        await db_session.flush()
+
+        repo = MarkRepository(db_session)
+        status = await repo.get_marks_entry_status(
+            exam.id, cls.class_id, school_a.school_id,
+        )
+        assert status["expected_count"] == 1
+        assert status["entered_count"] == 0
+        assert status["completion_percentage"] == 0.0
+
+    # -- compute_class_ranklist --
+
+    @pytest.mark.asyncio
+    async def test_compute_class_ranklist_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_exam_type,
+        make_exam,
+        make_class,
+        make_student,
+        make_mark,
+    ) -> None:
+        data = await self._setup_marks_scenario(
+            db_session, school_a, academic_year_a,
+            make_subject, make_exam_type, make_exam, make_class,
+            make_student, make_mark,
+        )
+        repo = MarkRepository(db_session)
+        ranklist = await repo.compute_class_ranklist(
+            data["exam"].id, data["cls"].class_id, school_a.school_id,
+        )
+        assert len(ranklist) == 2
+        # s1 has 170, s2 has 130 → s1 should be rank 1
+        assert ranklist[0]["rank"] == 1
+        assert ranklist[0]["student_id"] == data["s1"]
+        assert ranklist[0]["total_marks_obtained"] == 170.0
+        assert ranklist[1]["rank"] == 2
+        assert ranklist[1]["student_id"] == data["s2"]
+
+    @pytest.mark.asyncio
+    async def test_compute_class_ranklist_empty(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_class,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        repo = MarkRepository(db_session)
+        ranklist = await repo.compute_class_ranklist(
+            exam.id, cls.class_id, school_a.school_id,
+        )
+        assert ranklist == []
+
+    # -- get_marks_kpi --
+
+    @pytest.mark.asyncio
+    async def test_get_marks_kpi_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_exam_type,
+        make_exam,
+        make_class,
+        make_student,
+        make_mark,
+    ) -> None:
+        data = await self._setup_marks_scenario(
+            db_session, school_a, academic_year_a,
+            make_subject, make_exam_type, make_exam, make_class,
+            make_student, make_mark,
+        )
+        repo = MarkRepository(db_session)
+        kpi = await repo.get_marks_kpi(school_a.school_id, academic_year_a.id)
+        assert kpi["total_entries"] == 4
+        assert kpi["school_average"] > 0
+        assert "overall_pass_rate" in kpi
+
+    @pytest.mark.asyncio
+    async def test_get_marks_kpi_no_marks(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        repo = MarkRepository(db_session)
+        kpi = await repo.get_marks_kpi(school_a.school_id, academic_year_a.id)
+        assert kpi["total_entries"] == 0
+        assert kpi["overall_pass_rate"] == 0.0
+
+    # -- get_class_exam_performance --
+
+    @pytest.mark.asyncio
+    async def test_get_class_exam_performance_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_exam_type,
+        make_exam,
+        make_class,
+        make_student,
+        make_mark,
+    ) -> None:
+        data = await self._setup_marks_scenario(
+            db_session, school_a, academic_year_a,
+            make_subject, make_exam_type, make_exam, make_class,
+            make_student, make_mark,
+        )
+        repo = MarkRepository(db_session)
+        perf = await repo.get_class_exam_performance(
+            school_a.school_id, academic_year_a.id, data["cls"].class_id,
+        )
+        assert len(perf) >= 1
+        assert "exam_id" in perf[0]
+        assert "avg_marks" in perf[0]
+
+    @pytest.mark.asyncio
+    async def test_get_class_exam_performance_empty(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_class,
+    ) -> None:
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        repo = MarkRepository(db_session)
+        perf = await repo.get_class_exam_performance(
+            school_a.school_id, academic_year_a.id, cls.class_id,
+        )
+        assert perf == []
+
+    # -- get_student_subject_progression --
+
+    @pytest.mark.asyncio
+    async def test_get_student_subject_progression_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_exam_type,
+        make_exam,
+        make_class,
+        make_student,
+        make_mark,
+    ) -> None:
+        data = await self._setup_marks_scenario(
+            db_session, school_a, academic_year_a,
+            make_subject, make_exam_type, make_exam, make_class,
+            make_student, make_mark,
+        )
+        repo = MarkRepository(db_session)
+        prog = await repo.get_student_subject_progression(
+            school_a.school_id, data["s1"], data["sub1"].subject_id,
+        )
+        assert len(prog) >= 1
+        assert prog[0]["marks_obtained"] == 90.0
+        assert "percentage" in prog[0]
+
+    @pytest.mark.asyncio
+    async def test_get_student_subject_progression_empty(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        make_student,
+        make_subject,
+    ) -> None:
+        sid = await make_student(school_id=school_a.school_id)
+        sub = await make_subject(school_id=school_a.school_id, short_code="HIS")
+        repo = MarkRepository(db_session)
+        prog = await repo.get_student_subject_progression(
+            school_a.school_id, sid, sub.subject_id,
+        )
+        assert prog == []
+
+    # -- get_class_subject_trend --
+
+    @pytest.mark.asyncio
+    async def test_get_class_subject_trend_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_exam_type,
+        make_exam,
+        make_class,
+        make_student,
+        make_mark,
+    ) -> None:
+        data = await self._setup_marks_scenario(
+            db_session, school_a, academic_year_a,
+            make_subject, make_exam_type, make_exam, make_class,
+            make_student, make_mark,
+        )
+        repo = MarkRepository(db_session)
+        trend = await repo.get_class_subject_trend(
+            school_a.school_id, data["cls"].class_id, data["sub1"].subject_id,
+        )
+        assert len(trend) >= 1
+        # avg of 90 and 70 = 80
+        assert trend[0]["class_avg"] == 80.0
+        assert trend[0]["highest"] == 90.0
+        assert trend[0]["lowest"] == 70.0
+
+    @pytest.mark.asyncio
+    async def test_get_class_subject_trend_empty(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_class,
+        make_subject,
+    ) -> None:
+        cls = await make_class(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+        )
+        sub = await make_subject(school_id=school_a.school_id, short_code="GEO")
+        repo = MarkRepository(db_session)
+        trend = await repo.get_class_subject_trend(
+            school_a.school_id, cls.class_id, sub.subject_id,
+        )
+        assert trend == []
+
+    # -- get_student_exam_marks --
+
+    @pytest.mark.asyncio
+    async def test_get_student_exam_marks_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_exam_type,
+        make_exam,
+        make_class,
+        make_student,
+        make_mark,
+    ) -> None:
+        data = await self._setup_marks_scenario(
+            db_session, school_a, academic_year_a,
+            make_subject, make_exam_type, make_exam, make_class,
+            make_student, make_mark,
+        )
+        repo = MarkRepository(db_session)
+        marks = await repo.get_student_exam_marks(
+            school_a.school_id, data["s1"], data["exam"].id,
+        )
+        assert len(marks) == 2
+        assert all("subject_name" in m for m in marks)
+        assert all("percentage" in m for m in marks)
+
+    @pytest.mark.asyncio
+    async def test_get_student_exam_marks_empty(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_exam,
+        make_student,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam = await make_exam(
+            school_id=school_a.school_id,
+            academic_year_id=academic_year_a.id,
+            exam_type_id=et.exam_type_id,
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        repo = MarkRepository(db_session)
+        marks = await repo.get_student_exam_marks(
+            school_a.school_id, sid, exam.id,
+        )
+        assert marks == []
+
+    @pytest.mark.asyncio
+    async def test_get_student_exam_marks_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_subject,
+        make_exam_type,
+        make_exam,
+        make_class,
+        make_student,
+        make_mark,
+    ) -> None:
+        data = await self._setup_marks_scenario(
+            db_session, school_a, academic_year_a,
+            make_subject, make_exam_type, make_exam, make_class,
+            make_student, make_mark,
+        )
+        repo = MarkRepository(db_session)
+        # School B shouldn't see school A's marks
+        marks = await repo.get_student_exam_marks(
+            school_b.school_id, data["s1"], data["exam"].id,
+        )
+        assert marks == []

@@ -29,6 +29,7 @@ from app.core.exceptions import (
     InvalidDataError,
     ResourceNotFoundError,
 )
+from app.infrastructure.redis_client import RedisClient
 from app.modules.core.repositories import (
     AuditRepository,
     RoleRepository,
@@ -48,10 +49,11 @@ logger = logging.getLogger(__name__)
 class RoleService:
     """Manages role definitions, user-role assignments, and admin access."""
 
-    __slots__ = ("session", "role_repo", "audit_repo")
+    __slots__ = ("session", "redis", "role_repo", "audit_repo")
 
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, redis: RedisClient | None = None) -> None:
         self.session = session
+        self.redis = redis
         self.role_repo = RoleRepository(session)
         self.audit_repo = AuditRepository(session)
 
@@ -59,12 +61,9 @@ class RoleService:
     # Role Queries (global — read-only)
     # ------------------------------------------------------------------
 
-    async def list_roles(
-        self,
-        is_system_role: bool | None = None,
-    ) -> list[RoleResponse]:
-        """List all platform roles with optional system-role filter."""
-        roles = await self.role_repo.list_roles(is_system_role=is_system_role)
+    async def list_roles(self) -> list[RoleResponse]:
+        """List all platform roles."""
+        roles = await self.role_repo.list_roles()
         return [RoleResponse.model_validate(r) for r in roles]
 
     async def get_role(self, role_id: int) -> RoleResponse:
@@ -100,8 +99,6 @@ class RoleService:
                 "user_id": ur.user_id,
                 "role_id": ur.role_id,
                 "role_name": ur.role.role_name if ur.role else "",
-                "assigned_at": ur.assigned_at,
-                "assigned_by": ur.assigned_by,
             }
             results.append(UserRoleResponse.model_validate(data))
         return results
@@ -132,7 +129,6 @@ class RoleService:
             user_role = await self.role_repo.assign_role(
                 user_id=user_id,
                 role_id=role_id,
-                assigned_by=assigner_id,
             )
 
             # Audit log
@@ -154,12 +150,23 @@ class RoleService:
                 "Role %s assigned to user %s by %s",
                 role.role_name, user_id, assigner_id,
             )
+
+            # Propagate role change to Redis so get_current_user picks it up
+            # before the JWT is reissued.
+            if self.redis is not None:
+                try:
+                    cache_key = f"user:{user_id}:role_override"
+                    await self.redis.set(cache_key, role.role_name, ttl=7200)
+                except Exception:
+                    logger.warning(
+                        "Failed to set role_override cache for user %s",
+                        user_id,
+                    )
+
             return UserRoleResponse.model_validate({
                 "user_id": user_role.user_id,
                 "role_id": user_role.role_id,
                 "role_name": role.role_name,
-                "assigned_at": user_role.assigned_at,
-                "assigned_by": user_role.assigned_by,
             })
         except DuplicateResourceError:
             raise
@@ -221,6 +228,23 @@ class RoleService:
                 "Role %s revoked from user %s by %s",
                 role_name, user_id, revoker_id,
             )
+
+            # Update role_override cache to the first remaining role
+            if self.redis is not None:
+                try:
+                    remaining = [
+                        ur for ur in user_roles if ur.role_id != role_id
+                    ]
+                    if remaining and remaining[0].role:
+                        cache_key = f"user:{user_id}:role_override"
+                        await self.redis.set(
+                            cache_key, remaining[0].role.role_name, ttl=7200,
+                        )
+                except Exception:
+                    logger.warning(
+                        "Failed to set role_override cache for user %s",
+                        user_id,
+                    )
         except Exception:
             await self.session.rollback()
             logger.exception("Failed to revoke role %d from user %s", role_id, user_id)
@@ -239,3 +263,27 @@ class RoleService:
         school_id: int = current_user["school_id"]
         profiles = await self.role_repo.list_users_with_role(role_name, school_id)
         return [ProfileResponse.model_validate(p) for p in profiles]
+
+    async def get_my_permissions(
+        self,
+        current_user: dict[str, Any],
+    ) -> dict[str, list[str]]:
+        """
+        Return a mapping of the caller's role names to a static
+        permissions list.
+
+        Since the ``permissions`` JSONB column was removed from
+        ``roles_definition``, this returns a simple map of
+        ``{role_name: [role_name]}`` for each role the user holds.
+
+        Frontend can use the role names to decide UI visibility.
+
+        Returns:
+            ``{"roles": ["admin", "teacher", ...]}``
+        """
+        user_id = UUID(current_user["user_id"])
+        user_roles = await self.role_repo.get_user_roles(user_id)
+        role_names = [
+            ur.role.role_name for ur in user_roles if ur.role
+        ]
+        return {"roles": role_names}

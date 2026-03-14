@@ -11,8 +11,6 @@ Schema inventory:
     - ``UserRoleResponse``   — representation of an assigned role
 """
 
-import datetime as dt
-from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -32,10 +30,6 @@ class RoleResponse(BaseModel):
 
     role_id: int
     role_name: str
-    description: str | None = None
-    permissions: list[Any]
-    is_system_role: bool
-    created_at: dt.datetime
 
 
 # ======================================================================
@@ -89,5 +83,16 @@ class UserRoleResponse(BaseModel):
         ...,
         description="Resolved from the related Role record",
     )
-    assigned_at: dt.datetime
-    assigned_by: UUID | None = None
+
+
+# ======================================================================
+# Permissions
+# ======================================================================
+
+class PermissionsMapResponse(BaseModel):
+    """Aggregated role list for the authenticated user."""
+
+    roles: list[str] = Field(
+        default_factory=list,
+        description="Role names the caller currently holds",
+    )

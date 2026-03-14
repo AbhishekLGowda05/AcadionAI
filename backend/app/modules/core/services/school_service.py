@@ -81,8 +81,7 @@ class SchoolService:
         Get a school by ID with ownership validation.
 
         - **admin** (``school_id`` is set): may only access their own school.
-        - **super_admin** (``school_id`` is ``None``): may access any
-          school they created (``school.created_by == user_id``).
+        - **super_admin** (``school_id`` is ``None``): may access any school.
 
         Args:
             school_id: School identifier.
@@ -106,11 +105,8 @@ class SchoolService:
         caller_school_id = current_user.get("school_id")
 
         if role == "super_admin":
-            # Super-admin may only see schools they own
-            if school.created_by != UUID(current_user["user_id"]):
-                raise AuthorizationError(
-                    message="You do not have permission to access this school",
-                )
+            # Super-admin may access any school
+            pass
         else:
             # Admin — must match their JWT school_id
             if school.school_id != caller_school_id:
@@ -205,7 +201,6 @@ class SchoolService:
             "school_id": school.school_id,
             "name": school.name,
             "is_active": school.is_active,
-            "is_suspended": school.is_suspended,
             "has_payment_configured": (
                 school.razorpay_key_id_encrypted is not None
             ),
@@ -262,7 +257,6 @@ class SchoolService:
         """
         try:
             school_data = data.model_dump(exclude_none=True)
-            school_data["created_by"] = UUID(current_user["user_id"])
             school = await self.school_repo.create_school(school_data)
 
             # Audit log
@@ -527,12 +521,12 @@ class SchoolService:
                 "table_name": "schools",
                 "record_id": str(school_id),
                 "old_data": {
-                    "is_suspended": school.is_suspended,
-                    "suspension_reason": school.suspension_reason,
+                    "is_active": school.is_active,
                 },
                 "new_data": {
-                    "is_suspended": True,
-                    "suspension_reason": reason,
+                    "is_active": False,
+                    "configuration.suspended": True,
+                    "configuration.suspended_reason": reason,
                 },
                 "ip_address": ip_address,
                 "request_id": request_id,
@@ -590,11 +584,9 @@ class SchoolService:
                 "table_name": "schools",
                 "record_id": str(school_id),
                 "old_data": {
-                    "is_suspended": school.is_suspended,
                     "is_active": school.is_active,
                 },
                 "new_data": {
-                    "is_suspended": False,
                     "is_active": True,
                 },
                 "ip_address": ip_address,
@@ -808,6 +800,140 @@ class SchoolService:
         except Exception:
             await self.session.rollback()
             raise
+
+    # ------------------------------------------------------------------
+    # Dashboard, Onboarding, Logo, Payment Status, Activity Feed
+    # ------------------------------------------------------------------
+
+    async def get_full_dashboard(
+        self,
+        current_user: dict[str, Any],
+    ) -> dict[str, Any]:
+        """
+        Composite dashboard payload: config summary + KPI counters.
+
+        Merges :meth:`get_school_config_summary` with
+        :meth:`SchoolRepository.get_dashboard_kpis`.
+        """
+        school_id: int = current_user["school_id"]
+        config = await self.get_school_config_summary(current_user)
+        kpis = await self.school_repo.get_dashboard_kpis(school_id)
+        return {**config, **kpis}
+
+    async def get_onboarding_status(
+        self,
+        current_user: dict[str, Any],
+    ) -> dict[str, bool]:
+        """
+        Return onboarding checklist for the current user's school.
+
+        Delegates to :meth:`SchoolRepository.get_onboarding_status`.
+        """
+        school_id: int = current_user["school_id"]
+        return await self.school_repo.get_onboarding_status(school_id)
+
+    async def upload_school_logo(
+        self,
+        logo_url: str,
+        current_user: dict[str, Any],
+        ip_address: str | None = None,
+        request_id: UUID | None = None,
+    ) -> SchoolResponse:
+        """
+        Persist a logo URL that was uploaded by the caller.
+
+        Args:
+            logo_url: Public URL of the uploaded logo.
+            current_user: Authenticated user context from JWT.
+            ip_address: Caller IP for audit logging.
+            request_id: Request correlation ID.
+
+        Returns:
+            Updated school response.
+        """
+        school_id: int = current_user["school_id"]
+        try:
+            school = await self.school_repo.upload_logo(school_id, logo_url)
+            if school is None:
+                raise ResourceNotFoundError(
+                    resource_type="School",
+                    resource_id=str(school_id),
+                )
+
+            await self.audit_repo.log_action({
+                "user_id": current_user["user_id"],
+                "action": "UPLOAD_LOGO",
+                "table_name": "schools",
+                "record_id": str(school_id),
+                "new_data": {"logo_url": logo_url},
+                "ip_address": ip_address,
+                "created_at": dt.datetime.now(dt.timezone.utc),
+            })
+
+            await self.redis.delete(f"school:{school_id}:config")
+            await self.session.commit()
+            return SchoolResponse.model_validate(school)
+        except ResourceNotFoundError:
+            await self.session.rollback()
+            raise
+        except Exception:
+            await self.session.rollback()
+            raise
+
+    async def get_payment_config_status(
+        self,
+        current_user: dict[str, Any],
+    ) -> dict[str, bool]:
+        """
+        Return which Razorpay credential fields have been configured.
+
+        Returns:
+            Dict with ``has_key_id``, ``has_key_secret``,
+            ``has_webhook_secret`` boolean flags.
+        """
+        school_id: int = current_user["school_id"]
+        school = await self.school_repo.get(school_id)
+        if school is None:
+            raise ResourceNotFoundError(
+                resource_type="School",
+                resource_id=str(school_id),
+            )
+        return {
+            "has_key_id": school.razorpay_key_id_encrypted is not None,
+            "has_key_secret": school.razorpay_key_secret_encrypted is not None,
+            "has_webhook_secret": school.razorpay_webhook_secret_encrypted is not None,
+        }
+
+    async def get_activity_feed(
+        self,
+        current_user: dict[str, Any],
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        """
+        Return recent audit activity for the current user's school.
+
+        Args:
+            current_user: Authenticated user context from JWT.
+            limit: Maximum entries.
+
+        Returns:
+            List of lightweight dicts with ``action_type``, ``table_name``,
+            ``record_id``, ``user_id``, ``action_timestamp``.
+        """
+        school_id: int = current_user["school_id"]
+        entries = await self.school_repo.get_activity_feed(school_id, limit)
+        return [
+            {
+                "action_type": e.action_type,
+                "table_name": e.table_name,
+                "record_id": e.record_id,
+                "user_id": str(e.user_id),
+                "action_timestamp": (
+                    e.action_timestamp.isoformat() if e.action_timestamp else None
+                ),
+            }
+            for e in entries
+        ]
 
     async def update_academic_year(
         self,

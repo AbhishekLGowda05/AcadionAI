@@ -19,7 +19,7 @@ from __future__ import annotations
 import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
@@ -379,6 +379,184 @@ class TeacherRepository(BaseRepository[Teacher]):
         await self.session.flush()
         await self.session.refresh(instance)
         return instance
+
+    # ------------------------------------------------------------------
+    # Filtered teacher list with nested subjects
+    # ------------------------------------------------------------------
+
+    async def list_teachers_filtered(
+        self,
+        school_id: int,
+        subject_id: int | None = None,
+        is_active: bool | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[dict]:
+        """Return teachers with nested subject assignments.
+
+        Optionally filter by subject_id (only teachers who teach that subject)
+        and/or is_active status.  Results include joined profile data and a
+        nested ``subjects`` list per teacher.
+        """
+        # Build dynamic SQL fragments
+        params: dict = {"school_id": school_id, "limit": limit, "offset": offset}
+        extra_clauses = ""
+
+        if subject_id is not None:
+            extra_clauses += (
+                " AND EXISTS ("
+                "   SELECT 1 FROM teacher_subjects ts"
+                "   WHERE ts.teacher_id = t.teacher_id AND ts.subject_id = :subject_id"
+                " )"
+            )
+            params["subject_id"] = subject_id
+
+        if is_active is not None:
+            extra_clauses += " AND t.is_active = :is_active"
+            params["is_active"] = is_active
+
+        full_sql = text(
+            f"""
+            SELECT t.teacher_id, t.user_id, t.school_id, t.department,
+                   t.subject_specialization, t.hire_date, t.employment_status_id,
+                   t.years_of_experience, t.is_certified, t.is_active,
+                   t.designation, t.employee_id,
+                   p.first_name, p.last_name, p.profile_picture_url
+            FROM teachers t
+            JOIN profiles p ON t.user_id = p.user_id
+            WHERE t.school_id = :school_id
+              AND t.is_deleted = false
+              {extra_clauses}
+            ORDER BY p.last_name, p.first_name
+            LIMIT :limit OFFSET :offset
+            """
+        )
+        result = await self.session.execute(full_sql, params)
+        teacher_rows = [dict(row._mapping) for row in result]
+
+        if not teacher_rows:
+            return []
+
+        # Batch-fetch subject assignments for all teachers
+        teacher_ids = [t["teacher_id"] for t in teacher_rows]
+        subject_sql = text("""
+            SELECT ts.id AS assignment_id, ts.teacher_id, ts.subject_id,
+                   ts.is_primary, s.name AS subject_name
+            FROM teacher_subjects ts
+            LEFT JOIN subjects s ON ts.subject_id = s.subject_id
+            WHERE ts.teacher_id = ANY(:teacher_ids)
+        """)
+        sub_result = await self.session.execute(subject_sql, {"teacher_ids": teacher_ids})
+        sub_rows = [dict(row._mapping) for row in sub_result]
+
+        # Group subjects by teacher_id
+        subjects_by_teacher: dict[int, list[dict]] = {}
+        for sr in sub_rows:
+            tid = sr["teacher_id"]
+            subjects_by_teacher.setdefault(tid, []).append(sr)
+
+        # Nest subjects into each teacher dict
+        for teacher in teacher_rows:
+            teacher["subjects"] = subjects_by_teacher.get(teacher["teacher_id"], [])
+
+        return teacher_rows
+
+    # ------------------------------------------------------------------
+    # Teacher timetable (cross-module — raw SQL only)
+    # ------------------------------------------------------------------
+
+    async def get_teacher_timetable(
+        self,
+        teacher_id: int,
+        school_id: int,
+        academic_year_id: int,
+    ) -> list[dict]:
+        """Return a teacher's weekly timetable schedule.
+
+        NEVER imports Timetable ORM — uses SQLAlchemy text() directly.
+        """
+        query = text("""
+            SELECT
+                t.timetable_id,
+                t.day_of_week,
+                t.period_id,
+                t.class_id,
+                t.subject_id,
+                cp.name        AS period_name,
+                cp.start_time,
+                cp.end_time,
+                cl.grade_level,
+                cl.section,
+                sub.name       AS subject_name
+            FROM timetable t
+            LEFT JOIN class_periods cp  ON t.period_id  = cp.period_id
+            LEFT JOIN classes cl        ON t.class_id   = cl.class_id
+            LEFT JOIN subjects sub      ON t.subject_id = sub.subject_id
+            WHERE t.teacher_id       = :teacher_id
+              AND t.school_id        = :school_id
+              AND t.academic_year_id = :academic_year_id
+            ORDER BY
+                CASE t.day_of_week
+                    WHEN 'Monday'    THEN 1
+                    WHEN 'Tuesday'   THEN 2
+                    WHEN 'Wednesday' THEN 3
+                    WHEN 'Thursday'  THEN 4
+                    WHEN 'Friday'    THEN 5
+                    WHEN 'Saturday'  THEN 6
+                    WHEN 'Sunday'    THEN 7
+                END,
+                cp.start_time
+        """)
+        result = await self.session.execute(
+            query,
+            {
+                "teacher_id": teacher_id,
+                "school_id": school_id,
+                "academic_year_id": academic_year_id,
+            },
+        )
+        rows = result.mappings().all()
+        return [dict(row) for row in rows]
+
+    # ------------------------------------------------------------------
+    # Teacher classes (cross-module — raw SQL only)
+    # ------------------------------------------------------------------
+
+    async def get_teacher_classes(
+        self,
+        teacher_id: int,
+        school_id: int,
+        academic_year_id: int,
+    ) -> list[dict]:
+        """Return distinct classes a teacher is scheduled to teach.
+
+        NEVER imports Timetable ORM — uses SQLAlchemy text() directly.
+        """
+        query = text("""
+            SELECT DISTINCT
+                t.class_id,
+                cl.grade_level,
+                cl.section,
+                t.subject_id,
+                sub.name AS subject_name
+            FROM timetable t
+            JOIN classes cl      ON t.class_id   = cl.class_id
+            LEFT JOIN subjects sub ON t.subject_id = sub.subject_id
+            WHERE t.teacher_id       = :teacher_id
+              AND t.school_id        = :school_id
+              AND t.academic_year_id = :academic_year_id
+            ORDER BY cl.grade_level, cl.section
+        """)
+        result = await self.session.execute(
+            query,
+            {
+                "teacher_id": teacher_id,
+                "school_id": school_id,
+                "academic_year_id": academic_year_id,
+            },
+        )
+        rows = result.mappings().all()
+        return [dict(row) for row in rows]
 
 
 # ======================================================================

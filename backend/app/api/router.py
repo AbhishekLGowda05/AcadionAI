@@ -25,8 +25,16 @@ from app.api.v1 import core_router
 from app.api.v1.academic import router as academic_router
 from app.api.v1.hr import router as hr_router
 from app.api.v1.student_management import router as student_management_router
+from app.modules.auth.api.auth_router import router as auth_router
 
 api_router = APIRouter()
+
+# ── 0. Auth ─────────────────────────────────────────────────────────────────
+api_router.include_router(
+    auth_router,
+    prefix="/v1",
+    tags=["Auth"],
+)
 
 # ── 1. Core Platform ────────────────────────────────────────────────────────
 api_router.include_router(

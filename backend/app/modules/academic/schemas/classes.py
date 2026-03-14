@@ -5,9 +5,14 @@ Schema inventory:
     - ``ClassCreate``   — fields to create a new class
     - ``ClassUpdate``   — partially updatable fields
     - ``ClassResponse`` — full read representation
+    - ``ClassStudentResponse``  — student in a class
+    - ``ClassSummaryResponse``  — aggregated class overview
+    - ``ClassBulkCreate``       — batch create classes
+    - ``AssignClassTeacherRequest`` — assign teacher to class
 """
 
 import datetime as dt
+from uuid import UUID  # noqa: TCH003
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -107,3 +112,65 @@ class ClassResponse(BaseModel):
     is_active: bool | None
     created_at: dt.datetime | None
     updated_at: dt.datetime | None
+
+
+# ======================================================================
+# Student in a Class
+# ======================================================================
+
+class ClassStudentResponse(BaseModel):
+    """A student enrolled in a class."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    student_id: int
+    full_name: str
+    roll_number: str | None = None
+    is_active: bool
+
+
+# ======================================================================
+# Class Summary (aggregated)
+# ======================================================================
+
+class ClassSummaryResponse(BaseModel):
+    """Aggregated overview of a class."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    class_id: int
+    name: str
+    section: str
+    grade_level: int
+    student_count: int
+    subject_count: int
+    period_count: int
+    class_teacher_name: str | None = None
+
+
+# ======================================================================
+# Bulk Create
+# ======================================================================
+
+class ClassBulkCreate(BaseModel):
+    """Payload for creating multiple classes at once."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    classes: list[ClassCreate] = Field(
+        ...,
+        min_length=1,
+        max_length=50,
+    )
+
+
+# ======================================================================
+# Assign Class Teacher
+# ======================================================================
+
+class AssignClassTeacherRequest(BaseModel):
+    """Payload for assigning a teacher to a class."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    teacher_id: int

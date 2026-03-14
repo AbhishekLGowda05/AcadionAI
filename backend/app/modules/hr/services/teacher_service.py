@@ -502,3 +502,79 @@ class TeacherService:
             "HR::TeacherService::remove_subject_assignment school_id=%d user_id=%s assignment_id=%d",
             school_id, str(current_user["user_id"]), assignment_id,
         )
+
+    # ==================================================================
+    # Teacher Filtered List (with nested subjects)
+    # ==================================================================
+
+    async def list_teachers_filtered(
+        self,
+        school_id: int,
+        subject_id: int | None = None,
+        is_active: bool | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[dict]:
+        """List teachers with nested subjects, optionally filtered."""
+        return await self.repo.list_teachers_filtered(
+            school_id=school_id,
+            subject_id=subject_id,
+            is_active=is_active,
+            limit=limit,
+            offset=offset,
+        )
+
+    # ==================================================================
+    # Teacher Timetable (cross-module — raw SQL only)
+    # ==================================================================
+
+    async def get_teacher_timetable(
+        self,
+        teacher_id: int,
+        current_user: dict,
+        academic_year_id: int,
+    ) -> dict:
+        """Return a teacher's weekly timetable schedule."""
+        school_id = current_user["school_id"]
+        teacher = await self.repo.get(teacher_id, school_id=school_id)
+        if teacher is None:
+            raise ResourceNotFoundError(
+                resource_type="Teacher",
+                resource_id=str(teacher_id),
+            )
+
+        slots = await self.repo.get_teacher_timetable(
+            teacher_id=teacher_id,
+            school_id=school_id,
+            academic_year_id=academic_year_id,
+        )
+        return {
+            "teacher_id": teacher_id,
+            "academic_year_id": academic_year_id,
+            "schedule": slots,
+        }
+
+    # ==================================================================
+    # Teacher Classes (cross-module — raw SQL only)
+    # ==================================================================
+
+    async def get_teacher_classes(
+        self,
+        teacher_id: int,
+        current_user: dict,
+        academic_year_id: int,
+    ) -> list[dict]:
+        """Return distinct classes a teacher is scheduled to teach."""
+        school_id = current_user["school_id"]
+        teacher = await self.repo.get(teacher_id, school_id=school_id)
+        if teacher is None:
+            raise ResourceNotFoundError(
+                resource_type="Teacher",
+                resource_id=str(teacher_id),
+            )
+
+        return await self.repo.get_teacher_classes(
+            teacher_id=teacher_id,
+            school_id=school_id,
+            academic_year_id=academic_year_id,
+        )

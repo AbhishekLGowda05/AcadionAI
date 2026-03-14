@@ -5,6 +5,7 @@ Exam Schemas — API Contracts
 from __future__ import annotations
 
 import datetime as dt
+from uuid import UUID  # noqa: TCH003
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -59,3 +60,44 @@ class ExamResponse(BaseModel):
     passing_marks: float | None
     created_at: dt.datetime | None
     updated_at: dt.datetime | None
+
+
+# ======================================================================
+# KPI / Analytics
+# ======================================================================
+
+class ExamKPIResponse(BaseModel):
+    """High-level exam KPIs for a school/academic year."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    total_exams: int
+    draft_count: int
+    published_count: int
+    completed_count: int
+    avg_pass_rate: float | None = None
+
+
+class MarksStatusResponse(BaseModel):
+    """Marks entry completion status for an exam + class."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    exam_id: int
+    class_id: int
+    expected_count: int
+    entered_count: int
+    completion_percentage: float
+
+
+class RanklistEntryResponse(BaseModel):
+    """Single entry in a class ranklist."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    rank: int
+    student_id: int
+    full_name: str
+    total_marks_obtained: float
+    total_max_marks: float
+    percentage: float

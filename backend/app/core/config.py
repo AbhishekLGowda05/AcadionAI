@@ -169,6 +169,27 @@ class Settings(BaseSettings):
     )
 
     # ------------------------------------------------------------------
+    # SMS Gateway
+    # ------------------------------------------------------------------
+    SMS_PROVIDER: str = Field(
+        default="msg91",
+        description="SMS provider: msg91 | fast2sms | twilio",
+    )
+    MSG91_API_KEY: str = Field(default="", description="MSG91 API key from dashboard")
+    MSG91_SENDER_ID: str = Field(default="", description="6-char DLT registered sender ID")
+    MSG91_TEMPLATE_ID: str = Field(default="", description="DLT registered OTP template ID")
+    SMS_OTP_EXPIRY_MINUTES: int = Field(default=10, description="OTP validity window in minutes")
+    SMS_MAX_ATTEMPTS_PER_HOUR: int = Field(default=3, description="Max OTP requests per phone per hour")
+    SMS_MAX_PER_SCHOOL_PER_DAY: int = Field(default=50, description="Max OTP SMS per school per day")
+    SMS_DAILY_BUDGET_CAP: int = Field(default=500, description="Max SMS globally per day across all schools")
+
+    # ------------------------------------------------------------------
+    # Bulk Import
+    # ------------------------------------------------------------------
+    BULK_IMPORT_BATCH_SIZE: int = Field(default=10, description="Records per batch in bulk import")
+    BULK_IMPORT_RATE_LIMIT_SECONDS: int = Field(default=2, description="Delay between bulk import batches (seconds)")
+
+    # ------------------------------------------------------------------
     # Platform / Render
     # ------------------------------------------------------------------
     RENDER_EXTERNAL_URL: Optional[str] = Field(default=None, description="Public URL assigned by Render")

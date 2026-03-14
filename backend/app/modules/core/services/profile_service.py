@@ -7,6 +7,7 @@ Handles:
 - Profile photo uploads to Cloudflare R2
 - User preference upsert pattern
 - Profile activation / deactivation
+- Dual-path user creation (legacy DB-only vs. new Supabase Auth + DB)
 
 Transaction ownership: This service calls ``session.commit()``
 and manages rollbacks.  Repositories only ``flush()``.
@@ -18,9 +19,11 @@ import datetime as dt
 import logging
 from typing import TYPE_CHECKING, Any
 
+from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
     EncryptionError,
+    ExternalServiceError,
     InvalidDataError,
     ResourceNotFoundError,
 )
@@ -44,6 +47,7 @@ if TYPE_CHECKING:
     from app.infrastructure.encryption import EncryptionService
     from app.infrastructure.redis_client import RedisClient
     from app.infrastructure.storage_client import StorageClient
+    from app.modules.core.schemas import CreateUserWithAuthRequest
 
 logger = logging.getLogger(__name__)
 
@@ -473,6 +477,14 @@ class ProfileService:
                 user_id, school_id, {"is_active": True},
             )
 
+            # Clear Redis deactivation flag so user can log in again
+            try:
+                await self.redis.delete(f"user:{user_id}:is_active")
+            except Exception:
+                logger.warning(
+                    "Failed to clear is_active Redis flag for user %s", user_id,
+                )
+
             await self.audit_repo.log_action({
                 "school_id": school_id,
                 "user_id": current_user["user_id"],
@@ -537,6 +549,14 @@ class ProfileService:
 
             # Refresh to get updated state
             deactivated = await self.profile_repo.get_profile(user_id, school_id)
+
+            # Write Redis flag so get_current_user blocks this user immediately
+            try:
+                await self.redis.set(f"user:{user_id}:is_active", "0", ttl=3600)
+            except Exception:
+                logger.warning(
+                    "Failed to set is_active Redis flag for user %s", user_id,
+                )
 
             await self.audit_repo.log_action({
                 "school_id": school_id,
@@ -631,3 +651,346 @@ class ProfileService:
         except Exception:
             await self.session.rollback()
             raise
+
+    # ------------------------------------------------------------------
+    # Staff creation, filtered listing, deactivate & revoke
+    # ------------------------------------------------------------------
+
+    async def create_staff_profile(
+        self,
+        role_name: str,
+        current_user: dict[str, Any],
+        *,
+        user_id: UUID | None = None,
+        username: str | None = None,
+        initial_password: str | None = None,
+        first_name: str | None = None,
+        last_name: str | None = None,
+        phone_number: str | None = None,
+        gender: str | None = None,
+        date_of_birth: Any | None = None,
+        ip_address: str | None = None,
+    ) -> ProfileResponse:
+        """
+        Create a profile and assign a role in a single transaction.
+
+        Supports two creation paths:
+
+        **Case A — Legacy (user_id provided):**
+            The Supabase auth user already exists.  Only the database
+            profile row and role assignment are created.  This preserves
+            backward compatibility for the platform team's import workflow.
+
+        **Case B — New (username + initial_password provided):**
+            A new Supabase auth user is created first, then the database
+            profile and role assignment.  If any DB operation fails, the
+            Supabase user is deleted as a compensating action to prevent
+            orphaned auth users.
+
+        Args:
+            role_name: Role to assign (must already exist).
+            current_user: Authenticated user context from JWT.
+            user_id: Pre-existing Supabase auth.users ID (Case A).
+            username: Username for new auth user (Case B).
+            initial_password: Password for new auth user (Case B).
+            first_name: Optional first name.
+            last_name: Optional last name.
+            phone_number: Optional phone number.
+            gender: Optional gender.
+            date_of_birth: Optional date of birth.
+            ip_address: Caller IP for audit.
+
+        Returns:
+            Newly created profile response.
+
+        Raises:
+            InvalidDataError: If the role does not exist.
+            ExternalServiceError: If Supabase admin API call fails.
+        """
+        from app.modules.core.repositories import RoleRepository
+
+        school_id: int = current_user["school_id"]
+        supabase_user_created = False
+        created_supabase_user_id: str | None = None
+
+        try:
+            # Determine creation path
+            if user_id is not None:
+                # ---- Case A: Legacy path — user_id provided ----
+                effective_user_id = user_id
+            elif username is not None and initial_password is not None:
+                # ---- Case B: New path — create Supabase auth user ----
+                import httpx
+
+                dummy_email = f"{username}.{school_id}@acadion.internal"
+                supabase_url = settings.SUPABASE_URL
+                service_role_key = settings.SUPABASE_SERVICE_ROLE_KEY
+
+                async with httpx.AsyncClient() as client:
+                    resp = await client.post(
+                        f"{supabase_url}/auth/v1/admin/users",
+                        json={
+                            "email": dummy_email,
+                            "password": initial_password,
+                            "email_confirm": True,
+                            "app_metadata": {
+                                "school_id": school_id,
+                                "role": role_name,
+                            },
+                        },
+                        headers={
+                            "Authorization": f"Bearer {service_role_key}",
+                            "apikey": service_role_key,
+                            "Content-Type": "application/json",
+                        },
+                        timeout=15.0,
+                    )
+
+                if resp.status_code not in (200, 201):
+                    error_detail = resp.text[:200] if resp.text else "Unknown error"
+                    logger.error(
+                        "Supabase admin create_user failed: status=%d",
+                        resp.status_code,
+                    )
+                    raise ExternalServiceError(
+                        service_name="supabase_auth",
+                        message="Failed to create authentication user",
+                        details={"status": resp.status_code, "error": error_detail},
+                    )
+
+                supabase_data = resp.json()
+                created_supabase_user_id = supabase_data.get("id")
+                if not created_supabase_user_id:
+                    raise ExternalServiceError(
+                        service_name="supabase_auth",
+                        message="Supabase response missing user ID",
+                    )
+                supabase_user_created = True
+                effective_user_id = created_supabase_user_id
+                logger.info(
+                    "Supabase auth user created for school=%d (auth path)",
+                    school_id,
+                )
+            else:
+                raise InvalidDataError(
+                    message=(
+                        "Either 'user_id' or both 'username' and "
+                        "'initial_password' must be provided"
+                    ),
+                )
+
+            # ---- DB operations (both paths converge here) ----
+            profile_data: dict[str, Any] = {
+                "first_name": first_name,
+                "last_name": last_name,
+            }
+            if username is not None:
+                profile_data["username"] = username
+            if phone_number is not None:
+                profile_data["phone_number"] = phone_number
+            if gender is not None:
+                profile_data["gender"] = gender
+            if date_of_birth is not None:
+                profile_data["date_of_birth"] = date_of_birth
+
+            profile = await self.profile_repo.create_profile(
+                user_id=effective_user_id,
+                school_id=school_id,
+                profile_data=profile_data,
+            )
+
+            role_repo = RoleRepository(self.session)
+            role = await role_repo.get_role_by_name(role_name)
+            if role is None:
+                raise InvalidDataError(
+                    message=f"Role '{role_name}' does not exist",
+                )
+            await role_repo.assign_role(
+                user_id=effective_user_id,
+                role_id=role.role_id,
+            )
+
+            # Determine audit action name
+            action_name = (
+                "CREATE_USER_WITH_AUTH" if supabase_user_created
+                else "CREATE_STAFF"
+            )
+            await self.audit_repo.log_action({
+                "user_id": current_user["user_id"],
+                "action": action_name,
+                "table_name": "profiles",
+                "record_id": str(effective_user_id),
+                "new_data": {
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "role_name": role_name,
+                },
+                "ip_address": ip_address,
+                "created_at": dt.datetime.now(dt.timezone.utc),
+            })
+
+            await self.session.commit()
+            return ProfileResponse.model_validate(profile)
+
+        except Exception:
+            await self.session.rollback()
+            # Compensating action: delete Supabase user if it was created
+            # but the DB transaction failed
+            if supabase_user_created and created_supabase_user_id:
+                try:
+                    import httpx
+
+                    supabase_url = settings.SUPABASE_URL
+                    service_role_key = settings.SUPABASE_SERVICE_ROLE_KEY
+                    async with httpx.AsyncClient() as client:
+                        delete_resp = await client.delete(
+                            f"{supabase_url}/auth/v1/admin/users/{created_supabase_user_id}",
+                            headers={
+                                "Authorization": f"Bearer {service_role_key}",
+                                "apikey": service_role_key,
+                            },
+                            timeout=15.0,
+                        )
+                    logger.warning(
+                        "Compensating action: deleted Supabase user %s (status=%d) "
+                        "after DB failure",
+                        created_supabase_user_id,
+                        delete_resp.status_code,
+                    )
+                except Exception as cleanup_err:
+                    logger.error(
+                        "CRITICAL: Failed to delete orphaned Supabase user %s: %s",
+                        created_supabase_user_id,
+                        cleanup_err,
+                    )
+            raise
+
+    async def create_user_with_auth(
+        self,
+        request: CreateUserWithAuthRequest,
+        current_user: dict[str, Any],
+        ip_address: str | None = None,
+    ) -> ProfileResponse:
+        """
+        Create a complete user across Supabase Auth and the database.
+
+        This is the clean public interface for the Auth module to call.
+        Delegates entirely to the refactored ``create_staff_profile``
+        using the new username + initial_password creation path.
+
+        Args:
+            request: Validated user creation request.
+            current_user: Authenticated user context from JWT.
+            ip_address: Caller IP for audit logging.
+
+        Returns:
+            Newly created profile response.
+        """
+        return await self.create_staff_profile(
+            role_name=request.role_name,
+            current_user=current_user,
+            username=request.username,
+            initial_password=request.initial_password,
+            first_name=request.first_name,
+            last_name=request.last_name,
+            phone_number=request.phone_number,
+            gender=request.gender,
+            date_of_birth=request.date_of_birth,
+            ip_address=ip_address,
+        )
+
+    async def deactivate_and_revoke(
+        self,
+        user_id: UUID,
+        current_user: dict[str, Any],
+        ip_address: str | None = None,
+    ) -> dict[str, Any]:
+        """
+        Deactivate a profile and revoke all its roles atomically.
+
+        Args:
+            user_id: Profile to deactivate.
+            current_user: Authenticated user context from JWT.
+            ip_address: Caller IP for audit.
+
+        Returns:
+            Dict with ``user_id``, ``is_active``, ``roles_revoked`` keys.
+        """
+        school_id: int = current_user["school_id"]
+        try:
+            success = await self.profile_repo.deactivate_and_revoke_all_roles(
+                user_id, school_id,
+            )
+            if not success:
+                raise ResourceNotFoundError(
+                    resource_type="Profile",
+                    resource_id=str(user_id),
+                )
+
+            # Write Redis flag so get_current_user blocks this user immediately
+            try:
+                await self.redis.set(f"user:{user_id}:is_active", "0", ttl=3600)
+            except Exception:
+                logger.warning(
+                    "Failed to set is_active Redis flag for user %s", user_id,
+                )
+            await self.redis.delete(f"user:{user_id}:role_override")
+            await self.redis.delete(f"user:{user_id}:me")
+
+            await self.audit_repo.log_action({
+                "user_id": current_user["user_id"],
+                "action": "DEACTIVATE_AND_REVOKE",
+                "table_name": "profiles",
+                "record_id": str(user_id),
+                "new_data": {"is_active": False, "roles_revoked": True},
+                "ip_address": ip_address,
+                "created_at": dt.datetime.now(dt.timezone.utc),
+            })
+
+            await self.session.commit()
+            return {
+                "user_id": str(user_id),
+                "is_active": False,
+                "roles_revoked": True,
+            }
+        except ResourceNotFoundError:
+            await self.session.rollback()
+            raise
+        except Exception:
+            await self.session.rollback()
+            raise
+
+    async def list_profiles_with_filters(
+        self,
+        current_user: dict[str, Any],
+        *,
+        is_active: bool | None = None,
+        role_name: str | None = None,
+        search: str | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[ProfileResponse]:
+        """
+        List profiles with optional filters.
+
+        Args:
+            current_user: Authenticated user context from JWT.
+            is_active: Filter by active status.
+            role_name: Filter by role.
+            search: Free-text search on name fields.
+            limit: Maximum rows.
+            offset: Rows to skip.
+
+        Returns:
+            Filtered list of profile responses.
+        """
+        school_id: int = current_user["school_id"]
+        profiles = await self.profile_repo.list_profiles_filtered(
+            school_id,
+            is_active=is_active,
+            role_name=role_name,
+            search=search,
+            limit=limit,
+            offset=offset,
+        )
+        return [ProfileResponse.model_validate(p) for p in profiles]

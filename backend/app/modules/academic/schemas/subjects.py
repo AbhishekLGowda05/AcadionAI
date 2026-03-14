@@ -5,10 +5,13 @@ Schema inventory:
     - ``SubjectCreate``   — fields to create a new subject
     - ``SubjectUpdate``   — partially updatable fields
     - ``SubjectResponse`` — full read representation
+    - ``SubjectBulkCreate``    — batch create subjects
+    - ``SubjectClassResponse`` — class linked to a subject
 """
 
 import datetime as dt
 from decimal import Decimal
+from uuid import UUID  # noqa: TCH003
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -118,3 +121,36 @@ class SubjectResponse(BaseModel):
     language_level: int | None
     created_at: dt.datetime | None
     updated_at: dt.datetime | None
+
+
+# ======================================================================
+# Bulk Create
+# ======================================================================
+
+class SubjectBulkCreate(BaseModel):
+    """Payload for creating multiple subjects at once."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    subjects: list[SubjectCreate] = Field(
+        ...,
+        min_length=1,
+        max_length=100,
+    )
+
+
+# ======================================================================
+# Subject ↔ Class cross-reference
+# ======================================================================
+
+class SubjectClassResponse(BaseModel):
+    """A class in which a subject is taught."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    class_id: int
+    class_name: str
+    section: str
+    grade_level: int
+    teacher_name: str | None = None
+    teacher_id: int | None = None

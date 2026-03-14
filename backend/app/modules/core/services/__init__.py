@@ -10,7 +10,7 @@ Service inventory (8 services):
     - ``SchoolService``     — school CRUD, academic years, payment config
     - ``ProfileService``    — profile CRUD, aadhaar encryption, photo upload
     - ``RoleService``       — RBAC roles, user-role assignment, admin access
-    - ``ModuleService``     — module subscriptions, feature flags
+    - ``ModuleService``     — module subscriptions
     - ``AIQuotaService``    — AI credit quotas, usage recording
     - ``AuditService``      — audit trail queries, login attempt tracking
     - ``APIKeyService``     — encrypted API key vault management

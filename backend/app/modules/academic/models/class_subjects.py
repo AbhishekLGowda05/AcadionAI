@@ -116,6 +116,7 @@ class ClassSubject(Base):
     class_: Mapped[Class] = relationship(
         "Class",
         lazy="noload",
+        back_populates="class_subjects",
     )
     subject: Mapped[Subject] = relationship(
         "Subject",
@@ -124,11 +125,6 @@ class ClassSubject(Base):
     stream: Mapped[Stream | None] = relationship(
         "Stream",
         lazy="noload",
-    )
-    class_: Mapped[Class] = relationship(
-        "Class",
-        lazy="noload",
-        back_populates="class_subjects",
     )
     # NOTE: teacher relationship deferred until Teacher model exists
 

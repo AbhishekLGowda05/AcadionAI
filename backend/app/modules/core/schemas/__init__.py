@@ -101,6 +101,13 @@ from app.modules.core.schemas.module import (
 
 # -- Profile (User Identity) ---------------------------------------------
 from app.modules.core.schemas.profile import (
+    BulkImportJobResponse,
+    BulkImportRequest,
+    BulkImportStatusResponse,
+    BulkImportUserRecord,
+    CreateStaffRequest,
+    CreateUserWithAuthRequest,
+    DeactivateAndRevokeResponse,
     ProfileCreate,
     ProfilePublic,
     ProfileResponse,
@@ -110,11 +117,16 @@ from app.modules.core.schemas.profile import (
 # -- Roles & Access -------------------------------------------------------
 from app.modules.core.schemas.role import (
     AssignRoleRequest,
+    PermissionsMapResponse,
     RevokeRoleRequest,
     RoleResponse,
     UserRoleResponse,
 )
 from app.modules.core.schemas.school import (
+    ActivityFeedItem,
+    DashboardKPIResponse,
+    OnboardingStatusResponse,
+    PaymentConfigStatusResponse,
     PaymentConfigUpdate,
     SchoolCreate,
     SchoolResponse,
@@ -141,6 +153,10 @@ __all__ = [
     "SchoolSummary",
     "SuspendSchoolRequest",
     "PaymentConfigUpdate",
+    "DashboardKPIResponse",
+    "OnboardingStatusResponse",
+    "PaymentConfigStatusResponse",
+    "ActivityFeedItem",
     # Academic Year
     "AcademicYearCreate",
     "AcademicYearUpdate",
@@ -150,11 +166,19 @@ __all__ = [
     "ProfileUpdate",
     "ProfileResponse",
     "ProfilePublic",
+    "CreateStaffRequest",
+    "DeactivateAndRevokeResponse",
+    "CreateUserWithAuthRequest",
+    "BulkImportUserRecord",
+    "BulkImportRequest",
+    "BulkImportJobResponse",
+    "BulkImportStatusResponse",
     # Roles & Access
     "RoleResponse",
     "AssignRoleRequest",
     "RevokeRoleRequest",
     "UserRoleResponse",
+    "PermissionsMapResponse",
     # Modules
     "ModuleResponse",
     "SchoolModuleEnable",

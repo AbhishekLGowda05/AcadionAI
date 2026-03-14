@@ -28,7 +28,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Row, func, select, update
+from sqlalchemy import Row, func, select, text, update
 from sqlalchemy.orm import selectinload
 
 from app.db.base_repository import BaseRepository
@@ -36,6 +36,7 @@ from app.modules.core.models.profile import Profile
 from app.modules.student_management.models import (
     ClassHistory,
     Student,
+    StudentAchievement,
     StudentContact,
     StudentDocument,
     StudentMeasurement,
@@ -771,6 +772,106 @@ class StudentRepository(BaseRepository[Student]):
         )
         result = await self.session.execute(stmt)
         return list(result.all())
+
+
+# ======================================================================
+# 1b. StudentAchievementRepository
+# ======================================================================
+
+
+class StudentAchievementRepository(BaseRepository[StudentAchievement]):
+    """
+    Data-access layer for the ``student_achievements`` table.
+
+    Every query filters by ``school_id`` to enforce tenant isolation.
+    """
+
+    model = StudentAchievement
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "date_awarded"
+    default_order_desc = True
+
+    # ------------------------------------------------------------------
+    # Queries
+    # ------------------------------------------------------------------
+
+    async def list_achievements(
+        self,
+        student_id: int,
+        school_id: int,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[StudentAchievement]:
+        """Return paginated achievements for a student, newest first."""
+        stmt = (
+            select(StudentAchievement)
+            .where(
+                StudentAchievement.school_id == school_id,
+                StudentAchievement.student_id == student_id,
+            )
+            .order_by(StudentAchievement.date_awarded.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def create_achievement(
+        self,
+        student_id: int,
+        school_id: int,
+        data: dict,
+        awarded_by_user_id: str,
+    ) -> StudentAchievement:
+        """Insert a new achievement row. Flushes but does NOT commit."""
+        achievement = StudentAchievement(
+            student_id=student_id,
+            school_id=school_id,
+            awarded_by_user_id=awarded_by_user_id,
+            **data,
+        )
+        self.session.add(achievement)
+        await self.session.flush()
+        await self.session.refresh(achievement)
+        return achievement
+
+    async def get_achievement(
+        self,
+        achievement_id: int,
+        school_id: int,
+    ) -> StudentAchievement | None:
+        """Fetch a single achievement scoped to the tenant."""
+        stmt = select(StudentAchievement).where(
+            StudentAchievement.id == achievement_id,
+            StudentAchievement.school_id == school_id,
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def check_parent_student_access(
+        self,
+        parent_user_id: str,
+        student_id: int,
+    ) -> bool:
+        """
+        Return True if *parent_user_id* is listed as a contact for
+        *student_id* in ``student_contacts``.
+
+        Uses raw SQL to avoid importing the StudentContact model
+        (keeps the repo self-contained).
+        """
+        stmt = text(
+            "SELECT 1 FROM student_contacts "
+            "WHERE profile_user_id = :uid AND student_id = :sid "
+            "LIMIT 1"
+        )
+        result = await self.session.execute(
+            stmt, {"uid": parent_user_id, "sid": student_id}
+        )
+        return result.scalar_one_or_none() is not None
 
 
 # ======================================================================

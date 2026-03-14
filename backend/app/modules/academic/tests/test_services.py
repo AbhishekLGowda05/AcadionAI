@@ -19,6 +19,7 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import DuplicateResourceError, ResourceNotFoundError
@@ -3132,3 +3133,576 @@ class TestExtendedTransactionSafety:
         exam_svc = ExamService(db_session)
         fetched = await exam_svc.get_exam(exam.id, school_a.school_id)
         assert fetched is not None
+
+
+# ======================================================================
+# TASK 0-4 — New service method tests
+# ======================================================================
+
+
+class TestSubjectServiceNewMethods:
+    """Tests for SubjectService.list_classes_for_subject & bulk_create_subjects."""
+
+    # -- list_classes_for_subject --
+
+    @pytest.mark.asyncio
+    async def test_list_classes_for_subject_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        sub_svc = SubjectService(db_session)
+        cls_svc = ClassService(db_session)
+        cs_svc = ClassSubjectService(db_session)
+
+        sub = await sub_svc.create_subject(
+            school_a.school_id,
+            {"name": "Physics", "short_code": "PHY", "category": "core"},
+        )
+        cls = await cls_svc.create_class(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "grade_level": 10, "section": "A",
+            },
+        )
+        await cs_svc.create_class_subject(
+            school_a.school_id,
+            {"class_id": cls.class_id, "subject_id": sub.subject_id},
+        )
+        rows = await sub_svc.list_classes_for_subject(
+            sub.subject_id, school_a.school_id,
+        )
+        assert len(rows) >= 1
+
+    @pytest.mark.asyncio
+    async def test_list_classes_for_subject_not_found(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = SubjectService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.list_classes_for_subject(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_list_classes_for_subject_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+    ) -> None:
+        svc = SubjectService(db_session)
+        sub = await svc.create_subject(
+            school_a.school_id,
+            {"name": "History", "short_code": "HIS", "category": "core"},
+        )
+        # School B tries to access school A's subject
+        with pytest.raises(ResourceNotFoundError):
+            await svc.list_classes_for_subject(sub.subject_id, school_b.school_id)
+
+    # -- bulk_create_subjects --
+
+    @pytest.mark.asyncio
+    async def test_bulk_create_subjects_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = SubjectService(db_session)
+        subjects = await svc.bulk_create_subjects(
+            school_a.school_id,
+            [
+                {"name": "Geography", "short_code": "GEO", "category": "core"},
+                {"name": "Music", "short_code": "MUS", "category": "elective"},
+            ],
+        )
+        assert len(subjects) == 2
+
+    @pytest.mark.asyncio
+    async def test_bulk_create_subjects_duplicate(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = SubjectService(db_session)
+        await svc.create_subject(
+            school_a.school_id,
+            {"name": "Math", "short_code": "MATH", "category": "core"},
+        )
+        with pytest.raises(DuplicateResourceError):
+            await svc.bulk_create_subjects(
+                school_a.school_id,
+                [
+                    {"name": "English", "short_code": "ENG", "category": "core"},
+                    {"name": "Math Dup", "short_code": "MATH", "category": "core"},
+                ],
+            )
+
+
+class TestClassServiceNewMethods:
+    """Tests for ClassService.list_students_in_class, get_class_summary, bulk_create_classes."""
+
+    # -- list_students_in_class --
+
+    @pytest.mark.asyncio
+    async def test_list_students_in_class_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_student,
+    ) -> None:
+        svc = ClassService(db_session)
+        cls = await svc.create_class(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "grade_level": 10, "section": "A",
+            },
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls.class_id, "sid": sid},
+        )
+        await db_session.flush()
+
+        rows = await svc.list_students_in_class(
+            cls.class_id, school_a.school_id,
+        )
+        assert len(rows) == 1
+
+    @pytest.mark.asyncio
+    async def test_list_students_in_class_not_found(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = ClassService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.list_students_in_class(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_list_students_in_class_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = ClassService(db_session)
+        cls_a = await svc.create_class(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "grade_level": 11, "section": "A",
+            },
+        )
+        # School B tries to access school A's class
+        with pytest.raises(ResourceNotFoundError):
+            await svc.list_students_in_class(cls_a.class_id, school_b.school_id)
+
+    # -- get_class_summary --
+
+    @pytest.mark.asyncio
+    async def test_get_class_summary_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = ClassService(db_session)
+        cls = await svc.create_class(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "grade_level": 10, "section": "A",
+            },
+        )
+        summary = await svc.get_class_summary(cls.class_id, school_a.school_id)
+        assert "name" in summary
+        assert "student_count" in summary
+
+    @pytest.mark.asyncio
+    async def test_get_class_summary_not_found(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+    ) -> None:
+        svc = ClassService(db_session)
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_class_summary(999999, school_a.school_id)
+
+    @pytest.mark.asyncio
+    async def test_get_class_summary_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = ClassService(db_session)
+        cls_a = await svc.create_class(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "grade_level": 12, "section": "A",
+            },
+        )
+        with pytest.raises(ResourceNotFoundError):
+            await svc.get_class_summary(cls_a.class_id, school_b.school_id)
+
+    # -- bulk_create_classes --
+
+    @pytest.mark.asyncio
+    async def test_bulk_create_classes_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = ClassService(db_session)
+        classes = await svc.bulk_create_classes(
+            school_a.school_id,
+            [
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "grade_level": 8, "section": "A", "max_students": 40,
+                },
+                {
+                    "academic_year_id": academic_year_a.id,
+                    "grade_level": 8, "section": "B", "max_students": 35,
+                },
+            ],
+        )
+        assert len(classes) == 2
+
+
+class TestExamServiceKPI:
+    """Tests for ExamService.get_exams_kpi."""
+
+    @pytest.mark.asyncio
+    async def test_get_exams_kpi_happy_path(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        svc = ExamService(db_session)
+        await svc.create_exam(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "exam_type_id": et.exam_type_id,
+                "exam_name": "Quiz 1",
+                "start_date": dt.date(2025, 9, 1),
+                "end_date": dt.date(2025, 9, 2),
+            },
+        )
+        kpi = await svc.get_exams_kpi(school_a.school_id, academic_year_a.id)
+        assert kpi["total_exams"] >= 1
+
+    @pytest.mark.asyncio
+    async def test_get_exams_kpi_no_exams(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = ExamService(db_session)
+        kpi = await svc.get_exams_kpi(school_a.school_id, academic_year_a.id)
+        assert kpi["total_exams"] == 0
+
+    @pytest.mark.asyncio
+    async def test_get_exams_kpi_tenant_isolation(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        school_b: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        svc = ExamService(db_session)
+        await svc.create_exam(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "exam_type_id": et.exam_type_id,
+                "exam_name": "Quiz 1",
+                "start_date": dt.date(2025, 9, 1),
+                "end_date": dt.date(2025, 9, 2),
+            },
+        )
+        kpi = await svc.get_exams_kpi(school_b.school_id, academic_year_a.id)
+        assert kpi["total_exams"] == 0
+
+
+class TestMarkServiceNewMethods:
+    """Tests for MarkService new analytics/aggregation methods."""
+
+    # -- Helper --
+
+    async def _setup(
+        self, db_session, school_a, academic_year_a,
+        make_exam_type, make_subject, make_student,
+    ):
+        """Create exam, class, students, marks via services."""
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        sub = await make_subject(school_id=school_a.school_id, short_code="MA")
+
+        exam_svc = ExamService(db_session)
+        exam = await exam_svc.create_exam(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "exam_type_id": et.exam_type_id,
+                "exam_name": "Mid-term",
+                "start_date": dt.date(2025, 9, 1),
+                "end_date": dt.date(2025, 9, 15),
+            },
+        )
+
+        cls_svc = ClassService(db_session)
+        cls = await cls_svc.create_class(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "grade_level": 10, "section": "A",
+            },
+        )
+
+        s1 = await make_student(school_id=school_a.school_id)
+        s2 = await make_student(school_id=school_a.school_id)
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls.class_id, "sid": s1},
+        )
+        await db_session.execute(
+            text("UPDATE students SET current_class_id = :cid WHERE student_id = :sid"),
+            {"cid": cls.class_id, "sid": s2},
+        )
+        await db_session.flush()
+
+        mark_svc = MarkService(db_session)
+        await mark_svc.create_mark(
+            school_a.school_id,
+            {
+                "student_id": s1, "exam_id": exam.id,
+                "subject_id": sub.subject_id,
+                "marks_obtained": 90.0, "max_marks": 100.0,
+            },
+        )
+        await mark_svc.create_mark(
+            school_a.school_id,
+            {
+                "student_id": s2, "exam_id": exam.id,
+                "subject_id": sub.subject_id,
+                "marks_obtained": 70.0, "max_marks": 100.0,
+            },
+        )
+        return {
+            "exam": exam, "cls": cls, "sub": sub,
+            "s1": s1, "s2": s2,
+        }
+
+    # -- get_marks_entry_status --
+
+    @pytest.mark.asyncio
+    async def test_marks_entry_status(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_subject,
+        make_student,
+    ) -> None:
+        data = await self._setup(
+            db_session, school_a, academic_year_a,
+            make_exam_type, make_subject, make_student,
+        )
+        svc = MarkService(db_session)
+        status = await svc.get_marks_entry_status(
+            data["exam"].id, data["cls"].class_id, school_a.school_id,
+        )
+        assert status["expected_count"] == 2
+        assert status["entered_count"] == 2
+
+    # -- compute_class_ranklist --
+
+    @pytest.mark.asyncio
+    async def test_compute_class_ranklist(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_subject,
+        make_student,
+    ) -> None:
+        data = await self._setup(
+            db_session, school_a, academic_year_a,
+            make_exam_type, make_subject, make_student,
+        )
+        svc = MarkService(db_session)
+        ranklist = await svc.compute_class_ranklist(
+            data["exam"].id, data["cls"].class_id, school_a.school_id,
+        )
+        assert len(ranklist) == 2
+        assert ranklist[0]["student_id"] == data["s1"]
+
+    # -- get_marks_kpi --
+
+    @pytest.mark.asyncio
+    async def test_marks_kpi(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_subject,
+        make_student,
+    ) -> None:
+        await self._setup(
+            db_session, school_a, academic_year_a,
+            make_exam_type, make_subject, make_student,
+        )
+        svc = MarkService(db_session)
+        kpi = await svc.get_marks_kpi(school_a.school_id, academic_year_a.id)
+        assert kpi["total_entries"] == 2
+        assert kpi["school_average"] > 0
+
+    @pytest.mark.asyncio
+    async def test_marks_kpi_empty(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+    ) -> None:
+        svc = MarkService(db_session)
+        kpi = await svc.get_marks_kpi(school_a.school_id, academic_year_a.id)
+        assert kpi["total_entries"] == 0
+
+    # -- get_class_exam_performance --
+
+    @pytest.mark.asyncio
+    async def test_class_exam_performance(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_subject,
+        make_student,
+    ) -> None:
+        data = await self._setup(
+            db_session, school_a, academic_year_a,
+            make_exam_type, make_subject, make_student,
+        )
+        svc = MarkService(db_session)
+        perf = await svc.get_class_exam_performance(
+            school_a.school_id, academic_year_a.id, data["cls"].class_id,
+        )
+        assert len(perf) >= 1
+
+    # -- get_student_subject_progression --
+
+    @pytest.mark.asyncio
+    async def test_student_subject_progression(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_subject,
+        make_student,
+    ) -> None:
+        data = await self._setup(
+            db_session, school_a, academic_year_a,
+            make_exam_type, make_subject, make_student,
+        )
+        svc = MarkService(db_session)
+        prog = await svc.get_student_subject_progression(
+            school_a.school_id, data["s1"], data["sub"].subject_id,
+        )
+        assert len(prog) >= 1
+        assert prog[0]["marks_obtained"] == 90.0
+
+    # -- get_class_subject_trend --
+
+    @pytest.mark.asyncio
+    async def test_class_subject_trend(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_subject,
+        make_student,
+    ) -> None:
+        data = await self._setup(
+            db_session, school_a, academic_year_a,
+            make_exam_type, make_subject, make_student,
+        )
+        svc = MarkService(db_session)
+        trend = await svc.get_class_subject_trend(
+            school_a.school_id, data["cls"].class_id, data["sub"].subject_id,
+        )
+        assert len(trend) >= 1
+        assert trend[0]["class_avg"] == 80.0  # avg(90, 70)
+
+    # -- get_student_exam_marks --
+
+    @pytest.mark.asyncio
+    async def test_student_exam_marks(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_subject,
+        make_student,
+    ) -> None:
+        data = await self._setup(
+            db_session, school_a, academic_year_a,
+            make_exam_type, make_subject, make_student,
+        )
+        svc = MarkService(db_session)
+        marks = await svc.get_student_exam_marks(
+            school_a.school_id, data["s1"], data["exam"].id,
+        )
+        assert len(marks) == 1
+        assert marks[0]["marks_obtained"] == 90.0
+
+    @pytest.mark.asyncio
+    async def test_student_exam_marks_empty(
+        self,
+        db_session: AsyncSession,
+        school_a: School,
+        academic_year_a: AcademicYear,
+        make_exam_type,
+        make_student,
+    ) -> None:
+        et = await make_exam_type(school_id=school_a.school_id, type_name="UT")
+        exam_svc = ExamService(db_session)
+        exam = await exam_svc.create_exam(
+            school_a.school_id,
+            {
+                "academic_year_id": academic_year_a.id,
+                "exam_type_id": et.exam_type_id,
+                "exam_name": "Quiz",
+                "start_date": dt.date(2025, 9, 1),
+                "end_date": dt.date(2025, 9, 2),
+            },
+        )
+        sid = await make_student(school_id=school_a.school_id)
+        svc = MarkService(db_session)
+        marks = await svc.get_student_exam_marks(
+            school_a.school_id, sid, exam.id,
+        )
+        assert marks == []

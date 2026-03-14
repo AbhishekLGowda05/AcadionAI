@@ -41,6 +41,10 @@ from app.modules.student_management.schemas.student import (
     StudentResponse,
     StudentStatusUpdate,
     StudentUpdate,
+    # Achievement schemas
+    AchievementCreate,
+    AchievementResponse,
+    AchievementVerifyResponse,
 )
 from app.modules.student_management.schemas.student_contact import (
     RelationshipType,
@@ -160,4 +164,11 @@ __all__ = [
     "StudentMeasurementUpsert",
     # Response-facing
     "StudentMeasurementResponse",
+
+    # ── StudentAchievement ────────────────────────────────────────
+    # Request-facing
+    "AchievementCreate",
+    # Response-facing
+    "AchievementResponse",
+    "AchievementVerifyResponse",
 ]

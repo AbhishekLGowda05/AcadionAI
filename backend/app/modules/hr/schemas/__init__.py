@@ -20,6 +20,12 @@ from app.modules.hr.schemas.teacher import (
     TeacherSubjectUpdate,
     TeacherSummary,
     TeacherUpdate,
+    # New schemas
+    TeacherSubjectBriefResponse,
+    TeacherWithSubjectsResponse,
+    TeacherTimetableSlot,
+    TeacherTimetableResponse,
+    TeacherClassResponse,
 )
 
 # ── attendance.py ─────────────────────────────────────────────────────
@@ -160,4 +166,10 @@ __all__ = [
     "InventoryAssignRequest",
     "InventoryReturnRequest",
     "StaffInventoryAssignmentResponse",
+    # teacher (new)
+    "TeacherSubjectBriefResponse",
+    "TeacherWithSubjectsResponse",
+    "TeacherTimetableSlot",
+    "TeacherTimetableResponse",
+    "TeacherClassResponse",
 ]

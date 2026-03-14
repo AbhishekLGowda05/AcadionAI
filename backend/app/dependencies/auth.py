@@ -50,6 +50,7 @@ from app.core.exceptions import (
 )
 from app.core.logging import get_logger
 from app.core.security import extract_user_claims, verify_supabase_jwt
+from app.infrastructure.redis_client import RedisClient, get_redis
 
 logger = get_logger(__name__)
 
@@ -63,6 +64,7 @@ _bearer_scheme = HTTPBearer(auto_error=True)
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Security(_bearer_scheme),
+    redis: RedisClient = Depends(get_redis),
 ) -> dict[str, Any]:
     """
     Verify the JWT in the ``Authorization: Bearer <token>`` header.
@@ -72,6 +74,7 @@ async def get_current_user(
         2. Call ``verify_supabase_jwt()`` — validates HS256 signature + expiry.
         3. Normalise claims via ``extract_user_claims()`` into a flat dict.
         4. Validate that critical claims (``user_id``, ``school_id``) are present.
+        5. Check Redis for deactivation flag and role overrides.
 
     Returns:
         Normalised user dict::
@@ -88,7 +91,7 @@ async def get_current_user(
     Raises:
         TokenExpiredError (401): Token's ``exp`` claim is in the past.
         InvalidTokenError (401): Signature invalid or JWT malformed.
-        AuthenticationError (401): Missing critical claims.
+        AuthenticationError (401): Missing critical claims or account deactivated.
     """
     token = credentials.credentials
 
@@ -129,6 +132,30 @@ async def get_current_user(
         user["school_id"],
         user["role"],
     )
+
+    # Step 5 — Redis-backed deactivation check (written when admin deactivates user)
+    is_active_flag = await redis.get(f"user:{user['user_id']}:is_active")
+    if is_active_flag == "0":
+        logger.warning(
+            "Deactivated user attempted access: user_id=%s",
+            user["user_id"],
+        )
+        raise AuthenticationError(
+            message="Account has been deactivated.",
+            error_code="ACCOUNT_DEACTIVATED",
+        )
+
+    # Step 6 — Redis-backed role override (written when admin changes user's role)
+    role_override = await redis.get(f"user:{user['user_id']}:role_override")
+    if role_override is not None and role_override != user["role"]:
+        logger.debug(
+            "Role override applied for user_id=%s: %s → %s",
+            user["user_id"],
+            user["role"],
+            role_override,
+        )
+        user["role"] = role_override
+
     return user
 
 

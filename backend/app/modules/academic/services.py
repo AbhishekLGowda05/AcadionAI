@@ -286,6 +286,29 @@ class SubjectService:
         await self.session.commit()
         logger.info("Deleted subject id=%s school_id=%s", subject_id, school_id)
 
+    async def list_classes_for_subject(
+        self, subject_id: int, school_id: int,
+    ) -> list[dict]:
+        """Return all classes that have this subject assigned."""
+        if not await self.repo.exists_subject(subject_id, school_id):
+            raise ResourceNotFoundError(
+                resource_type="Subject",
+                resource_id=str(subject_id),
+            )
+        return await self.repo.list_classes_for_subject(subject_id, school_id)
+
+    async def bulk_create_subjects(
+        self, school_id: int, subjects_data: list[dict],
+    ) -> list:
+        """Create multiple subjects in one go."""
+        result = await self.repo.bulk_create_subjects(school_id, subjects_data)
+        await self.session.commit()
+        logger.info(
+            "Bulk-created %d subjects for school_id=%s",
+            len(result), school_id,
+        )
+        return result
+
 
 # ======================================================================
 # 3. StreamSubjectService
@@ -525,6 +548,66 @@ class ClassService:
             )
         await self.session.commit()
         logger.info("Deleted class id=%s school_id=%s", class_id, school_id)
+
+    async def list_students_in_class(
+        self,
+        class_id: int,
+        school_id: int,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[dict]:
+        """List active students in a class."""
+        if not await self.repo.exists_class(class_id, school_id):
+            raise ResourceNotFoundError(
+                resource_type="Class",
+                resource_id=str(class_id),
+            )
+        return await self.repo.list_students_in_class(
+            class_id, school_id, limit=limit, offset=offset,
+        )
+
+    async def get_class_summary(
+        self, class_id: int, school_id: int,
+    ) -> dict:
+        """Get aggregated summary for a class."""
+        if not await self.repo.exists_class(class_id, school_id):
+            raise ResourceNotFoundError(
+                resource_type="Class",
+                resource_id=str(class_id),
+            )
+        return await self.repo.get_class_summary(class_id, school_id)
+
+    async def bulk_create_classes(
+        self, school_id: int, classes_data: list[dict],
+    ) -> list:
+        """Create multiple classes in one go."""
+        result = await self.repo.bulk_create_classes(school_id, classes_data)
+        await self.session.commit()
+        logger.info(
+            "Bulk-created %d classes for school_id=%s",
+            len(result), school_id,
+        )
+        return result
+
+    async def assign_class_teacher(
+        self, class_id: int, school_id: int, teacher_id: int,
+    ):
+        """Set or update the class teacher."""
+        cls = await self.repo.get_class(class_id, school_id)
+        if not cls:
+            raise ResourceNotFoundError(
+                resource_type="Class",
+                resource_id=str(class_id),
+            )
+        updated = await self.repo.update_class(
+            class_id, school_id, {"class_teacher_id": teacher_id},
+        )
+        await self.session.commit()
+        logger.info(
+            "Assigned teacher_id=%s to class_id=%s school_id=%s",
+            teacher_id, class_id, school_id,
+        )
+        return updated
 
 
 # ======================================================================
@@ -1462,6 +1545,12 @@ class ExamService:
         await self.session.commit()
         logger.info("Deleted exam id=%s school_id=%s", exam_id, school_id)
 
+    async def get_exams_kpi(
+        self, school_id: int, academic_year_id: int,
+    ) -> dict:
+        """Aggregate exam KPIs for a school/year."""
+        return await self.repo.get_exams_kpi(school_id, academic_year_id)
+
 
 # ======================================================================
 # 13. ExamClassMappingService
@@ -1792,6 +1881,72 @@ class MarkService:
             return obj
 
         return mark
+
+    # ------------------------------------------------------------------
+    # New analytics / aggregation service methods
+    # ------------------------------------------------------------------
+
+    async def get_marks_entry_status(
+        self, exam_id: int, class_id: int, school_id: int,
+    ) -> dict:
+        """Marks entry status for an exam + class."""
+        return await self.repo.get_marks_entry_status(exam_id, class_id, school_id)
+
+    async def compute_class_ranklist(
+        self, exam_id: int, class_id: int, school_id: int,
+    ) -> list[dict]:
+        """Rank students in a class for a given exam."""
+        return await self.repo.compute_class_ranklist(exam_id, class_id, school_id)
+
+    async def get_marks_kpi(
+        self, school_id: int, academic_year_id: int,
+    ) -> dict:
+        """Marks KPIs across an academic year."""
+        return await self.repo.get_marks_kpi(school_id, academic_year_id)
+
+    async def get_class_exam_performance(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        class_id: int,
+    ) -> list[dict]:
+        """Bar-chart: avg marks per exam for a class."""
+        return await self.repo.get_class_exam_performance(
+            school_id, academic_year_id, class_id,
+        )
+
+    async def get_student_subject_progression(
+        self,
+        school_id: int,
+        student_id: int,
+        subject_id: int,
+    ) -> list[dict]:
+        """Line-chart: student marks per exam for a subject."""
+        return await self.repo.get_student_subject_progression(
+            school_id, student_id, subject_id,
+        )
+
+    async def get_class_subject_trend(
+        self,
+        school_id: int,
+        class_id: int,
+        subject_id: int,
+    ) -> list[dict]:
+        """Trend: class avg for a subject across exams."""
+        return await self.repo.get_class_subject_trend(
+            school_id, class_id, subject_id,
+        )
+
+    async def get_student_exam_marks(
+        self,
+        school_id: int,
+        student_id: int,
+        exam_id: int,
+    ) -> list[dict]:
+        """All subject marks for a student in a given exam."""
+        return await self.repo.get_student_exam_marks(
+            school_id, student_id, exam_id,
+        )
 
 
 # ======================================================================

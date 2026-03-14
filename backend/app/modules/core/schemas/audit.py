@@ -102,3 +102,16 @@ class LoginAttemptResponse(BaseModel):
     def coerce_ip_address(cls, v: Any) -> str:
         """Convert PostgreSQL INET (IPv4Address/IPv6Address) to string."""
         return str(v)
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def mask_internal_email(cls, v: str) -> str:
+        """Replace @acadion.internal emails with masked version."""
+        if v and "@acadion.internal" in v:
+            local = v.split("@")[0]
+            parts = local.rsplit(".", 1)
+            if len(parts) == 2:
+                username, school_id = parts
+                masked_user = username[:2] + "***" if len(username) > 2 else "***"
+                return f"{masked_user}.{school_id}@[internal]"
+        return v

@@ -19,10 +19,9 @@ from __future__ import annotations
 
 import datetime as dt
 from typing import TYPE_CHECKING, Any
-from uuid import UUID as PyUUID
 
 from sqlalchemy import Boolean, DateTime, LargeBinary, String, Text, func
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -30,7 +29,6 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.modules.core.models.academic_year import AcademicYear
     from app.modules.core.models.ai_usage import AIUsageRecord, SchoolAIQuota
-    from app.modules.core.models.audit_log import AuditLog
     from app.modules.core.models.module import SchoolModule
     from app.modules.core.models.profile import Profile
     from app.modules.core.models.service_api_key import ServiceAPIKey
@@ -61,7 +59,8 @@ class School(Base):
     website : str | None
         School website URL.
     configuration : dict
-        Arbitrary JSON configuration blob.
+        Arbitrary JSON configuration blob.  Suspension state is stored
+        here (``suspended``, ``suspended_reason``, ``suspended_at``).
     razorpay_key_id_encrypted : bytes | None
         AES-encrypted Razorpay key ID.
     razorpay_key_secret_encrypted : bytes | None
@@ -70,12 +69,6 @@ class School(Base):
         AES-encrypted Razorpay webhook secret.
     is_active : bool
         Whether the school is currently operational.
-    is_suspended : bool
-        Administratively suspended (overrides ``is_active``).
-    suspension_reason : str | None
-        Reason for suspension (if any).
-    data_retention_policy : dict
-        JSON describing how long different data categories are retained.
     created_at : datetime
         Row creation timestamp (DB default).
     updated_at : datetime
@@ -91,20 +84,6 @@ class School(Base):
         primary_key=True,
         autoincrement=True,
         comment="Auto-incrementing tenant identifier",
-    )
-
-    # ------------------------------------------------------------------
-    # Ownership — which super_admin created this school
-    # ------------------------------------------------------------------
-    # NOTE: The FK to auth.users exists in the real DB but is NOT declared
-    # here because ``auth.users`` is managed by Supabase and has no
-    # SQLAlchemy model.  Declaring ForeignKey("auth.users.id") causes
-    # NoReferencedTableError at flush time.
-    created_by: Mapped[PyUUID | None] = mapped_column(
-        PG_UUID(as_uuid=True),
-        nullable=True,
-        index=True,
-        comment="UUID of the super_admin who created this school",
     )
 
     # ------------------------------------------------------------------
@@ -182,25 +161,6 @@ class School(Base):
         server_default="true",
         comment="Whether the school is currently operational",
     )
-    is_suspended: Mapped[bool | None] = mapped_column(
-        Boolean,
-        nullable=True,
-        server_default="false",
-        comment="Administratively suspended — overrides is_active",
-    )
-    suspension_reason: Mapped[str | None] = mapped_column(
-        Text, nullable=True,
-    )
-
-    # ------------------------------------------------------------------
-    # Data governance
-    # ------------------------------------------------------------------
-    data_retention_policy: Mapped[dict[str, Any] | None] = mapped_column(
-        JSONB,
-        nullable=True,
-        server_default='{"audit_logs": "2 years", "student_records": "permanent"}',
-        comment="JSON describing data retention periods per category",
-    )
 
     # ------------------------------------------------------------------
     # Timestamps
@@ -243,11 +203,6 @@ class School(Base):
     )
     ai_usage_records: Mapped[list[AIUsageRecord]] = relationship(
         "AIUsageRecord",
-        back_populates="school",
-        lazy="noload",
-    )
-    audit_logs: Mapped[list[AuditLog]] = relationship(
-        "AuditLog",
         back_populates="school",
         lazy="noload",
     )

@@ -7,7 +7,7 @@ Complete API surface for the core platform module covering:
 - **Academic Years** — Academic year lifecycle
 - **Profiles**       — User identity, Aadhaar encryption, photo upload
 - **Roles & RBAC**   — Role listing, assignment, revocation
-- **Modules**        — Module subscriptions, feature flags
+- **Modules**        — Module subscriptions
 - **AI Quota**       — AI credit quotas and usage tracking
 - **Audit**          — Audit log queries, login attempt tracking
 - **API Keys**       — Encrypted API key vault management
@@ -38,6 +38,10 @@ from app.infrastructure import encryption_service, storage_client
 from app.infrastructure.redis_client import RedisClient, get_redis
 from app.modules.core.schemas import (
     # School
+    ActivityFeedItem,
+    DashboardKPIResponse,
+    OnboardingStatusResponse,
+    PaymentConfigStatusResponse,
     PaymentConfigUpdate,
     SchoolCreate,
     SchoolResponse,
@@ -49,12 +53,15 @@ from app.modules.core.schemas import (
     AcademicYearResponse,
     AcademicYearUpdate,
     # Profile
+    CreateStaffRequest,
+    DeactivateAndRevokeResponse,
     ProfileCreate,
     ProfilePublic,
     ProfileResponse,
     ProfileUpdate,
     # Roles & Access
     AssignRoleRequest,
+    PermissionsMapResponse,
     RevokeRoleRequest,
     RoleResponse,
     UserRoleResponse,
@@ -159,6 +166,55 @@ async def get_my_school_config(
     """
     service = SchoolService(db, redis, encryption_service)
     return await service.get_school_config_summary(user)
+
+
+@router.get(
+    "/schools/me/dashboard",
+    response_model=DashboardKPIResponse,
+    summary="Full admin dashboard with KPIs",
+    tags=["Core — Schools"],
+)
+async def get_my_school_dashboard(
+    user: dict[str, Any] = _admin,
+    db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
+) -> dict[str, Any]:
+    """Composite dashboard payload: config summary merged with KPI counters."""
+    service = SchoolService(db, redis, encryption_service)
+    return await service.get_full_dashboard(user)
+
+
+@router.get(
+    "/schools/me/onboarding",
+    response_model=OnboardingStatusResponse,
+    summary="Onboarding milestone checklist",
+    tags=["Core — Schools"],
+)
+async def get_my_school_onboarding(
+    user: dict[str, Any] = _admin,
+    db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
+) -> dict[str, bool]:
+    """Return which onboarding steps have been completed."""
+    service = SchoolService(db, redis, encryption_service)
+    return await service.get_onboarding_status(user)
+
+
+@router.get(
+    "/schools/me/activity-feed",
+    response_model=list[ActivityFeedItem],
+    summary="Recent activity feed for the school",
+    tags=["Core — Schools"],
+)
+async def get_my_school_activity_feed(
+    limit: int = Query(20, ge=1, le=100),
+    user: dict[str, Any] = _admin,
+    db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
+) -> list[dict[str, Any]]:
+    """Return the most recent audit entries for the current school."""
+    service = SchoolService(db, redis, encryption_service)
+    return await service.get_activity_feed(user, limit=limit)
 
 
 @router.get(
@@ -313,6 +369,48 @@ async def activate_school(
         current_user=user,
         ip_address=ip,
         request_id=rid,
+    )
+
+
+@router.get(
+    "/schools/{school_id}/payment-config-status",
+    response_model=PaymentConfigStatusResponse,
+    summary="Check which payment credentials are configured",
+    tags=["Core — Schools"],
+)
+async def get_payment_config_status(
+    school_id: int,  # noqa: ARG001
+    user: dict[str, Any] = _admin,
+    db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
+) -> dict[str, bool]:
+    """Return boolean flags for each Razorpay credential field."""
+    service = SchoolService(db, redis, encryption_service)
+    return await service.get_payment_config_status(user)
+
+
+@router.post(
+    "/schools/{school_id}/logo",
+    response_model=SchoolResponse,
+    summary="Upload a school logo URL",
+    tags=["Core — Schools"],
+)
+async def upload_school_logo(
+    school_id: int,  # noqa: ARG001
+    request: Request,
+    logo_url: str = Query(..., min_length=1, max_length=2048, description="Public URL of uploaded logo"),
+    user: dict[str, Any] = _admin,
+    db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
+) -> SchoolResponse:
+    """Set the school's logo URL. Upload the file separately to object storage."""
+    ip, rid = _extract_request_context(request)
+    service = SchoolService(db, redis, encryption_service)
+    return await service.upload_school_logo(
+        logo_url=logo_url,
+        current_user=user,
+        ip_address=ip,
+        request_id=UUID(rid),
     )
 
 
@@ -471,6 +569,34 @@ async def search_profiles(
 
 
 @router.get(
+    "/profiles/filtered",
+    response_model=list[ProfileResponse],
+    summary="List profiles with advanced filters",
+    tags=["Core — Profiles"],
+)
+async def list_profiles_filtered(
+    is_active: bool | None = Query(default=None),
+    role_name: str | None = Query(default=None, max_length=50),
+    search: str | None = Query(default=None, max_length=200),
+    limit: int = Query(default=20, ge=1, le=MAX_PAGE_SIZE),
+    offset: int = Query(default=0, ge=0),
+    user: dict[str, Any] = _admin_teacher,
+    db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
+) -> list[ProfileResponse]:
+    """List profiles with optional role, active-status, and search filters."""
+    service = ProfileService(db, redis, encryption_service, storage_client)
+    return await service.list_profiles_with_filters(
+        current_user=user,
+        is_active=is_active,
+        role_name=role_name,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
     "/profiles/{user_id}",
     response_model=ProfileResponse,
     summary="Get profile by user ID",
@@ -581,6 +707,49 @@ async def bulk_create_profiles(
     return [ProfileResponse.model_validate(p) for p in profiles]
 
 
+@router.post(
+    "/profiles/staff",
+    response_model=ProfileResponse,
+    status_code=201,
+    summary="Create a staff profile with a role",
+    tags=["Core — Profiles"],
+)
+async def create_staff_profile(
+    body: CreateStaffRequest,
+    request: Request,
+    user: dict[str, Any] = _admin,
+    db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
+) -> ProfileResponse:
+    """
+    Create a profile and assign a role in a single step. **Admin only.**
+
+    Supports two creation paths:
+
+    **Legacy path (``user_id`` provided):** The Supabase auth user
+    already exists.  Only the database profile and role assignment
+    are created.  This preserves backward compatibility for the
+    platform team's import workflow.
+
+    **New auth path (``username`` + ``initial_password`` provided):**
+    A new Supabase auth user is created atomically alongside the
+    database profile.  If the DB write fails, the Supabase user is
+    deleted as a compensating action.
+    """
+    ip, _rid = _extract_request_context(request)
+    service = ProfileService(db, redis, encryption_service, storage_client)
+    return await service.create_staff_profile(
+        role_name=body.role_name,
+        current_user=user,
+        user_id=body.user_id,
+        username=body.username,
+        initial_password=body.initial_password,
+        first_name=body.first_name,
+        last_name=body.last_name,
+        ip_address=ip,
+    )
+
+
 @router.patch(
     "/profiles/{user_id}",
     response_model=ProfileResponse,
@@ -688,6 +857,25 @@ async def activate_profile(
     ip, rid = _extract_request_context(request)
     service = ProfileService(db, redis, encryption_service, storage_client)
     return await service.activate_profile(user_id, user, ip_address=ip, request_id=rid)
+
+
+@router.post(
+    "/profiles/{user_id}/deactivate-and-revoke",
+    response_model=DeactivateAndRevokeResponse,
+    summary="Deactivate a profile and revoke all roles",
+    tags=["Core — Profiles"],
+)
+async def deactivate_and_revoke(
+    user_id: UUID,
+    request: Request,
+    user: dict[str, Any] = _admin,
+    db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
+) -> DeactivateAndRevokeResponse:
+    """Deactivate a user and revoke every assigned role. **Admin only.**"""
+    ip, _rid = _extract_request_context(request)
+    service = ProfileService(db, redis, encryption_service, storage_client)
+    return await service.deactivate_and_revoke(user_id, user, ip_address=ip)
 
 
 @router.patch(
@@ -815,6 +1003,21 @@ async def get_my_roles(
     return await service.list_user_roles(UUID(user["user_id"]))
 
 
+@router.get(
+    "/roles/me/permissions",
+    response_model=PermissionsMapResponse,
+    summary="Get my permissions map",
+    tags=["Core — Roles"],
+)
+async def get_my_permissions(
+    user: dict[str, Any] = _any_authenticated,
+    db: AsyncSession = Depends(get_db),
+) -> PermissionsMapResponse:
+    """Return the current user's permissions as a simple role list."""
+    service = RoleService(db)
+    return await service.get_my_permissions(user)
+
+
 @router.post(
     "/roles/assign",
     response_model=UserRoleResponse,
@@ -827,9 +1030,10 @@ async def assign_role(
     request: Request,
     user: dict[str, Any] = _admin,
     db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
 ) -> UserRoleResponse:
     """Assign a role to a user. **Admin only.**"""
-    service = RoleService(db)
+    service = RoleService(db, redis)
     return await service.assign_role(body.user_id, body.role_id, user)
 
 
@@ -844,13 +1048,14 @@ async def revoke_role(
     request: Request,
     user: dict[str, Any] = _admin,
     db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
 ) -> dict[str, bool]:
     """
     Revoke a role from a user. **Admin only.**
 
     Cannot revoke the last role — a user must always have at least one.
     """
-    service = RoleService(db)
+    service = RoleService(db, redis)
     await service.revoke_role(body.user_id, body.role_id, user)
     return {"success": True}
 
@@ -867,9 +1072,10 @@ async def bulk_assign_roles(
     request: Request,
     user: dict[str, Any] = _admin,
     db: AsyncSession = Depends(get_db),
+    redis: RedisClient = Depends(get_redis),
 ) -> list[UserRoleResponse]:
     """Assign multiple roles in a single request. **Admin only.**"""
-    service = RoleService(db)
+    service = RoleService(db, redis)
     results: list[UserRoleResponse] = []
     for assignment in body:
         result = await service.assign_role(assignment.user_id, assignment.role_id, user)
@@ -894,7 +1100,7 @@ async def list_users_with_role(
 
 
 # ######################################################################
-#                      MODULES & FEATURE FLAGS
+#                           MODULES
 # ######################################################################
 
 
@@ -975,7 +1181,7 @@ async def disable_module(
     """
     Disable a module for the current school.
 
-    Cascades: all related feature flags are deactivated.
+    Marks the module subscription as disabled for the school.
     """
     service = ModuleService(db, redis)
     await service.disable_module(body["module_id"], user)

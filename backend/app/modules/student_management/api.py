@@ -62,6 +62,10 @@ from app.modules.student_management.schemas import (
     # Measurement schemas
     StudentMeasurementResponse,
     StudentMeasurementUpsert,
+    # Achievement schemas
+    AchievementCreate,
+    AchievementResponse,
+    AchievementVerifyResponse,
 )
 from app.modules.student_management.services import (
     StudentBulkService,
@@ -1120,3 +1124,84 @@ async def detect_duplicates(
 ) -> dict[str, Any]:
     svc = StudentBulkService(db)
     return await svc.detect_duplicates(user)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 8. STUDENT ACHIEVEMENTS
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+@router.get(
+    "/{student_id}/achievements",
+    response_model=list[AchievementResponse],
+    summary="List student achievements",
+    description=(
+        "Return paginated achievements for a student, newest first. "
+        "Parents may only view achievements for their linked children."
+    ),
+)
+async def list_achievements(
+    student_id: StudentId,
+    db: DbSession,
+    user: CurrentUser,
+    limit: int = Query(default=50, ge=1, le=100, description="Page size"),
+    offset: int = Query(default=0, ge=0, description="Offset"),
+) -> list[AchievementResponse]:
+    svc = StudentService(db)
+    rows = await svc.list_student_achievements(
+        student_id=student_id,
+        school_id=user["school_id"],
+        current_user=user,
+        limit=limit,
+        offset=offset,
+    )
+    return [AchievementResponse.model_validate(r) for r in rows]
+
+
+@router.post(
+    "/{student_id}/achievements",
+    response_model=AchievementResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Award an achievement",
+    description=(
+        "Create a new achievement record for a student. "
+        "`school_id` is derived from the JWT."
+    ),
+)
+async def award_achievement(
+    student_id: StudentId,
+    data: AchievementCreate,
+    db: DbSession,
+    user: CurrentUser,
+) -> AchievementResponse:
+    svc = StudentService(db)
+    achievement = await svc.award_achievement(
+        student_id=student_id,
+        school_id=user["school_id"],
+        data=data.model_dump(exclude_unset=True),
+        awarded_by_user_id=user["user_id"],
+    )
+    return AchievementResponse.model_validate(achievement)
+
+
+@router.patch(
+    "/{student_id}/achievements/{achievement_id}/verify",
+    response_model=AchievementVerifyResponse,
+    summary="Verify an achievement",
+    description=(
+        "Mark an existing achievement as verified. "
+        "Idempotent — returns error if already verified."
+    ),
+)
+async def verify_achievement(
+    student_id: StudentId,  # noqa: ARG001 — kept for URL consistency
+    achievement_id: int,
+    db: DbSession,
+    user: CurrentUser,
+) -> AchievementVerifyResponse:
+    svc = StudentService(db)
+    achievement = await svc.verify_achievement(
+        achievement_id=achievement_id,
+        school_id=user["school_id"],
+    )
+    return AchievementVerifyResponse.model_validate(achievement)

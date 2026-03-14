@@ -120,7 +120,6 @@ class SchoolRepository(BaseRepository[School]):
         limit: int = 50,
         offset: int = 0,
         is_active: bool | None = None,
-        is_suspended: bool | None = None,
     ) -> list[School]:
         """
         List schools with pagination and optional status filters.
@@ -129,7 +128,6 @@ class SchoolRepository(BaseRepository[School]):
             limit: Maximum rows to return.
             offset: Number of rows to skip.
             is_active: Filter on ``is_active`` flag.
-            is_suspended: Filter on ``is_suspended`` flag.
 
         Returns:
             List of :class:`School` instances.
@@ -137,8 +135,6 @@ class SchoolRepository(BaseRepository[School]):
         filters: dict[str, Any] = {}
         if is_active is not None:
             filters["is_active"] = is_active
-        if is_suspended is not None:
-            filters["is_suspended"] = is_suspended
         return await self.list(
             limit=limit, offset=offset, filters=filters,
         )
@@ -193,48 +189,56 @@ class SchoolRepository(BaseRepository[School]):
 
     async def suspend_school(self, school_id: int, reason: str) -> None:
         """
-        Suspend a school (sets ``is_suspended = True``).
+        Suspend a school via the configuration JSONB field.
+
+        There is no ``is_suspended`` column.  Suspension state is stored
+        in the ``configuration`` JSONB field.
 
         Args:
             school_id: School to suspend.
             reason: Human-readable suspension reason.
         """
-        stmt = (
-            update(School)
-            .where(School.school_id == school_id)
-            .values(is_suspended=True, suspension_reason=reason)
-        )
-        await self.session.execute(stmt)
+        school = await self.get(school_id)
+        if school is None:
+            return
+        configuration = dict(school.configuration or {})
+        configuration["suspended"] = True
+        configuration["suspended_reason"] = reason
+        configuration["suspended_at"] = dt.datetime.utcnow().isoformat()
+        school.configuration = configuration
+        school.is_active = False
         await self.session.flush()
 
     async def activate_school(self, school_id: int) -> None:
         """
         Reactivate a suspended school.
 
-        Clears both ``is_suspended`` and ``suspension_reason``.
+        Clears suspension keys from the ``configuration`` JSONB and
+        sets ``is_active = True``.
 
         Args:
             school_id: School to reactivate.
         """
-        stmt = (
-            update(School)
-            .where(School.school_id == school_id)
-            .values(is_suspended=False, suspension_reason=None)
-        )
-        await self.session.execute(stmt)
+        school = await self.get(school_id)
+        if school is None:
+            return
+        configuration = dict(school.configuration or {})
+        configuration.pop("suspended", None)
+        configuration.pop("suspended_reason", None)
+        configuration.pop("suspended_at", None)
+        school.configuration = configuration
+        school.is_active = True
         await self.session.flush()
 
     async def count_schools(
         self,
         is_active: bool | None = None,
-        is_suspended: bool | None = None,
     ) -> int:
         """
         Count schools matching the given filters.
 
         Args:
             is_active: Optional filter on ``is_active``.
-            is_suspended: Optional filter on ``is_suspended``.
 
         Returns:
             Number of matching schools.
@@ -242,8 +246,6 @@ class SchoolRepository(BaseRepository[School]):
         filters: dict[str, Any] = {}
         if is_active is not None:
             filters["is_active"] = is_active
-        if is_suspended is not None:
-            filters["is_suspended"] = is_suspended
         return await self.count(filters=filters)
 
     async def exists_school(self, school_id: int) -> bool:
@@ -362,13 +364,152 @@ class SchoolRepository(BaseRepository[School]):
     # ------------------------------------------------------------------
 
     async def list_owned_by(self, owner_id: UUID) -> list[School]:
-        """Return all schools created by this super_admin."""
+        """Return all schools (super_admin convenience query).
+
+        ``created_by`` was removed from the ``schools`` table; this now
+        returns *all* schools so that a super-admin dashboard still works.
+        """
         result = await self.session.execute(
             select(School)
-            .where(School.created_by == owner_id)
             .order_by(School.created_at.desc())
         )
         return list(result.scalars().all())
+
+    # ------------------------------------------------------------------
+    # Dashboard & Onboarding helpers
+    # ------------------------------------------------------------------
+
+    async def get_dashboard_kpis(
+        self,
+        school_id: int,
+    ) -> dict[str, Any]:
+        """
+        Return lightweight KPI counters for the admin dashboard.
+
+        Counts:
+        - ``total_profiles`` — active profiles in the school
+        - ``total_academic_years`` — total years defined
+        - ``active_academic_year`` — name of the currently active year (or ``None``)
+        - ``has_payment_configured`` — whether Razorpay keys are set
+
+        Returns:
+            Dict with the four KPI keys.
+        """
+        school = await self.get_with_years(school_id)
+        if school is None:
+            return {
+                "total_profiles": 0,
+                "total_academic_years": 0,
+                "active_academic_year": None,
+                "has_payment_configured": False,
+            }
+
+        profile_count_stmt = (
+            select(func.count())
+            .select_from(Profile)
+            .where(Profile.school_id == school_id, Profile.is_active.is_(True))
+        )
+        profile_count = (await self.session.execute(profile_count_stmt)).scalar_one()
+
+        active_year_name: str | None = None
+        for yr in school.academic_years:
+            if yr.is_active:
+                active_year_name = yr.name
+                break
+
+        return {
+            "total_profiles": profile_count,
+            "total_academic_years": len(school.academic_years),
+            "active_academic_year": active_year_name,
+            "has_payment_configured": school.razorpay_key_id_encrypted is not None,
+        }
+
+    async def get_onboarding_status(
+        self,
+        school_id: int,
+    ) -> dict[str, bool]:
+        """
+        Return a checklist of onboarding milestones.
+
+        Steps:
+        - ``school_profile_complete`` — name, city, state are non-null
+        - ``academic_year_created`` — at least one academic year exists
+        - ``payment_configured`` — Razorpay key-id is set
+        - ``first_staff_added`` — at least one non-admin profile exists
+
+        Returns:
+            Dict mapping milestone names to booleans.
+        """
+        school = await self.get_with_years(school_id)
+        if school is None:
+            return {
+                "school_profile_complete": False,
+                "academic_year_created": False,
+                "payment_configured": False,
+                "first_staff_added": False,
+            }
+
+        profile_complete = all([school.name, school.city, school.state])
+        academic_year_created = len(school.academic_years) > 0
+        payment_configured = school.razorpay_key_id_encrypted is not None
+
+        staff_count_stmt = (
+            select(func.count())
+            .select_from(Profile)
+            .where(Profile.school_id == school_id, Profile.is_active.is_(True))
+        )
+        staff_count = (await self.session.execute(staff_count_stmt)).scalar_one()
+
+        return {
+            "school_profile_complete": profile_complete,
+            "academic_year_created": academic_year_created,
+            "payment_configured": payment_configured,
+            "first_staff_added": staff_count > 1,  # excludes the admin themselves
+        }
+
+    async def get_activity_feed(
+        self,
+        school_id: int,
+        limit: int = 20,
+    ) -> list[AuditLog]:
+        """
+        Return the most recent audit entries for a school (via profile join).
+
+        Suitable for the admin dashboard "recent activity" widget.
+
+        Args:
+            school_id: Tenant isolation key (matched via profiles).
+            limit: Maximum entries to return.
+
+        Returns:
+            List of :class:`AuditLog` instances, newest first.
+        """
+        stmt = (
+            select(AuditLog)
+            .join(Profile, AuditLog.user_id == Profile.user_id)
+            .where(Profile.school_id == school_id)
+            .order_by(AuditLog.action_timestamp.desc())
+            .limit(limit)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def upload_logo(
+        self,
+        school_id: int,
+        logo_url: str,
+    ) -> School | None:
+        """
+        Set the ``logo_url`` for a school.
+
+        Args:
+            school_id: School to update.
+            logo_url: Public URL of the uploaded logo.
+
+        Returns:
+            Updated :class:`School` or ``None`` if not found.
+        """
+        return await self.update_school(school_id, {"logo_url": logo_url})
 
 
 # ======================================================================
@@ -401,19 +542,25 @@ class ProfileRepository(BaseRepository[Profile]):
     # ------------------------------------------------------------------
 
     async def get_profile(
-        self, user_id: UUID, school_id: int,
+        self, user_id: UUID, school_id: int | None = None,
     ) -> Profile | None:
         """
-        Get a profile by user_id within a school.
+        Get a profile by user_id, optionally within a school.
 
         Args:
             user_id: Supabase ``auth.users.id``.
-            school_id: Tenant isolation key.
+            school_id: Tenant isolation key.  Pass ``None`` for
+                cross-school admin lookups (e.g. admin password reset).
 
         Returns:
             :class:`Profile` or ``None``.
         """
-        return await self.get(user_id, school_id=school_id)
+        if school_id is not None:
+            return await self.get(user_id, school_id=school_id)
+        # Cross-school lookup — used only by admin operations
+        stmt = select(Profile).where(Profile.user_id == user_id)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
 
     async def get_profile_with_roles(
         self, user_id: UUID, school_id: int,
@@ -618,22 +765,63 @@ class ProfileRepository(BaseRepository[Profile]):
         self, user_id: UUID, school_id: int,
     ) -> None:
         """
-        Stamp ``last_login_at`` to the current time.
+        No-op — ``last_login_at`` column no longer exists on profiles.
+
+        Retained for API compatibility with callers that still invoke it.
+        """
+        return
+
+    async def get_profile_by_phone(
+        self, phone_number: str, school_id: int,
+    ) -> Profile | None:
+        """
+        Look up a profile by phone number within a school.
+
+        Used by the OTP forgot-password flow in the Auth module to
+        resolve a user's identity from their registered phone number.
 
         Args:
-            user_id: User who logged in.
+            phone_number: The phone number to search for.
             school_id: Tenant isolation key.
+
+        Returns:
+            :class:`Profile` or ``None`` if no matching profile exists.
         """
         stmt = (
-            update(Profile)
+            select(Profile)
             .where(
-                Profile.user_id == user_id,
+                Profile.phone_number == phone_number,
                 Profile.school_id == school_id,
             )
-            .values(last_login_at=func.now())
         )
-        await self.session.execute(stmt)
-        await self.session.flush()
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_profile_by_username(
+        self, username: str, school_id: int,
+    ) -> Profile | None:
+        """
+        Look up a profile by username within a school.
+
+        Used by the Auth module's forgot-password and verify-OTP flows
+        to resolve a user's identity without going through Supabase.
+
+        Args:
+            username: The username to search for.
+            school_id: Tenant isolation key.
+
+        Returns:
+            :class:`Profile` or ``None`` if no matching profile exists.
+        """
+        stmt = (
+            select(Profile)
+            .where(
+                Profile.username == username,
+                Profile.school_id == school_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
 
     async def bulk_create_profiles(
         self,
@@ -655,6 +843,92 @@ class ProfileRepository(BaseRepository[Profile]):
             DuplicateResourceError: If any profile violates a unique constraint.
         """
         return await self.bulk_create(profiles_data, resource_type="Profile")
+
+    # ------------------------------------------------------------------
+    # Filtered listing & deactivation helpers
+    # ------------------------------------------------------------------
+
+    async def list_profiles_filtered(
+        self,
+        school_id: int,
+        *,
+        is_active: bool | None = None,
+        role_name: str | None = None,
+        search: str | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[Profile]:
+        """
+        List profiles with optional filters (active flag, role, free-text search).
+
+        Args:
+            school_id: Tenant isolation key.
+            is_active: ``True``/``False`` to filter; ``None`` returns all.
+            role_name: Filter to profiles holding this role (via ``user_roles``).
+            search: Case-insensitive substring match on ``first_name`` or
+                ``last_name``.
+            limit: Maximum rows.
+            offset: Rows to skip.
+
+        Returns:
+            List of :class:`Profile` instances.
+        """
+        stmt = (
+            select(Profile)
+            .where(Profile.school_id == school_id)
+        )
+
+        if is_active is not None:
+            stmt = stmt.where(Profile.is_active.is_(is_active))
+
+        if role_name is not None:
+            stmt = (
+                stmt
+                .join(UserRole, Profile.user_id == UserRole.user_id)
+                .join(Role, UserRole.role_id == Role.role_id)
+                .where(Role.role_name == role_name)
+            )
+
+        if search:
+            pattern = f"%{search}%"
+            stmt = stmt.where(
+                Profile.first_name.ilike(pattern)
+                | Profile.last_name.ilike(pattern)
+            )
+
+        stmt = stmt.order_by(Profile.created_at.desc()).limit(limit).offset(offset)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def deactivate_and_revoke_all_roles(
+        self,
+        user_id: UUID,
+        school_id: int,
+    ) -> bool:
+        """
+        Deactivate a profile and remove all its role assignments atomically.
+
+        Args:
+            user_id: Profile to deactivate.
+            school_id: Tenant isolation key — ensures profile belongs to school.
+
+        Returns:
+            ``True`` if the profile existed and was deactivated.
+        """
+        profile = await self.get_by_school(user_id, school_id)
+        if profile is None:
+            return False
+
+        profile.is_active = False
+
+        # Revoke every role assignment
+        revoke_stmt = (
+            delete(UserRole)
+            .where(UserRole.user_id == user_id)
+        )
+        await self.session.execute(revoke_stmt)
+        await self.session.flush()
+        return True
 
 
 # ======================================================================
@@ -707,22 +981,14 @@ class RoleRepository(BaseRepository[Role]):
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def list_roles(
-        self, is_system_role: bool | None = None,
-    ) -> list[Role]:
+    async def list_roles(self) -> list[Role]:
         """
         List all platform roles.
-
-        Args:
-            is_system_role: Optional filter on built-in roles.
 
         Returns:
             List of :class:`Role` instances.
         """
-        filters: dict[str, Any] = {}
-        if is_system_role is not None:
-            filters["is_system_role"] = is_system_role
-        return await self.list(filters=filters)
+        return await self.list()
 
     async def exists_role(self, role_id: int) -> bool:
         """
@@ -777,7 +1043,6 @@ class RoleRepository(BaseRepository[Role]):
         self,
         user_id: UUID,
         role_id: int,
-        assigned_by: UUID | None = None,
     ) -> UserRole:
         """
         Assign a role to a user.
@@ -785,7 +1050,6 @@ class RoleRepository(BaseRepository[Role]):
         Args:
             user_id: User receiving the role.
             role_id: Role to assign.
-            assigned_by: User performing the assignment.
 
         Returns:
             The new :class:`UserRole` record.
@@ -797,7 +1061,6 @@ class RoleRepository(BaseRepository[Role]):
             user_role = UserRole(
                 user_id=user_id,
                 role_id=role_id,
-                assigned_by=assigned_by,
             )
             self.session.add(user_role)
             await self.session.flush()
@@ -887,8 +1150,7 @@ class RoleRepository(BaseRepository[Role]):
         """
         Bulk-assign roles to multiple users.
 
-        Each dict should contain ``user_id``, ``role_id``, and optionally
-        ``assigned_by``.
+        Each dict should contain ``user_id`` and ``role_id``.
 
         Args:
             assignments: List of role assignment dicts.
@@ -1827,18 +2089,18 @@ class AuditRepository(BaseRepository[AuditLog]):
     """
     Data-access layer for :class:`AuditLog` and :class:`LoginAttempt`.
 
-    ``audit_logs`` is a **partitioned table** — queries hit the parent
-    table and PostgreSQL routes to the correct monthly partition.
+    ``audits`` is the audit trail table.  There is NO ``school_id``
+    column — scoping is done via JOIN to ``profiles``.
 
     ``login_attempts`` is **global** (pre-authentication — no school
     context yet).
     """
 
     model = AuditLog
-    pk_field = "id"
-    school_id_field = "school_id"
+    pk_field = "audit_id"
+    school_id_field = None          # audits has NO school_id column
     supports_soft_delete = False
-    default_order_field = "created_at"
+    default_order_field = "action_timestamp"
     default_order_desc = True
 
     # ------------------------------------------------------------------
@@ -1849,8 +2111,8 @@ class AuditRepository(BaseRepository[AuditLog]):
         """
         Log a user action.
 
-        PostgreSQL routes the INSERT to the correct monthly partition
-        based on ``created_at``.
+        Accepts a dict with legacy field names (``action``, ``created_at``,
+        ``school_id``) and remaps them to real column names before INSERT.
 
         Args:
             log_data: Column values for the audit entry.
@@ -1858,7 +2120,20 @@ class AuditRepository(BaseRepository[AuditLog]):
         Returns:
             Newly created :class:`AuditLog`.
         """
-        entry = AuditLog(**log_data)
+        # Remap legacy field names to real column names
+        data = dict(log_data)
+        # school_id doesn't exist on audits — drop it silently
+        data.pop("school_id", None)
+        # Remap 'action' -> 'action_type'
+        if "action" in data and "action_type" not in data:
+            data["action_type"] = data.pop("action")
+        # Remap 'created_at' -> 'action_timestamp'
+        if "created_at" in data and "action_timestamp" not in data:
+            data["action_timestamp"] = data.pop("created_at")
+        # Drop fields that don't exist on audits
+        for key in ("changes", "user_agent", "request_id"):
+            data.pop(key, None)
+        entry = AuditLog(**data)
         self.session.add(entry)
         await self.session.flush()
         return entry
@@ -1870,44 +2145,46 @@ class AuditRepository(BaseRepository[AuditLog]):
         offset: int = 0,
         user_id: UUID | None = None,
         table_name: str | None = None,
-        action: str | None = None,
+        action_type: str | None = None,
         start_date: dt.datetime | None = None,
         end_date: dt.datetime | None = None,
     ) -> list[AuditLog]:
         """
         List audit logs with comprehensive filtering.
 
-        Including ``created_at`` in filters enables partition pruning.
+        School scoping is achieved by joining to the ``profiles`` table
+        (audits no longer carries ``school_id``).
 
         Args:
-            school_id: Tenant isolation key.
+            school_id: Tenant isolation key (matched via ``profiles``).
             limit: Maximum rows.
             offset: Rows to skip.
             user_id: Filter to a specific user.
             table_name: Filter to a specific table.
-            action: Filter by action type (CREATE/UPDATE/DELETE/…).
-            start_date: Inclusive lower bound on ``created_at``.
-            end_date: Inclusive upper bound on ``created_at``.
+            action_type: Filter by action type (CREATE/UPDATE/DELETE/…).
+            start_date: Inclusive lower bound on ``action_timestamp``.
+            end_date: Inclusive upper bound on ``action_timestamp``.
 
         Returns:
             List of :class:`AuditLog` instances.
         """
         stmt = (
             select(AuditLog)
-            .where(AuditLog.school_id == school_id)
-            .order_by(AuditLog.created_at.desc())
+            .join(Profile, AuditLog.user_id == Profile.user_id)
+            .where(Profile.school_id == school_id)
+            .order_by(AuditLog.action_timestamp.desc())
         )
 
         if user_id is not None:
             stmt = stmt.where(AuditLog.user_id == user_id)
         if table_name is not None:
             stmt = stmt.where(AuditLog.table_name == table_name)
-        if action is not None:
-            stmt = stmt.where(AuditLog.action == action)
+        if action_type is not None:
+            stmt = stmt.where(AuditLog.action_type == action_type)
         if start_date is not None:
-            stmt = stmt.where(AuditLog.created_at >= start_date)
+            stmt = stmt.where(AuditLog.action_timestamp >= start_date)
         if end_date is not None:
-            stmt = stmt.where(AuditLog.created_at <= end_date)
+            stmt = stmt.where(AuditLog.action_timestamp <= end_date)
 
         stmt = stmt.limit(limit).offset(offset)
         result = await self.session.execute(stmt)
@@ -1918,7 +2195,7 @@ class AuditRepository(BaseRepository[AuditLog]):
         school_id: int,
         user_id: UUID | None = None,
         table_name: str | None = None,
-        action: str | None = None,
+        action_type: str | None = None,
         start_date: dt.datetime | None = None,
         end_date: dt.datetime | None = None,
     ) -> int:
@@ -1926,12 +2203,12 @@ class AuditRepository(BaseRepository[AuditLog]):
         Count audit log entries matching the given filters.
 
         Args:
-            school_id: Tenant isolation key.
+            school_id: Tenant isolation key (matched via ``profiles``).
             user_id: Filter to a specific user.
             table_name: Filter to a specific table.
-            action: Filter by action type.
-            start_date: Inclusive lower bound on ``created_at``.
-            end_date: Inclusive upper bound on ``created_at``.
+            action_type: Filter by action type.
+            start_date: Inclusive lower bound on ``action_timestamp``.
+            end_date: Inclusive upper bound on ``action_timestamp``.
 
         Returns:
             Number of matching audit log entries.
@@ -1939,18 +2216,19 @@ class AuditRepository(BaseRepository[AuditLog]):
         stmt = (
             select(func.count())
             .select_from(AuditLog)
-            .where(AuditLog.school_id == school_id)
+            .join(Profile, AuditLog.user_id == Profile.user_id)
+            .where(Profile.school_id == school_id)
         )
         if user_id is not None:
             stmt = stmt.where(AuditLog.user_id == user_id)
         if table_name is not None:
             stmt = stmt.where(AuditLog.table_name == table_name)
-        if action is not None:
-            stmt = stmt.where(AuditLog.action == action)
+        if action_type is not None:
+            stmt = stmt.where(AuditLog.action_type == action_type)
         if start_date is not None:
-            stmt = stmt.where(AuditLog.created_at >= start_date)
+            stmt = stmt.where(AuditLog.action_timestamp >= start_date)
         if end_date is not None:
-            stmt = stmt.where(AuditLog.created_at <= end_date)
+            stmt = stmt.where(AuditLog.action_timestamp <= end_date)
         result = await self.session.execute(stmt)
         return result.scalar_one()
 
@@ -1964,7 +2242,7 @@ class AuditRepository(BaseRepository[AuditLog]):
         Get the full change history for a specific record.
 
         Args:
-            school_id: Tenant isolation key.
+            school_id: Tenant isolation key (matched via ``profiles``).
             table_name: Affected table.
             record_id: Primary key of the record (as string).
 
@@ -1973,12 +2251,13 @@ class AuditRepository(BaseRepository[AuditLog]):
         """
         stmt = (
             select(AuditLog)
+            .join(Profile, AuditLog.user_id == Profile.user_id)
             .where(
-                AuditLog.school_id == school_id,
+                Profile.school_id == school_id,
                 AuditLog.table_name == table_name,
                 AuditLog.record_id == record_id,
             )
-            .order_by(AuditLog.created_at.asc())
+            .order_by(AuditLog.action_timestamp.asc())
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
@@ -1993,7 +2272,7 @@ class AuditRepository(BaseRepository[AuditLog]):
         Get recent actions by a specific user.
 
         Args:
-            school_id: Tenant isolation key.
+            school_id: Tenant isolation key (matched via ``profiles``).
             user_id: User whose actions to retrieve.
             limit: Maximum rows.
 
@@ -2002,11 +2281,12 @@ class AuditRepository(BaseRepository[AuditLog]):
         """
         stmt = (
             select(AuditLog)
+            .join(Profile, AuditLog.user_id == Profile.user_id)
             .where(
-                AuditLog.school_id == school_id,
+                Profile.school_id == school_id,
                 AuditLog.user_id == user_id,
             )
-            .order_by(AuditLog.created_at.desc())
+            .order_by(AuditLog.action_timestamp.desc())
             .limit(limit)
         )
         result = await self.session.execute(stmt)
@@ -2075,16 +2355,21 @@ class AuditRepository(BaseRepository[AuditLog]):
 
     async def count_failed_attempts(
         self,
-        email: str,
-        ip_address: str,
+        email: str | None = None,
+        ip_address: str | None = None,
         minutes: int = 15,
     ) -> int:
         """
         Count recent failed login attempts for brute-force protection.
 
+        Supports independent filtering: provide *email* alone to count
+        all failed attempts for that email regardless of IP, or
+        *ip_address* alone to count all failed attempts from that IP
+        regardless of email.
+
         Args:
-            email: Target email.
-            ip_address: Source IP address.
+            email: Target email (optional).
+            ip_address: Source IP address (optional).
             minutes: Lookback window in minutes.
 
         Returns:
@@ -2095,12 +2380,15 @@ class AuditRepository(BaseRepository[AuditLog]):
             select(func.count())
             .select_from(LoginAttempt)
             .where(
-                LoginAttempt.email == email,
-                LoginAttempt.ip_address == ip_address,
                 LoginAttempt.success.is_(False),
                 LoginAttempt.attempt_time >= cutoff,
             )
         )
+        if email is not None:
+            stmt = stmt.where(LoginAttempt.email == email)
+        if ip_address is not None:
+            stmt = stmt.where(LoginAttempt.ip_address == ip_address)
+
         result = await self.session.execute(stmt)
         return result.scalar_one()
 
