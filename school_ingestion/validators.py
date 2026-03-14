@@ -101,7 +101,7 @@ def generate_username(full_name: str) -> str:
     name = _TITLE_RE.sub("", full_name.strip())
     parts = name.strip().split()
     if len(parts) >= 2:
-        return f"{parts[0].lower()}.{parts[-1].lower()}"
+        return f"{parts[0].lower()}_{parts[-1].lower()}"
     return parts[0].lower() if parts else "user"
 
 

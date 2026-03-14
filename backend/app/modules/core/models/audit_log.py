@@ -14,7 +14,7 @@ import datetime as dt
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, Integer, String, Text, func, BigInteger
 from sqlalchemy.dialects.postgresql import INET, JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -49,18 +49,19 @@ class AuditLog(Base):
         Caller IP address.
     """
 
-    __tablename__ = "audits"
+    __tablename__ = "audit_logs"
 
-    audit_id: Mapped[int] = mapped_column(
-        Integer,
+    id: Mapped[int] = mapped_column(
+        BigInteger,
         primary_key=True,
         autoincrement=True,
     )
+    school_id: Mapped[int] = mapped_column(Integer, nullable=False)
     user_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         nullable=True,
     )
-    action_type: Mapped[str] = mapped_column(
+    action: Mapped[str] = mapped_column(
         String,
         nullable=False,
         comment="CREATE | UPDATE | DELETE | LOGIN | EXPORT | etc.",
@@ -80,7 +81,7 @@ class AuditLog(Base):
     new_data: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB, nullable=True,
     )
-    action_timestamp: Mapped[dt.datetime] = mapped_column(
+    created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
@@ -90,7 +91,7 @@ class AuditLog(Base):
 
     def __repr__(self) -> str:
         return (
-            f"<AuditLog(audit_id={self.audit_id}, action_type={self.action_type!r}, "
+            f"<AuditLog(audit_id={self.id}, action_type={self.action!r}, "
             f"table={self.table_name!r})>"
         )
 

@@ -4,7 +4,6 @@ Auth Router — 13 endpoints covering authentication & user provisioning.
 Public (no JWT):
     POST /auth/login
     POST /auth/refresh
-    POST /auth/signup/principal
     POST /auth/forgot-password
     POST /auth/verify-otp
     POST /auth/reset-password
@@ -33,7 +32,7 @@ from app.core.exceptions import RateLimitExceededError
 from app.core.security import generate_request_id
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user, require_role
-from app.events import get_http_client
+from app.infrastructure.http_client import get_http_client
 from app.infrastructure import sms_client as _sms_client_singleton
 from app.infrastructure.otp_store import OTPStore
 from app.infrastructure.redis_client import RedisClient, get_redis
@@ -45,7 +44,6 @@ from app.modules.auth.schemas import (
     LoginRequest,
     LoginResponse,
     MeResponse,
-    PrincipalSignupRequest,
     RefreshRequest,
     ResetPasswordRequest,
     TokenPair,
@@ -127,40 +125,6 @@ async def refresh_token(
 ) -> TokenPair:
     """Exchange a refresh token for a new token pair."""
     return await service.refresh_token(body)
-
-
-_SIGNUP_RATE_LIMIT_MAX = 3        # max attempts per IP
-_SIGNUP_RATE_LIMIT_WINDOW = 3600  # 1-hour window in seconds
-
-
-@router.post(
-    "/signup/principal",
-    response_model=LoginResponse,
-    status_code=201,
-    summary="Principal self-registration (creates school + admin)",
-)
-async def principal_signup(
-    body: PrincipalSignupRequest,
-    request: Request,
-    redis: RedisClient = Depends(get_redis),
-    service: AuthService = Depends(_get_auth_service),
-) -> LoginResponse:
-    """Atomic school + principal creation with auto-login."""
-    ip, rid = _extract_request_context(request)
-
-    # Strict per-IP rate limit: 3 requests per hour
-    rate_key = f"ip:{ip}:signup_principal_rate"
-    current_count = await redis.incr(rate_key)
-    if current_count is not None:
-        if current_count == 1:
-            await redis.expire(rate_key, _SIGNUP_RATE_LIMIT_WINDOW)
-        if current_count > _SIGNUP_RATE_LIMIT_MAX:
-            remaining_ttl = await redis.ttl(rate_key)
-            raise RateLimitExceededError(
-                retry_after=max(remaining_ttl, 1) if remaining_ttl > 0 else _SIGNUP_RATE_LIMIT_WINDOW,
-            )
-
-    return await service.principal_signup(body, ip_address=ip, request_id=rid)
 
 
 @router.post(

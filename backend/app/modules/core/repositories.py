@@ -35,9 +35,10 @@ from __future__ import annotations
 import datetime as dt
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, update, cast
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
+from sqlalchemy.dialects.postgresql import INET
 
 from app.core.exceptions import DuplicateResourceError
 from app.db.base_repository import BaseRepository
@@ -2122,16 +2123,13 @@ class AuditRepository(BaseRepository[AuditLog]):
         """
         # Remap legacy field names to real column names
         data = dict(log_data)
-        # school_id doesn't exist on audits — drop it silently
-        data.pop("school_id", None)
-        # Remap 'action' -> 'action_type'
-        if "action" in data and "action_type" not in data:
-            data["action_type"] = data.pop("action")
-        # Remap 'created_at' -> 'action_timestamp'
-        if "created_at" in data and "action_timestamp" not in data:
-            data["action_timestamp"] = data.pop("created_at")
-        # Drop fields that don't exist on audits
-        for key in ("changes", "user_agent", "request_id"):
+        # Remap legacy key names callers may still pass
+        if "action_type" in data and "action" not in data:
+            data["action"] = data.pop("action_type")
+        if "action_timestamp" in data and "created_at" not in data:
+            data["created_at"] = data.pop("action_timestamp")
+        # Drop keys that are not columns on AuditLog
+        for key in ("request_id_str",):
             data.pop(key, None)
         entry = AuditLog(**data)
         self.session.add(entry)
@@ -2387,7 +2385,7 @@ class AuditRepository(BaseRepository[AuditLog]):
         if email is not None:
             stmt = stmt.where(LoginAttempt.email == email)
         if ip_address is not None:
-            stmt = stmt.where(LoginAttempt.ip_address == ip_address)
+            stmt = stmt.where(LoginAttempt.ip_address == cast(ip_address, INET))
 
         result = await self.session.execute(stmt)
         return result.scalar_one()

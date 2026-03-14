@@ -549,3 +549,13 @@ class HttpClient:
             return host
         except Exception:
             return "external-service"
+
+
+# Module-level singleton — initialised by events.py lifespan via connect()
+_http_client_instance: HttpClient = HttpClient()
+
+
+def get_http_client() -> httpx.AsyncClient:
+    """Return the raw httpx.AsyncClient. Raises RuntimeError if not yet connected."""
+    client = _http_client_instance._ensure_connected()
+    return client

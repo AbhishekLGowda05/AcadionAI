@@ -285,6 +285,8 @@ class AuthService:
         self, user_id: str, new_password: str,
     ) -> None:
         """Update a user's password via Supabase Admin API."""
+        import httpx as _httpx
+
         url = f"{settings.SUPABASE_URL}/auth/v1/admin/users/{user_id}"
         headers = {
             "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
@@ -294,7 +296,8 @@ class AuthService:
         payload = {"password": new_password}
 
         try:
-            resp = await self.http_client.patch(url, json=payload, headers=headers)
+            async with _httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.patch(url, json=payload, headers=headers)
 
             if resp.status_code not in (200, 201):
                 raise ExternalServiceError(
@@ -738,6 +741,8 @@ class AuthService:
 
         profile = await self.profile_repo.get_profile(_UUID(user_id), school_id)
         if profile is None:
+            raise ResourceNotFoundError(resource_type="Profile", resource_id=user_id)
+        if profile.username is None:
             raise ResourceNotFoundError(resource_type="Profile", resource_id=user_id)
         dummy_email = self._build_dummy_email(profile.username, school_id)
 

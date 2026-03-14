@@ -152,9 +152,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         raise
 
     # ---- 4b. HTTP Client ----
-    from app.infrastructure import http_client as _http_client
+    from app.infrastructure.http_client import _http_client_instance
     try:
-        await _http_client.connect()
+        await _http_client_instance.connect()
         logger.info("HTTP client initialised")
     except Exception as exc:
         # Non-fatal — external API calls will fail but app can serve DB routes
@@ -218,8 +218,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Close HTTP client first (may have inflight requests to cancel)
     try:
-        from app.infrastructure import http_client as _http_client_shutdown
-        await _http_client_shutdown.disconnect()
+        await _http_client_instance.disconnect()
         logger.info("HTTP client closed")
     except Exception as exc:
         logger.warning("Error closing HTTP client: %s", exc)
