@@ -1046,34 +1046,35 @@ class RoleRepository(BaseRepository[Role]):
         role_id: int,
     ) -> UserRole:
         """
-        Assign a role to a user.
+        Assign a role to a user (idempotent).
+
+        Uses ``INSERT … ON CONFLICT DO NOTHING`` so the operation is safe
+        whether the row is brand-new or was already inserted by the
+        ``assign_role_on_profile_create`` DB trigger.  No ``IntegrityError``
+        is ever raised, and the session transaction is never disturbed.
 
         Args:
             user_id: User receiving the role.
             role_id: Role to assign.
 
         Returns:
-            The new :class:`UserRole` record.
-
-        Raises:
-            DuplicateResourceError: If the assignment already exists.
+            The :class:`UserRole` record (new or pre-existing).
         """
-        try:
-            user_role = UserRole(
-                user_id=user_id,
-                role_id=role_id,
-            )
-            self.session.add(user_role)
-            await self.session.flush()
-            await self.session.refresh(user_role)
-            return user_role
-        except IntegrityError as exc:
-            await self.session.rollback()
-            raise DuplicateResourceError(
-                resource_type="UserRole",
-                conflicting_field="user_id, role_id",
-                details={"user_id": str(user_id), "role_id": role_id},
-            ) from exc
+        from sqlalchemy import text
+        await self.session.execute(
+            text(
+                "INSERT INTO user_roles (user_id, role_id, assigned_at) "
+                "VALUES (:user_id, :role_id, NOW()) "
+                "ON CONFLICT (user_id, role_id) DO NOTHING"
+            ),
+            {"user_id": str(user_id), "role_id": role_id},
+        )
+        stmt = select(UserRole).where(
+            UserRole.user_id == user_id,
+            UserRole.role_id == role_id,
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
 
     async def revoke_role(self, user_id: UUID, role_id: int) -> None:
         """
@@ -2098,10 +2099,10 @@ class AuditRepository(BaseRepository[AuditLog]):
     """
 
     model = AuditLog
-    pk_field = "audit_id"
-    school_id_field = None          # audits has NO school_id column
+    pk_field = "id"
+    school_id_field = "school_id"
     supports_soft_delete = False
-    default_order_field = "action_timestamp"
+    default_order_field = "created_at"
     default_order_desc = True
 
     # ------------------------------------------------------------------
@@ -2131,6 +2132,11 @@ class AuditRepository(BaseRepository[AuditLog]):
         # Drop keys that are not columns on AuditLog
         for key in ("request_id_str",):
             data.pop(key, None)
+        data.pop("created_at", None)
+        if "ip_address" in data and data["ip_address"] is not None:
+            from sqlalchemy.dialects.postgresql import INET as _INET
+            from sqlalchemy import cast as _cast
+            data["ip_address"] = _cast(data["ip_address"], _INET)
         entry = AuditLog(**data)
         self.session.add(entry)
         await self.session.flush()

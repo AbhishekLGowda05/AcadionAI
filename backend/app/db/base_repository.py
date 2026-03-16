@@ -298,7 +298,6 @@ class BaseRepository(Generic[ModelT]):
             await self.session.refresh(instance)
             return instance
         except IntegrityError as exc:
-            await self.session.rollback()
             raise self._translate_integrity_error(
                 exc, resource_type, conflicting_field,
             ) from exc

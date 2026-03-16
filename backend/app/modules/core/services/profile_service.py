@@ -816,6 +816,7 @@ class ProfileService:
                 else "CREATE_STAFF"
             )
             await self.audit_repo.log_action({
+                "school_id": school_id,
                 "user_id": current_user["user_id"],
                 "action": action_name,
                 "table_name": "profiles",
@@ -833,7 +834,14 @@ class ProfileService:
             return ProfileResponse.model_validate(profile)
 
         except Exception:
-            await self.session.rollback()
+            try:
+                await self.session.rollback()
+            except Exception:
+                pass
+            try:
+                await self.session.close()
+            except Exception:
+                pass
             # Compensating action: delete Supabase user if it was created
             # but the DB transaction failed
             if supabase_user_created and created_supabase_user_id:
