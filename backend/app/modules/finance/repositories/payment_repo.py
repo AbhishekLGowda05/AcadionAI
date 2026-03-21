@@ -34,7 +34,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.logging import get_logger
 from app.db.base_repository import BaseRepository
-from app.modules.finance.models.payment import (
+from app.modules.finance.models import (
     Payment,
     PaymentAllocation,
     ReceiptBookSequence,

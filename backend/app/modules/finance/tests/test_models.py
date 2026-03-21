@@ -31,7 +31,7 @@ import pytest
 class TestInvoiceModel:
 
     def _invoice(self, **kwargs):
-        from app.modules.finance.models.invoice import Invoice
+        from app.modules.finance.models import Invoice
         inv = Invoice.__new__(Invoice)
         defaults = {
             "id": 1,
@@ -118,7 +118,7 @@ class TestInvoiceModel:
 class TestFeeLateFeeLogModel:
 
     def _log(self, **kwargs):
-        from app.modules.finance.models.late_fee import FeeLateFeeLog
+        from app.modules.finance.models import FeeLateFeeLog
         log = FeeLateFeeLog.__new__(FeeLateFeeLog)
         defaults = {
             "id": 1,
@@ -181,7 +181,7 @@ class TestFeeLateFeeLogModel:
 class TestExpenseVoucherModel:
 
     def _voucher(self, status: str = "pending"):
-        from app.modules.finance.models.voucher import ExpenseVoucher
+        from app.modules.finance.models import ExpenseVoucher
         v = ExpenseVoucher.__new__(ExpenseVoucher)
         v.id = 1
         v.status = status
@@ -220,7 +220,7 @@ class TestExpenseVoucherModel:
 class TestPaymentModel:
 
     def _payment(self, **kwargs):
-        from app.modules.finance.models.payment import Payment
+        from app.modules.finance.models import Payment
 
         class MockAllocation:
             def __init__(self, amount):
@@ -255,7 +255,7 @@ class TestPaymentModel:
         assert p.is_online is True
 
     def test_total_allocated_sums_allocations(self):
-        from app.modules.finance.models.payment import PaymentAllocation
+        from app.modules.finance.model import PaymentAllocation
 
         a1 = PaymentAllocation.__new__(PaymentAllocation)
         a1.amount_allocated = Decimal("3000.00")
@@ -270,7 +270,7 @@ class TestPaymentModel:
         assert p.total_allocated == Decimal("0.00")
 
     def test_unallocated_amount_calculation(self):
-        from app.modules.finance.models.payment import PaymentAllocation
+        from app.modules.finance.models import PaymentAllocation
 
         a = PaymentAllocation.__new__(PaymentAllocation)
         a.amount_allocated = Decimal("3000.00")
@@ -287,7 +287,7 @@ class TestPaymentModel:
 class TestFeeTemplateComponentModel:
 
     def _ftc(self, **kwargs):
-        from app.modules.finance.models.fee_structure import FeeTemplateComponent, FeeComponent
+        from app.modules.finance.models import FeeTemplateComponent, FeeComponent
 
         comp = FeeComponent.__new__(FeeComponent)
         comp.gst_rate = Decimal(kwargs.pop("component_gst_rate", "5.00"))
@@ -343,7 +343,7 @@ class TestFeeTemplateComponentModel:
 class TestFeePaymentPolicyModel:
 
     def _policy(self, **kwargs):
-        from app.modules.finance.models.fee_structure import FeePaymentPolicy
+        from app.modules.finance.models import FeePaymentPolicy
         p = FeePaymentPolicy.__new__(FeePaymentPolicy)
         defaults = {
             "late_fee_type": "flat_per_day",
@@ -378,7 +378,7 @@ class TestFeePaymentPolicyModel:
 class TestStudentFeeOverrideModel:
 
     def _override(self, **kwargs):
-        from app.modules.finance.models.discount import StudentFeeOverride
+        from app.modules.finance.models import StudentFeeOverride
         o = StudentFeeOverride.__new__(StudentFeeOverride)
         defaults = {
             "id": 1,
@@ -449,7 +449,7 @@ class TestStudentFeeOverrideModel:
 class TestDiscountModel:
 
     def _discount(self, **kwargs):
-        from app.modules.finance.models.discount import Discount
+        from app.modules.finance.models import Discount
         d = Discount.__new__(Discount)
         defaults = {
             "id": 1,
@@ -507,7 +507,7 @@ class TestDiscountModel:
 class TestFeeTermModel:
 
     def _term(self, term_number: int = 1):
-        from app.modules.finance.models.fee_structure import FeeTerm
+        from app.modules.finance.models import FeeTerm
         t = FeeTerm.__new__(FeeTerm)
         t.id = 1
         t.term_number = term_number

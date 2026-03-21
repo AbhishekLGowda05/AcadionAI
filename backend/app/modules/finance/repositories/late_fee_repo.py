@@ -32,7 +32,7 @@ from sqlalchemy import and_, func, select
 
 from app.core.logging import get_logger
 from app.db.base_repository import BaseRepository
-from app.modules.finance.models.late_fee import FeeLateFeeLog
+from app.modules.finance.models import FeeLateFeeLog
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -240,7 +240,7 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
         )
         if class_id is not None:
             # Join to invoices to filter by class_id
-            from app.modules.finance.models.invoice import Invoice
+            from app.modules.finance.models import Invoice
 
             stmt = stmt.join(
                 Invoice, FeeLateFeeLog.invoice_id == Invoice.id
@@ -328,7 +328,7 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
         Sum of all applied late fees for a school+year.
         Used by the late fee report summary.
         """
-        from app.modules.finance.models.invoice import Invoice
+        from app.modules.finance.models import Invoice
 
         stmt = (
             select(func.coalesce(func.sum(FeeLateFeeLog.late_fee_amount), 0))

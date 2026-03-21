@@ -24,7 +24,7 @@ from sqlalchemy import func, or_, select, text
 
 from app.core.logging import get_logger
 from app.db.base_repository import BaseRepository
-from app.modules.finance.models.tally import TallyLedgerMapping
+from app.modules.finance.models import TallyLedgerMapping
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession

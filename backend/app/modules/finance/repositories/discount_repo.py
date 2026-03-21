@@ -23,7 +23,7 @@ from sqlalchemy import and_, func, or_, select
 
 from app.core.logging import get_logger
 from app.db.base_repository import BaseRepository
-from app.modules.finance.models.discount import (
+from app.modules.finance.models import (
     Discount,
     StudentFeeDiscount,
     StudentFeeOverride,

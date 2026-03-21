@@ -60,7 +60,7 @@ from sqlalchemy.orm import Mapped, relationship
 from app.db.base import Base
 from app.core.mixins import SchoolIsolatedMixin, TimestampMixin
 if TYPE_CHECKING:
-    from app.modules.finance.models.fee_structure import FeeComponent
+    from app.modules.finance.models import FeeComponent
 
 
 # ──────────────────────────────────────────────────────────────────────────────

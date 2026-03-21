@@ -43,11 +43,11 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from app.db.base import Base
 from app.core.mixins import SchoolIsolatedMixin, TimestampMixin
 if TYPE_CHECKING:
-    from app.modules.finance.models.discount import Discount, StudentFeeOverride
-    from app.modules.finance.models.invoice import Invoice, InvoicePdfTemplate
-    from app.modules.finance.models.payment import PaymentAllocation
-    from app.modules.finance.models.transport_zone import TransportFeeZone
-    from app.modules.finance.models.tally import TallyLedgerMapping
+    from app.modules.finance.models import Discount, StudentFeeOverride
+    from app.modules.finance.models import Invoice, InvoicePdfTemplate
+    from app.modules.finance.models import PaymentAllocation
+    from app.modules.finance.models import TransportFeeZone
+    from app.modules.finance.models import TallyLedgerMapping
 
 
 # ──────────────────────────────────────────────────────────────────────────────
