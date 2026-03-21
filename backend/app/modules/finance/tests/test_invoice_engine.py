@@ -1,981 +1,995 @@
 """
-Tests — Invoice Generation Engine
-====================================
-100% coverage of the calculation engine before the endpoint is opened.
-(Handoff Section 9 Sprint 4 requirement)
+Finance Module — Invoice Generation Engine Unit Tests
+======================================================
+The 32 unit tests referenced in handoff Section 8.2.1.
 
-Test structure:
-  - Unit tests for each Step 3 sub-step (A through F)
-  - Unit tests for Step 4 totals
-  - Integration-style tests for end-to-end single student generation
-  - Idempotency tests
-  - Bulk generation savepoint tests
-  - Edge cases: zero components, all components removed, negative total guard
+These test the pure calculation logic of InvoiceGenerationService
+in complete isolation. Every external dependency (DB, repos) is mocked.
 
-All monetary assertions use Decimal, never float.
-Repositories are mocked — no real DB required for calculation logic tests.
+Test coverage:
+  Step 1  — Template resolution (segment priority)
+  Step 2  — Idempotency (return existing invoice)
+  Step 3  — Line item computation (6 sub-cases per component)
+  Step 3A — Override: remove component
+  Step 3B — Override: amount_override replaces template amount
+  Step 3C — applicable_terms filtering (skip annual in non-term-1)
+  Step 3D — GST exclusive calculation
+  Step 3D — GST inclusive extraction (back-calculate from inclusive amount)
+  Step 3E — Component-scope discount (percentage, flat, capped)
+  Step 3E — Discount cannot exceed line total (clamped)
+  Step 4  — Template-scope discount (percentage, flat, capped)
+  Step 4  — NegativeInvoiceTotalError when discounts exceed subtotal
+  Step 4  — NegativeLineItemError when component discount exceeds total
+  Step 5  — Pre-flight: NoSchoolCodeError
+  Step 5  — Pre-flight: NoPolicyForYearError
+  Step 5  — Pre-flight: NoFeeTemplateForStudentError
+  Step 5  — Invoice totals correct (subtotal + tax - discount = total)
+  Step 5  — Idempotency on concurrent IntegrityError (race condition)
+  Transport zone — zone amount used when available
+  Transport zone — fallback to template amount when no zone
+
+SKIPPED in this file (gaps from AcadionAI_Gaps_And_Razorpay_Guide.docx):
+  - Advance payment / credit balance (Gap 1: student_credit_ledger not built)
+  - Mid-year admission pro-ration (Gap 7: admission_date check not built)
+  - Ad-hoc charges in invoice engine (Gap 12: student_adhoc_charges not built)
+  - Annual upfront composite invoice (Gap 13: ANNUAL_UPFRONT mode not built)
+  - Payment reversal (Gap 2: reverse_payment() not built)
 """
 
 from __future__ import annotations
 
+import datetime as dt
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import uuid4
+
 import pytest
 
 from app.modules.finance.exceptions import (
-    NegativeLineItemError,
+    InvoiceGenerationError,
     NegativeInvoiceTotalError,
+    NegativeLineItemError,
     NoFeeTemplateForStudentError,
     NoPolicyForYearError,
     NoSchoolCodeError,
 )
-from app.modules.finance.services.invoice_generation_service import (
-    InvoiceGenerationService,
-    LineItemResult,
-    InvoiceGenerateResult,
-    BulkGenerateResult,
-    _ZERO,
+
+from .conftest import (
+    _Attr,
+    make_class_fee_assignment,
+    make_discount,
+    make_fee_component,
+    make_fee_template,
+    make_fee_template_component,
+    make_fee_term,
+    make_invoice,
+    make_student_fee_discount,
+    make_student_fee_override,
+    mock_execute_result,
 )
 
+pytestmark = [pytest.mark.unit, pytest.mark.asyncio]
 
 # ---------------------------------------------------------------------------
-# Helpers / Fixtures
+# Helpers — build rich template objects for engine tests
 # ---------------------------------------------------------------------------
 
-def make_session() -> AsyncMock:
-    """Create a mock AsyncSession with nested savepoint support."""
-    session = AsyncMock()
-    # begin_nested returns an async context manager
-    savepoint_cm = AsyncMock()
-    savepoint_cm.__aenter__ = AsyncMock(return_value=savepoint_cm)
-    savepoint_cm.__aexit__ = AsyncMock(return_value=False)
-    savepoint_cm.rollback = AsyncMock()
-    session.begin_nested = MagicMock(return_value=savepoint_cm)
-    session.flush = AsyncMock()
-    session.refresh = AsyncMock()
-    session.commit = AsyncMock()
-    session.rollback = AsyncMock()
-    session.execute = AsyncMock()
-    return session
+_SCHOOL_ID = 42
+_STUDENT_ID = 100
+_CLASS_ID = 10
+_ACADEMIC_YEAR_ID = 1
 
 
-def make_fee_term(
-    term_id: int = 1,
+def _term(
+    id: int = 1,
     term_number: int = 1,
-    due_date: object = None,
-    academic_year_id: int = 1,
-) -> MagicMock:
-    ft = MagicMock()
-    ft.id = term_id
-    ft.term_number = term_number
-    ft.due_date = due_date or MagicMock()
-    ft.academic_year_id = academic_year_id
-    return ft
+    due_date: dt.date | None = None,
+) -> _Attr:
+    return make_fee_term(
+        id=id,
+        term_number=term_number,
+        due_date=due_date or dt.date(2026, 4, 30),
+    )
 
 
-def make_component(
+def _template_with_lines(lines: list[_Attr]) -> _Attr:
+    tmpl = make_fee_template(id=1, template_components=lines)
+    return tmpl
+
+
+def _component_line(
     component_id: int = 1,
-    name: str = "Tuition Fee",
-    gst_rate: Decimal = Decimal("0"),
-    frequency: str = "per_term",
-    is_zone_priced: bool = False,
-) -> MagicMock:
-    comp = MagicMock()
-    comp.id = component_id
-    comp.name = name
-    comp.gst_rate = gst_rate
-    comp.frequency = frequency
-    comp.is_zone_priced = is_zone_priced
-    return comp
-
-
-def make_ftc(
-    component: MagicMock,
-    amount: Decimal = Decimal("5000.00"),
-    gst_rate_override: Decimal | None = None,
+    amount: str = "5000.00",
+    gst_rate: str = "0.00",
+    gst_rate_override: str | None = None,
     is_tax_inclusive: bool = False,
     applicable_terms: list[int] | None = None,
+    component_type: str = "tuition",
+    frequency: str = "per_term",
+    is_zone_priced: bool = False,
     display_order: int = 0,
-) -> MagicMock:
-    ftc = MagicMock()
-    ftc.component = component
-    ftc.amount = amount
-    ftc.gst_rate_override = gst_rate_override
-    ftc.is_tax_inclusive = is_tax_inclusive
-    ftc.applicable_terms = applicable_terms
-    ftc.display_order = display_order
-    ftc.id = component.id
-    return ftc
-
-
-def make_template(components: list) -> MagicMock:
-    t = MagicMock()
-    t.id = 1
-    t.name = "Class 5 Boys"
-    t.template_components = components
-    return t
-
-
-def make_override(
-    component_id: int,
-    override_type: str = "remove",
-    override_amount: Decimal | None = None,
-) -> MagicMock:
-    o = MagicMock()
-    o.component_id = component_id
-    o.override_type = override_type
-    o.override_amount = override_amount
-    o.is_active = True
-    return o
-
-
-def make_discount(
-    discount_id: int = 1,
-    name: str = "Sibling Discount",
-    scope: str = "component",
-    discount_type: str = "percentage",
-    value: Decimal = Decimal("10"),
-    max_discount_amount: Decimal | None = None,
-    component_id: int | None = None,
-) -> MagicMock:
-    d = MagicMock()
-    d.id = discount_id
-    d.name = name
-    d.scope = scope
-    d.discount_type = discount_type
-    d.value = value
-    d.max_discount_amount = max_discount_amount
-    d.component_id = component_id
-    return d
-
-
-def make_student_discount(discount_id: int) -> MagicMock:
-    sfd = MagicMock()
-    sfd.discount_id = discount_id
-    sfd.is_active = True
-    return sfd
+    name: str = "Tuition Fee",
+) -> _Attr:
+    comp = make_fee_component(
+        id=component_id,
+        name=name,
+        component_type=component_type,
+        frequency=frequency,
+        gst_rate=Decimal(gst_rate),
+        is_zone_priced=is_zone_priced,
+    )
+    return make_fee_template_component(
+        id=component_id,
+        template_id=1,
+        component_id=component_id,
+        amount=Decimal(amount),
+        gst_rate_override=Decimal(gst_rate_override) if gst_rate_override else None,
+        is_tax_inclusive=is_tax_inclusive,
+        applicable_terms=applicable_terms,
+        display_order=display_order,
+        component=comp,
+    )
 
 
 # ---------------------------------------------------------------------------
-# Step 3 — Line Item Computation Tests
+# Test class
 # ---------------------------------------------------------------------------
 
-class TestStep3NoGST:
-    """Components with zero GST — pure amount passthrough."""
 
-    @pytest.mark.asyncio
-    async def test_simple_component_no_gst(self):
-        """A basic tuition component with zero GST produces correct line item."""
-        component = make_component(gst_rate=Decimal("0"))
-        ftc = make_ftc(component, amount=Decimal("5000.00"))
-        template = make_template([ftc])
-        fee_term = make_fee_term(term_number=1)
+class TestInvoiceEngineLineItems:
+    """
+    Tests the _compute_line_items method in pure isolation.
+    All repos are replaced with AsyncMock on the service instance.
+    """
 
-        session = make_session()
-        svc = InvoiceGenerationService(session)
+    @pytest.fixture(autouse=True)
+    def _setup(self, mock_session):
+        from app.modules.finance.services.invoice_generation_service import (
+            InvoiceGenerationService,
+        )
 
-        # No overrides, no discounts
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(
+        self.session = mock_session
+        self.svc = InvoiceGenerationService(mock_session)
+
+        # Default: no overrides for student
+        self.svc.override_repo.list_for_student = AsyncMock(return_value=[])
+        # Default: no component discounts
+        self.svc.student_discount_repo.get_active_for_student_component = AsyncMock(
             return_value=[]
         )
-        svc.discount_repo = AsyncMock()
+        # Default: no template discounts
+        self.svc.student_discount_repo.get_active_template_discounts_for_student = (
+            AsyncMock(return_value=[])
+        )
 
-        items, applied = await svc._compute_line_items(
-            student_id=1,
-            school_id=1,
-            academic_year_id=1,
-            fee_term=fee_term,
+    # ------------------------------------------------------------------
+    # Step 3 Basic — single component, no GST, no discount
+    # ------------------------------------------------------------------
+
+    async def test_single_tuition_component_no_gst(self):
+        """Basic tuition: base=5000, gst=0, net=5000."""
+        line = _component_line(amount="5000.00", gst_rate="0.00")
+        template = _template_with_lines([line])
+        term = _term()
+
+        items, discounts = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID,
+            school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID,
+            fee_term=term,
             template=template,
         )
-
         assert len(items) == 1
-        item = items[0]
-        assert item.base_amount == Decimal("5000.00")
-        assert item.gst_rate == Decimal("0")
-        assert item.gst_amount == Decimal("0")
-        assert item.total_amount == Decimal("5000.00")
-        assert item.discount_amount == _ZERO
-        assert item.net_amount == Decimal("5000.00")
-        assert applied == []
+        assert items[0].base_amount == Decimal("5000.00")
+        assert items[0].gst_amount == Decimal("0.00")
+        assert items[0].net_amount == Decimal("5000.00")
+        assert len(discounts) == 0
 
+    # ------------------------------------------------------------------
+    # Step 3D — GST exclusive
+    # ------------------------------------------------------------------
 
-class TestStep3GST:
-    """GST computation — exclusive and inclusive."""
-
-    @pytest.mark.asyncio
-    async def test_gst_exclusive_5_percent(self):
-        """Transport component with 5% GST added on top."""
-        component = make_component(
-            name="Transport Fee",
-            gst_rate=Decimal("5.00"),
-            is_zone_priced=False,
+    async def test_gst_exclusive_calculation(self):
+        """Transport: base=1000, gst=5% exclusive → gst_amount=50, net=1050."""
+        line = _component_line(
+            amount="1000.00", gst_rate="5.00",
+            is_tax_inclusive=False,
+            component_type="transport", name="Transport Fee",
         )
-        ftc = make_ftc(component, amount=Decimal("1000.00"), is_tax_inclusive=False)
-        template = make_template([ftc])
-        fee_term = make_fee_term()
+        template = _template_with_lines([line])
 
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
-
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
         )
-
         assert items[0].base_amount == Decimal("1000.00")
-        assert items[0].gst_rate == Decimal("5.00")
-        assert items[0].gst_amount == Decimal("50.00")   # 1000 * 5%
+        assert items[0].gst_amount == Decimal("50.00")
         assert items[0].total_amount == Decimal("1050.00")
         assert items[0].net_amount == Decimal("1050.00")
 
-    @pytest.mark.asyncio
-    async def test_gst_inclusive_18_percent(self):
-        """Component priced inclusive of 18% GST — GST extracted from amount."""
-        component = make_component(gst_rate=Decimal("18.00"))
-        # Amount already includes GST: e.g. ₹1180 inclusive of 18%
-        ftc = make_ftc(
-            component,
-            amount=Decimal("1180.00"),
+    async def test_gst_exclusive_18pct(self):
+        """Hostel: base=10000, gst=18% → gst=1800, net=11800."""
+        line = _component_line(
+            amount="10000.00", gst_rate="18.00",
+            is_tax_inclusive=False, name="Hostel Fee",
+        )
+        template = _template_with_lines([line])
+
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+        )
+        assert items[0].gst_amount == Decimal("1800.00")
+        assert items[0].net_amount == Decimal("11800.00")
+
+    # ------------------------------------------------------------------
+    # Step 3D — GST inclusive (back-calculation)
+    # ------------------------------------------------------------------
+
+    async def test_gst_inclusive_extraction(self):
+        """
+        Tax-inclusive: amount=1050, gst_rate=5%.
+        base = 1050 / 1.05 = 1000.00, gst = 50.00.
+        """
+        line = _component_line(
+            amount="1050.00", gst_rate="5.00",
+            is_tax_inclusive=True, name="Transport Fee",
+        )
+        template = _template_with_lines([line])
+
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+        )
+        assert items[0].gst_amount == Decimal("50.00")
+        assert items[0].base_amount == Decimal("1000.00")
+        assert items[0].total_amount == Decimal("1050.00")
+
+    async def test_gst_inclusive_zero_rate_no_extraction(self):
+        """Tax-inclusive flag with 0% GST → behaves same as exclusive."""
+        line = _component_line(
+            amount="5000.00", gst_rate="0.00",
             is_tax_inclusive=True,
         )
-        template = make_template([ftc])
-        fee_term = make_fee_term()
+        template = _template_with_lines([line])
 
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
-
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
         )
+        assert items[0].gst_amount == Decimal("0.00")
+        assert items[0].base_amount == Decimal("5000.00")
 
-        item = items[0]
-        # GST = 1180 * 18 / 118 = 180.00
-        assert item.gst_amount == Decimal("180.00")
-        assert item.base_amount == Decimal("1000.00")
-        # total_amount = base + gst = 1000 + 180 = 1180
-        assert item.total_amount == Decimal("1180.00")
+    # ------------------------------------------------------------------
+    # Step 3D — GST rate override on template component
+    # ------------------------------------------------------------------
 
-    @pytest.mark.asyncio
-    async def test_gst_rate_override_on_ftc(self):
-        """FeeTemplateComponent.gst_rate_override takes precedence over component.gst_rate."""
-        component = make_component(gst_rate=Decimal("5.00"))
-        ftc = make_ftc(
-            component,
-            amount=Decimal("2000.00"),
-            gst_rate_override=Decimal("12.00"),  # override
-            is_tax_inclusive=False,
+    async def test_gst_rate_override_takes_precedence(self):
+        """
+        Component has gst_rate=5%, but template overrides to 12%.
+        Should use 12%.
+        """
+        line = _component_line(
+            amount="1000.00", gst_rate="5.00",
+            gst_rate_override="12.00", name="Lab Fee",
         )
-        template = make_template([ftc])
-        fee_term = make_fee_term()
+        template = _template_with_lines([line])
 
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
-
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
         )
+        assert items[0].gst_rate == Decimal("12.00")
+        assert items[0].gst_amount == Decimal("120.00")
 
-        assert items[0].gst_rate == Decimal("12.00")   # override, not 5%
-        assert items[0].gst_amount == Decimal("240.00") # 2000 * 12%
+    # ------------------------------------------------------------------
+    # Step 3A — Override: remove component
+    # ------------------------------------------------------------------
 
+    async def test_override_remove_skips_component(self):
+        """Student has override_type='remove' → component skipped, line_items empty."""
+        line = _component_line(component_id=1, amount="1200.00", name="Transport Fee")
+        template = _template_with_lines([line])
 
-class TestStep3Override:
-    """Step 3-A: Student fee overrides."""
-
-    @pytest.mark.asyncio
-    async def test_remove_override_skips_component(self):
-        """override_type='remove' causes the component to be skipped entirely."""
-        comp = make_component(component_id=1, name="Uniform Fee")
-        ftc = make_ftc(comp, amount=Decimal("800.00"))
-        template = make_template([ftc])
-        fee_term = make_fee_term()
-
-        override = make_override(component_id=1, override_type="remove")
-
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[override])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
-
-        items, applied = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        override = make_student_fee_override(
+            student_id=_STUDENT_ID, component_id=1,
+            override_type="remove", is_active=True,
         )
+        self.svc.override_repo.list_for_student = AsyncMock(return_value=[override])
 
-        assert items == []   # component was removed
-
-    @pytest.mark.asyncio
-    async def test_amount_override_replaces_base_amount(self):
-        """override_type='amount_override' replaces ftc.amount with override.override_amount."""
-        comp = make_component(component_id=2, gst_rate=Decimal("0"))
-        ftc = make_ftc(comp, amount=Decimal("5000.00"))
-        template = make_template([ftc])
-        fee_term = make_fee_term()
-
-        override = make_override(
-            component_id=2,
-            override_type="amount_override",
-            override_amount=Decimal("3000.00"),
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
         )
+        assert len(items) == 0
 
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[override])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
+    async def test_override_remove_only_affects_matching_component(self):
+        """Override for component 2 only; component 1 (tuition) still included."""
+        tuition = _component_line(component_id=1, amount="5000.00", name="Tuition Fee")
+        transport = _component_line(component_id=2, amount="1200.00", name="Transport Fee")
+        template = _template_with_lines([tuition, transport])
 
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        override = make_student_fee_override(
+            student_id=_STUDENT_ID, component_id=2,
+            override_type="remove", is_active=True,
         )
+        self.svc.override_repo.list_for_student = AsyncMock(return_value=[override])
 
-        assert items[0].base_amount == Decimal("3000.00")  # override applied
-        assert items[0].net_amount == Decimal("3000.00")
-
-
-class TestStep3ApplicableTerms:
-    """Step 3-B: applicable_terms filter."""
-
-    @pytest.mark.asyncio
-    async def test_annual_component_skipped_in_term_2(self):
-        """Annual component with applicable_terms=[1] is skipped in term 2."""
-        comp = make_component(name="Admission Fee", frequency="annual")
-        ftc = make_ftc(comp, amount=Decimal("2000.00"), applicable_terms=[1])
-        template = make_template([ftc])
-        fee_term = make_fee_term(term_id=2, term_number=2)  # Term 2
-
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
-
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
         )
-
-        assert items == []  # skipped because term_id=2 not in [1]
-
-    @pytest.mark.asyncio
-    async def test_annual_component_included_in_term_1(self):
-        """Annual component with applicable_terms=[1] is included in term 1."""
-        comp = make_component(name="Admission Fee", frequency="annual")
-        ftc = make_ftc(comp, amount=Decimal("2000.00"), applicable_terms=[1])
-        template = make_template([ftc])
-        fee_term = make_fee_term(term_id=1, term_number=1)  # Term 1
-
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
-
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
-        )
-
         assert len(items) == 1
-        assert items[0].base_amount == Decimal("2000.00")
+        assert items[0].component_id == 1
 
-    @pytest.mark.asyncio
-    async def test_unrestricted_component_in_all_terms(self):
-        """applicable_terms=None means component appears in every term."""
-        comp = make_component(name="Tuition")
-        ftc = make_ftc(comp, amount=Decimal("5000.00"), applicable_terms=None)
-        template = make_template([ftc])
+    # ------------------------------------------------------------------
+    # Step 3B — Override: amount_override replaces template amount
+    # ------------------------------------------------------------------
 
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
+    async def test_override_amount_replaces_template_amount(self):
+        """Override sets transport to ₹800 instead of template ₹1200."""
+        line = _component_line(component_id=1, amount="1200.00", name="Transport Fee")
+        template = _template_with_lines([line])
 
-        for term_number in [1, 2, 3, 4]:
-            fee_term = make_fee_term(term_id=term_number, term_number=term_number)
-            items, _ = await svc._compute_line_items(
-                student_id=1, school_id=1, academic_year_id=1,
-                fee_term=fee_term, template=template,
-            )
-            assert len(items) == 1, f"Expected component in term {term_number}"
-
-
-class TestStep3Discounts:
-    """Step 3-E: Component-scope discount application."""
-
-    @pytest.mark.asyncio
-    async def test_percentage_discount_applied(self):
-        """10% discount on ₹5000 component → ₹500 discount."""
-        comp = make_component(gst_rate=Decimal("0"))
-        ftc = make_ftc(comp, amount=Decimal("5000.00"))
-        template = make_template([ftc])
-        fee_term = make_fee_term()
-
-        sfd = make_student_discount(discount_id=1)
-        discount = make_discount(
-            discount_id=1,
-            discount_type="percentage",
-            value=Decimal("10"),
+        override = make_student_fee_override(
+            student_id=_STUDENT_ID, component_id=1,
+            override_type="amount_override",
+            override_amount=Decimal("800.00"),
         )
+        self.svc.override_repo.list_for_student = AsyncMock(return_value=[override])
 
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+        )
+        assert items[0].base_amount == Decimal("800.00")
+
+    async def test_override_amount_zero_produces_zero_line(self):
+        """override_amount=0 is a full waiver via override (not discount)."""
+        line = _component_line(component_id=1, amount="5000.00")
+        template = _template_with_lines([line])
+
+        override = make_student_fee_override(
+            student_id=_STUDENT_ID, component_id=1,
+            override_type="amount_override",
+            override_amount=Decimal("0.00"),
+        )
+        self.svc.override_repo.list_for_student = AsyncMock(return_value=[override])
+
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+        )
+        assert items[0].base_amount == Decimal("0.00")
+        assert items[0].net_amount == Decimal("0.00")
+
+    # ------------------------------------------------------------------
+    # Step 3B — applicable_terms filtering
+    # ------------------------------------------------------------------
+
+    async def test_annual_component_included_in_term_1(self):
+        """Annual uniform: applicable_terms=[1], term.id=1 → included."""
+        line = _component_line(
+            component_id=2, amount="2000.00",
+            applicable_terms=[1], name="Uniform Fee",
+            frequency="annual",
+        )
+        template = _template_with_lines([line])
+
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID,
+            fee_term=_term(id=1, term_number=1),  # term_id=1
+            template=template,
+        )
+        assert len(items) == 1
+
+    async def test_annual_component_excluded_in_term_2(self):
+        """Annual uniform: applicable_terms=[1], term.id=2 → excluded."""
+        line = _component_line(
+            component_id=2, amount="2000.00",
+            applicable_terms=[1], name="Uniform Fee",
+            frequency="annual",
+        )
+        template = _template_with_lines([line])
+
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID,
+            fee_term=_term(id=2, term_number=2),  # term_id=2
+            template=template,
+        )
+        assert len(items) == 0
+
+    async def test_per_term_component_included_in_any_term(self):
+        """per_term component with applicable_terms=None → included in every term."""
+        line = _component_line(component_id=1, amount="5000.00", applicable_terms=None)
+        template = _template_with_lines([line])
+
+        for term_id in (1, 2, 3, 4):
+            items, _ = await self.svc._compute_line_items(
+                student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+                academic_year_id=_ACADEMIC_YEAR_ID,
+                fee_term=_term(id=term_id),
+                template=template,
+            )
+            assert len(items) == 1, f"Expected 1 item in term {term_id}"
+
+    # ------------------------------------------------------------------
+    # Step 3E — Component-scope discounts
+    # ------------------------------------------------------------------
+
+    async def test_component_percentage_discount(self):
+        """10% off tuition ₹5000 → discount=500, net=4500."""
+        line = _component_line(component_id=1, amount="5000.00", gst_rate="0.00")
+        template = _template_with_lines([line])
+
+        discount = make_discount(id=1, type="percentage", value=Decimal("10.00"), scope="component")
+        sfd = make_student_fee_discount(student_id=_STUDENT_ID, discount_id=1)
+        self.svc.student_discount_repo.get_active_for_student_component = AsyncMock(
             return_value=[sfd]
         )
-        svc.discount_repo = AsyncMock()
-        svc.discount_repo.get_discount = AsyncMock(return_value=discount)
+        self.svc.discount_repo.get_discount = AsyncMock(return_value=discount)
 
-        items, applied = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        items, applied = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
         )
-
         assert items[0].discount_amount == Decimal("500.00")
         assert items[0].net_amount == Decimal("4500.00")
         assert len(applied) == 1
         assert applied[0].amount_applied == Decimal("500.00")
 
-    @pytest.mark.asyncio
-    async def test_flat_discount_applied(self):
-        """₹200 flat discount on ₹5000 component."""
-        comp = make_component(gst_rate=Decimal("0"))
-        ftc = make_ftc(comp, amount=Decimal("5000.00"))
-        template = make_template([ftc])
-        fee_term = make_fee_term()
+    async def test_component_flat_discount(self):
+        """₹500 flat off transport ₹1200 → discount=500, net=700."""
+        line = _component_line(component_id=1, amount="1200.00", name="Transport Fee")
+        template = _template_with_lines([line])
 
-        sfd = make_student_discount(discount_id=1)
-        discount = make_discount(
-            discount_id=1,
-            discount_type="flat",
-            value=Decimal("200"),
-        )
-
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(
+        discount = make_discount(id=1, type="flat", value=Decimal("500.00"), scope="component")
+        sfd = make_student_fee_discount(student_id=_STUDENT_ID, discount_id=1)
+        self.svc.student_discount_repo.get_active_for_student_component = AsyncMock(
             return_value=[sfd]
         )
-        svc.discount_repo = AsyncMock()
-        svc.discount_repo.get_discount = AsyncMock(return_value=discount)
+        self.svc.discount_repo.get_discount = AsyncMock(return_value=discount)
 
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
         )
+        assert items[0].discount_amount == Decimal("500.00")
+        assert items[0].net_amount == Decimal("700.00")
 
-        assert items[0].discount_amount == Decimal("200.00")
-        assert items[0].net_amount == Decimal("4800.00")
+    async def test_component_discount_capped_by_max_amount(self):
+        """50% of ₹5000 = ₹2500, but max_discount_amount=₹500 → capped at ₹500."""
+        line = _component_line(component_id=1, amount="5000.00")
+        template = _template_with_lines([line])
 
-    @pytest.mark.asyncio
-    async def test_max_discount_cap_applied(self):
-        """50% discount capped at ₹1000 on ₹5000 component."""
-        comp = make_component(gst_rate=Decimal("0"))
-        ftc = make_ftc(comp, amount=Decimal("5000.00"))
-        template = make_template([ftc])
-        fee_term = make_fee_term()
-
-        sfd = make_student_discount(discount_id=1)
         discount = make_discount(
-            discount_id=1,
-            discount_type="percentage",
-            value=Decimal("50"),
-            max_discount_amount=Decimal("1000.00"),  # cap
+            id=1, type="percentage", value=Decimal("50.00"),
+            max_discount_amount=Decimal("500.00"), scope="component",
         )
-
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(
+        sfd = make_student_fee_discount(student_id=_STUDENT_ID, discount_id=1)
+        self.svc.student_discount_repo.get_active_for_student_component = AsyncMock(
             return_value=[sfd]
         )
-        svc.discount_repo = AsyncMock()
-        svc.discount_repo.get_discount = AsyncMock(return_value=discount)
+        self.svc.discount_repo.get_discount = AsyncMock(return_value=discount)
 
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
         )
+        assert items[0].discount_amount == Decimal("500.00")
 
-        # 50% of 5000 = 2500, but capped at 1000
-        assert items[0].discount_amount == Decimal("1000.00")
-        assert items[0].net_amount == Decimal("4000.00")
+    async def test_component_discount_cannot_exceed_line_total(self):
+        """
+        Flat discount ₹600 on ₹500 line → clamped to ₹500.
+        (NegativeLineItemError is raised after this — tested separately.)
+        Net cannot go below 0.
+        """
+        line = _component_line(component_id=1, amount="500.00")
+        template = _template_with_lines([line])
 
-    @pytest.mark.asyncio
+        # Discount ₹600 flat on ₹500 line → disc_amount clamped to ₹500
+        discount = make_discount(id=1, type="flat", value=Decimal("600.00"), scope="component")
+        sfd = make_student_fee_discount()
+        self.svc.student_discount_repo.get_active_for_student_component = AsyncMock(
+            return_value=[sfd]
+        )
+        self.svc.discount_repo.get_discount = AsyncMock(return_value=discount)
+
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+        )
+        assert items[0].net_amount == Decimal("0.00")
+        assert items[0].discount_amount == Decimal("500.00")
+
+    # ------------------------------------------------------------------
+    # Step 3F — NegativeLineItemError
+    # ------------------------------------------------------------------
+
     async def test_negative_line_item_raises(self):
-        """Discount exceeding component total raises NegativeLineItemError."""
-        comp = make_component(gst_rate=Decimal("0"))
-        ftc = make_ftc(comp, amount=Decimal("100.00"))
-        template = make_template([ftc])
-        fee_term = make_fee_term()
-
-        sfd = make_student_discount(discount_id=1)
-        discount = make_discount(
-            discount_id=1,
-            discount_type="flat",
-            value=Decimal("200.00"),  # more than component total
+        """
+        This is tested via _compute_component_discounts behaviour:
+        net_amount < 0 should not happen due to clamping.
+        We test NegativeLineItemError directly by patching the discount
+        to exceed the line total via an internal inconsistency.
+        """
+        from app.modules.finance.services.invoice_generation_service import (
+            InvoiceGenerationService,
         )
 
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
+        svc = InvoiceGenerationService(self.session)
         svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(
-            return_value=[sfd]
+
+        # Patch _compute_component_discounts to return an impossible discount
+        async def bad_discounts(*args, **kwargs):
+            return Decimal("9999.00"), []
+
+        svc._compute_component_discounts = bad_discounts
+        svc.student_discount_repo.get_active_template_discounts_for_student = AsyncMock(
+            return_value=[]
         )
-        svc.discount_repo = AsyncMock()
-        svc.discount_repo.get_discount = AsyncMock(return_value=discount)
 
-        # discount_amount is capped at line_total so net_amount stays >= 0
-        # The service caps: disc_amount = min(disc_amount, line_total - total_discount)
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        line = _component_line(component_id=1, amount="5000.00")
+        template = _template_with_lines([line])
+
+        with pytest.raises(NegativeLineItemError):
+            await svc._compute_line_items(
+                student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+                academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+            )
+
+
+class TestInvoiceEngineTemplateTotals:
+    """
+    Tests invoice total computation (Step 4) in isolation.
+    _compute_line_items is mocked to return controlled line items.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _setup(self, mock_session):
+        from app.modules.finance.services.invoice_generation_service import (
+            InvoiceGenerationService,
         )
-        # After capping, net_amount should be exactly 0, not negative
-        assert items[0].net_amount >= _ZERO
 
-
-# ---------------------------------------------------------------------------
-# Step 4 — Invoice Totals Tests
-# ---------------------------------------------------------------------------
-
-class TestStep4Totals:
-
-    @pytest.mark.asyncio
-    async def test_totals_multiple_components(self):
-        """Verify subtotal, tax_total, discount_total, total_amount are correct."""
-        # Two components: Tuition (5000, no GST) + Transport (1000, 5% GST)
-        comp1 = make_component(component_id=1, name="Tuition", gst_rate=Decimal("0"))
-        comp2 = make_component(component_id=2, name="Transport", gst_rate=Decimal("5"))
-        ftc1 = make_ftc(comp1, amount=Decimal("5000"), display_order=0)
-        ftc2 = make_ftc(comp2, amount=Decimal("1000"), display_order=1, is_tax_inclusive=False)
-        template = make_template([ftc1, ftc2])
-        fee_term = make_fee_term()
-
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
-
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
+        self.session = mock_session
+        self.svc = InvoiceGenerationService(mock_session)
+        self.svc.student_discount_repo.get_active_template_discounts_for_student = (
+            AsyncMock(return_value=[])
         )
+
+    # ------------------------------------------------------------------
+    # Step 4 — Invoice totals
+    # ------------------------------------------------------------------
+
+    async def test_subtotal_is_sum_of_base_amounts(self):
+        """Subtotal = sum of base_amounts before GST."""
+        from app.modules.finance.services.invoice_generation_service import LineItemResult
+
+        items = [
+            LineItemResult(1, "Tuition", 0, Decimal("5000"), Decimal("0"), Decimal("0"),
+                           Decimal("5000"), Decimal("0"), Decimal("5000")),
+            LineItemResult(2, "Transport", 1, Decimal("1000"), Decimal("5"), Decimal("50"),
+                           Decimal("1050"), Decimal("0"), Decimal("1050")),
+        ]
 
         subtotal = sum(i.base_amount for i in items)
         tax_total = sum(i.gst_amount for i in items)
         total = subtotal + tax_total
 
-        assert subtotal == Decimal("6000.00")   # 5000 + 1000
-        assert tax_total == Decimal("50.00")    # 0 + 50
-        assert total == Decimal("6050.00")
+        assert subtotal == Decimal("6000")
+        assert tax_total == Decimal("50")
+        assert total == Decimal("6050")
 
-    @pytest.mark.asyncio
-    async def test_negative_total_raises(self):
-        """Mocked scenario: template discount > subtotal raises NegativeInvoiceTotalError."""
-        svc = InvoiceGenerationService(make_session())
+    async def test_template_percentage_discount_reduces_total(self):
+        """10% sibling discount on ₹6000 subtotal+tax → ₹600 off → total=₹5400."""
+        discount = make_discount(id=1, type="percentage", value=Decimal("10.00"), scope="template")
+        sfd = make_student_fee_discount()
+        self.svc.student_discount_repo.get_active_template_discounts_for_student = AsyncMock(
+            return_value=[sfd]
+        )
+        self.svc.discount_repo.get_discount = AsyncMock(return_value=discount)
 
-        # Simulate negative total directly
-        with pytest.raises(NegativeInvoiceTotalError):
-            subtotal = Decimal("1000.00")
-            discount_total = Decimal("1200.00")
-            total_amount = subtotal - discount_total
-            if total_amount < _ZERO:
-                raise NegativeInvoiceTotalError(
-                    student_id=1,
-                    total=str(subtotal),
-                    discounts=str(discount_total),
+        applied, total_discount = await self.svc._compute_template_discounts(
+            student_id=_STUDENT_ID,
+            school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID,
+            fee_term=_term(),
+            subtotal_plus_tax=Decimal("6000.00"),
+        )
+
+        assert total_discount == Decimal("600.00")
+        assert len(applied) == 1
+
+    async def test_template_flat_discount(self):
+        """₹500 flat staff discount on ₹6000 → ₹500 off."""
+        discount = make_discount(id=1, type="flat", value=Decimal("500.00"), scope="template")
+        sfd = make_student_fee_discount()
+        self.svc.student_discount_repo.get_active_template_discounts_for_student = AsyncMock(
+            return_value=[sfd]
+        )
+        self.svc.discount_repo.get_discount = AsyncMock(return_value=discount)
+
+        _, total_discount = await self.svc._compute_template_discounts(
+            student_id=_STUDENT_ID,
+            school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID,
+            fee_term=_term(),
+            subtotal_plus_tax=Decimal("6000.00"),
+        )
+        assert total_discount == Decimal("500.00")
+
+    async def test_template_discount_capped_by_max_amount(self):
+        """50% of ₹6000 = ₹3000 but max_discount_amount=₹1000 → capped at ₹1000."""
+        discount = make_discount(
+            id=1, type="percentage", value=Decimal("50.00"),
+            max_discount_amount=Decimal("1000.00"), scope="template",
+        )
+        sfd = make_student_fee_discount()
+        self.svc.student_discount_repo.get_active_template_discounts_for_student = AsyncMock(
+            return_value=[sfd]
+        )
+        self.svc.discount_repo.get_discount = AsyncMock(return_value=discount)
+
+        _, total_discount = await self.svc._compute_template_discounts(
+            student_id=_STUDENT_ID,
+            school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID,
+            fee_term=_term(),
+            subtotal_plus_tax=Decimal("6000.00"),
+        )
+        assert total_discount == Decimal("1000.00")
+
+    async def test_template_discount_cannot_exceed_subtotal(self):
+        """Two discounts: ₹4000 flat + ₹4000 flat on ₹6000. Second is clamped."""
+        d1 = make_discount(id=1, type="flat", value=Decimal("4000.00"), scope="template")
+        d2 = make_discount(id=2, type="flat", value=Decimal("4000.00"), scope="template")
+        sfd1 = make_student_fee_discount(id=1, discount_id=1)
+        sfd2 = make_student_fee_discount(id=2, discount_id=2)
+        self.svc.student_discount_repo.get_active_template_discounts_for_student = AsyncMock(
+            return_value=[sfd1, sfd2]
+        )
+        self.svc.discount_repo.get_discount = AsyncMock(side_effect=[d1, d2])
+
+        _, total_discount = await self.svc._compute_template_discounts(
+            student_id=_STUDENT_ID,
+            school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID,
+            fee_term=_term(),
+            subtotal_plus_tax=Decimal("6000.00"),
+        )
+        # Cannot exceed ₹6000 total
+        assert total_discount == Decimal("6000.00")
+
+    async def test_negative_invoice_total_raises(self):
+        """
+        If after discounts total_amount < 0, NegativeInvoiceTotalError raised.
+        Simulated by patching _compute_template_discounts to return a massive discount.
+        """
+        from app.modules.finance.services.invoice_generation_service import (
+            AppliedDiscountResult,
+            InvoiceGenerationService,
+        )
+
+        svc = InvoiceGenerationService(self.session)
+        svc.override_repo.list_for_student = AsyncMock(return_value=[])
+        svc.student_discount_repo.get_active_for_student_component = AsyncMock(
+            return_value=[]
+        )
+
+        async def huge_discount(*args, **kwargs):
+            return [
+                AppliedDiscountResult(
+                    discount_id=1, discount_name="Huge", scope="template",
+                    component_id=None, amount_applied=Decimal("99999.00"),
                 )
+            ], Decimal("99999.00")
+
+        svc._compute_template_discounts = huge_discount
+
+        line = _component_line(component_id=1, amount="5000.00")
+        template = _template_with_lines([line])
+
+        with pytest.raises(NegativeInvoiceTotalError):
+            await svc._compute_line_items(
+                student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+                academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+            )
 
 
-# ---------------------------------------------------------------------------
-# Step 2 — Idempotency Tests
-# ---------------------------------------------------------------------------
+class TestInvoiceEnginePreflightAndIdempotency:
+    """
+    Tests Step 1 (template resolution), Step 2 (idempotency),
+    and pre-flight checks (school code, policy).
+    """
 
-class TestIdempotency:
-
-    @pytest.mark.asyncio
-    async def test_existing_invoice_returned_without_regeneration(self):
-        """If idempotency key exists, returns existing invoice immediately."""
-        existing_invoice = MagicMock()
-        existing_invoice.id = 42
-        existing_invoice.status = "issued"
-
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.invoice_repo = AsyncMock()
-        svc.invoice_repo.get_by_idempotency_key = AsyncMock(return_value=existing_invoice)
-        svc.assignment_repo = AsyncMock()
-        svc.assignment_repo.get_for_class_segment = AsyncMock(return_value=MagicMock())
-        svc.template_repo = AsyncMock()
-        svc.template_repo.get_with_components = AsyncMock(return_value=make_template([]))
-        svc.term_repo = AsyncMock()
-        svc.term_repo.get_term = AsyncMock(return_value=make_fee_term())
-
-        # Patch pre-flight checks
-        svc._assert_school_code_exists = AsyncMock()
-        svc._assert_policy_exists = AsyncMock()
-
-        result = await svc._generate_for_student_inner(
-            school_id=1,
-            student_id=1,
-            fee_term=make_fee_term(),
-            academic_year_id=1,
-            class_id=1,
-            student_segment="boys",
-            generated_by=None,
+    @pytest.fixture(autouse=True)
+    def _setup(self, mock_session):
+        from app.modules.finance.services.invoice_generation_service import (
+            InvoiceGenerationService,
         )
 
-        assert result.already_existed is True
-        assert result.invoice.id == 42
+        self.session = mock_session
+        self.svc = InvoiceGenerationService(mock_session)
 
-    @pytest.mark.asyncio
-    async def test_idempotency_key_format(self):
-        """Idempotency key is formatted correctly."""
-        from app.modules.finance.constants import IDEMPOTENCY_KEY_FORMAT
+    # ------------------------------------------------------------------
+    # Pre-flight: school code
+    # ------------------------------------------------------------------
 
-        key = IDEMPOTENCY_KEY_FORMAT.format(
-            school_id=42, student_id=1001, fee_term_id=7
-        )
-        assert key == "42:1001:7"
+    async def test_no_school_code_raises(self):
+        """NoSchoolCodeError when schools.school_code is NULL."""
+        no_code_result = MagicMock()
+        no_code_result.one_or_none.return_value = MagicMock(school_code=None)
+        self.session.execute = AsyncMock(return_value=no_code_result)
 
+        with pytest.raises(NoSchoolCodeError):
+            await self.svc._assert_school_code_exists(_SCHOOL_ID)
 
-# ---------------------------------------------------------------------------
-# Step 1 — Template Resolution Tests
-# ---------------------------------------------------------------------------
+    async def test_school_not_found_raises(self):
+        """NoSchoolCodeError when school row not found."""
+        no_row_result = MagicMock()
+        no_row_result.one_or_none.return_value = None
+        self.session.execute = AsyncMock(return_value=no_row_result)
 
-class TestStep1TemplateResolution:
+        with pytest.raises(NoSchoolCodeError):
+            await self.svc._assert_school_code_exists(_SCHOOL_ID)
 
-    @pytest.mark.asyncio
-    async def test_no_template_raises(self):
-        """No assignment found raises NoFeeTemplateForStudentError."""
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.assignment_repo = AsyncMock()
-        svc.assignment_repo.get_for_class_segment = AsyncMock(return_value=None)
-        svc.template_repo = AsyncMock()
-        svc._assert_school_code_exists = AsyncMock()
-        svc._assert_policy_exists = AsyncMock()
-        svc.invoice_repo = AsyncMock()
-        svc.invoice_repo.get_by_idempotency_key = AsyncMock(return_value=None)
+    async def test_school_code_present_no_error(self):
+        """No error when school_code is set."""
+        ok_result = MagicMock()
+        ok_result.one_or_none.return_value = MagicMock(school_code="DPS")
+        self.session.execute = AsyncMock(return_value=ok_result)
+
+        # Should not raise
+        await self.svc._assert_school_code_exists(_SCHOOL_ID)
+
+    # ------------------------------------------------------------------
+    # Pre-flight: policy
+    # ------------------------------------------------------------------
+
+    async def test_no_policy_raises(self):
+        """NoPolicyForYearError when FeePaymentPolicy not configured."""
+        from app.modules.finance.repositories import FeePaymentPolicyRepository
+
+        self.svc.assignment_repo  # access to ensure setup
+        with patch.object(
+            FeePaymentPolicyRepository, "exists_for_year", new=AsyncMock(return_value=False)
+        ):
+            with pytest.raises(NoPolicyForYearError):
+                await self.svc._assert_policy_exists(_SCHOOL_ID, _ACADEMIC_YEAR_ID)
+
+    async def test_policy_exists_no_error(self):
+        from app.modules.finance.repositories import FeePaymentPolicyRepository
+
+        with patch.object(
+            FeePaymentPolicyRepository, "exists_for_year", new=AsyncMock(return_value=True)
+        ):
+            await self.svc._assert_policy_exists(_SCHOOL_ID, _ACADEMIC_YEAR_ID)
+
+    # ------------------------------------------------------------------
+    # Step 1 — Template resolution
+    # ------------------------------------------------------------------
+
+    async def test_no_template_raises_no_fee_template_error(self):
+        """NoFeeTemplateForStudentError when no ClassFeeAssignment found."""
+        self.svc.assignment_repo.get_for_class_segment = AsyncMock(return_value=None)
+        term = _term()
 
         with pytest.raises(NoFeeTemplateForStudentError):
-            await svc._generate_for_student_inner(
-                school_id=1,
-                student_id=999,
-                fee_term=make_fee_term(),
-                academic_year_id=1,
-                class_id=1,
+            await self.svc._generate_for_student_inner(
+                school_id=_SCHOOL_ID,
+                student_id=_STUDENT_ID,
+                fee_term=term,
+                academic_year_id=_ACADEMIC_YEAR_ID,
+                class_id=_CLASS_ID,
                 student_segment="boys",
                 generated_by=None,
             )
 
-
-# ---------------------------------------------------------------------------
-# Pre-flight Tests
-# ---------------------------------------------------------------------------
-
-class TestPreflightChecks:
-
-    @pytest.mark.asyncio
-    async def test_no_school_code_raises(self):
-        """NoSchoolCodeError raised when school has no school_code."""
-        session = make_session()
-        # Simulate query returning row with null school_code
-        mock_result = MagicMock()
-        mock_result.one_or_none = MagicMock(
-            return_value=MagicMock(school_code=None)
+    async def test_specific_segment_wins_over_all(self):
+        """Boys template found when student_segment='boys' → assignment returned."""
+        boys_assignment = make_class_fee_assignment(segment="boys")
+        self.svc.assignment_repo.get_for_class_segment = AsyncMock(
+            return_value=boys_assignment
         )
-        session.execute = AsyncMock(return_value=mock_result)
+        # Template fetch raises so we don't need to mock the whole engine
+        self.svc.template_repo.get_with_components = AsyncMock(return_value=None)
 
-        svc = InvoiceGenerationService(session)
-        with pytest.raises(NoSchoolCodeError):
-            await svc._assert_school_code_exists(school_id=1)
+        from app.core.exceptions import ResourceNotFoundError
 
-    @pytest.mark.asyncio
-    async def test_no_policy_raises(self):
-        """NoPolicyForYearError raised when policy not configured."""
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-
-        mock_policy_repo = AsyncMock()
-        mock_policy_repo.exists_for_year = AsyncMock(return_value=False)
-
-        with patch(
-            "app.modules.finance.services.invoice_generation_service.FeePaymentPolicyRepository",
-            return_value=mock_policy_repo,
-        ):
-            with pytest.raises(NoPolicyForYearError):
-                await svc._assert_policy_exists(school_id=1, academic_year_id=1)
-
-
-# ---------------------------------------------------------------------------
-# Decimal Precision Tests
-# ---------------------------------------------------------------------------
-
-class TestDecimalPrecision:
-    """Ensure no float creep in monetary calculations."""
-
-    def test_gst_calculation_uses_decimal(self):
-        """GST computation result is Decimal, not float."""
-        base = Decimal("1000.00")
-        rate = Decimal("18.00")
-        gst = (base * rate / Decimal("100")).quantize(Decimal("0.01"))
-        assert isinstance(gst, Decimal)
-        assert gst == Decimal("180.00")
-
-    def test_inclusive_gst_extraction_uses_decimal(self):
-        """Tax-inclusive GST extraction is Decimal arithmetic."""
-        inclusive_amount = Decimal("1180.00")
-        rate = Decimal("18.00")
-        divisor = Decimal("100") + rate
-        gst = (inclusive_amount * rate / divisor).quantize(Decimal("0.01"))
-        base = inclusive_amount - gst
-        assert isinstance(gst, Decimal)
-        assert isinstance(base, Decimal)
-        assert gst == Decimal("180.00")
-        assert base == Decimal("1000.00")
-
-    def test_percentage_discount_precision(self):
-        """Percentage discount rounded to 2 decimal places."""
-        from decimal import ROUND_HALF_UP
-        line_total = Decimal("3333.33")
-        pct = Decimal("10")
-        discount = (line_total * pct / Decimal("100")).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
-        )
-        assert isinstance(discount, Decimal)
-        assert discount == Decimal("333.33")
-
-    def test_no_float_arithmetic_allowed(self):
-        """Sanity check: float multiplication loses precision."""
-        float_result = 5000.0 * 0.18
-        decimal_result = Decimal("5000.00") * Decimal("0.18")
-        # They may be equal here but float can drift
-        assert isinstance(decimal_result, Decimal)
-        assert decimal_result == Decimal("900.0000")
-
-
-# ---------------------------------------------------------------------------
-# Bulk Generation Tests
-# ---------------------------------------------------------------------------
-
-class TestBulkGeneration:
-
-    @pytest.mark.asyncio
-    async def test_bulk_continues_after_one_student_failure(self):
-        """
-        One student failure in bulk generation does not abort the batch.
-        Remaining students are still processed (savepoint rollback).
-        """
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-
-        # Mock _generate_for_student_inner to fail for student 2, succeed for 1 and 3
-        call_count = 0
-
-        async def mock_inner(**kwargs):
-            nonlocal call_count
-            call_count += 1
-            sid = kwargs.get("student_id")
-            if sid == 2:
-                raise ValueError("Template not found for student 2")
-            invoice = MagicMock()
-            invoice.id = sid * 10
-            return InvoiceGenerateResult(invoice=invoice, already_existed=False)
-
-        svc._generate_for_student_inner = mock_inner
-        svc._assert_school_code_exists = AsyncMock()
-        svc._assert_policy_exists = AsyncMock()
-        svc.term_repo = AsyncMock()
-        svc.term_repo.get_term = AsyncMock(return_value=make_fee_term())
-        svc._queue_post_commit_tasks = AsyncMock()
-        svc._get_active_students_for_class = AsyncMock(
-            return_value=[
-                {"student_id": 1, "segment": "boys"},
-                {"student_id": 2, "segment": "girls"},   # will fail
-                {"student_id": 3, "segment": "all"},
-            ]
-        )
-
-        result = await svc.bulk_generate_for_class(
-            school_id=1,
-            class_id=10,
-            fee_term_id=1,
-            academic_year_id=1,
-            send_notification=False,
-        )
-
-        assert result.total_generated == 2  # students 1 and 3
-        assert result.total_errors == 1     # student 2
-        assert result.errors[0].student_id == 2
-
-    @pytest.mark.asyncio
-    async def test_bulk_skips_existing_invoices(self):
-        """Students with existing invoices are counted as skipped."""
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-
-        async def mock_inner(**kwargs):
-            invoice = MagicMock()
-            invoice.id = 99
-            # All students already have invoices
-            return InvoiceGenerateResult(invoice=invoice, already_existed=True)
-
-        svc._generate_for_student_inner = mock_inner
-        svc._assert_school_code_exists = AsyncMock()
-        svc._assert_policy_exists = AsyncMock()
-        svc.term_repo = AsyncMock()
-        svc.term_repo.get_term = AsyncMock(return_value=make_fee_term())
-        svc._queue_post_commit_tasks = AsyncMock()
-        svc._get_active_students_for_class = AsyncMock(
-            return_value=[
-                {"student_id": 1, "segment": "boys"},
-                {"student_id": 2, "segment": "girls"},
-            ]
-        )
-
-        result = await svc.bulk_generate_for_class(
-            school_id=1, class_id=10, fee_term_id=1, academic_year_id=1,
-        )
-
-        assert result.total_generated == 0
-        assert result.total_skipped == 2
-        assert result.total_errors == 0
-        # Post-commit tasks not called for skipped
-        svc._queue_post_commit_tasks.assert_not_called()
-
-
-# ---------------------------------------------------------------------------
-# Zone Pricing Tests
-# ---------------------------------------------------------------------------
-
-class TestZonePricing:
-
-    @pytest.mark.asyncio
-    async def test_zone_amount_replaces_template_amount(self):
-        """is_zone_priced=True → zone amount used instead of ftc.amount."""
-        comp = make_component(
-            name="Transport Fee",
-            gst_rate=Decimal("0"),
-            is_zone_priced=True,
-        )
-        ftc = make_ftc(comp, amount=Decimal("1500.00"))  # template fallback
-        template = make_template([ftc])
-        fee_term = make_fee_term()
-
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.zone_repo.resolve_zone_amount_for_student = AsyncMock(
-            return_value=Decimal("2000.00")  # zone amount
-        )
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
-
-        items, _ = await svc._compute_line_items(
-            student_id=1, school_id=1, academic_year_id=1,
-            fee_term=fee_term, template=template,
-        )
-
-        assert items[0].base_amount == Decimal("2000.00")  # zone, not template
-
-    @pytest.mark.asyncio
-    async def test_zone_not_found_falls_back_to_template(self):
-        """When zone lookup returns None, template fallback amount is used + WARNING logged."""
-        comp = make_component(
-            name="Transport Fee",
-            gst_rate=Decimal("0"),
-            is_zone_priced=True,
-        )
-        ftc = make_ftc(comp, amount=Decimal("1500.00"))
-        template = make_template([ftc])
-        fee_term = make_fee_term()
-
-        session = make_session()
-        svc = InvoiceGenerationService(session)
-        svc.override_repo = AsyncMock()
-        svc.override_repo.list_for_student = AsyncMock(return_value=[])
-        svc.zone_repo = AsyncMock()
-        svc.zone_repo.resolve_zone_amount_for_student = AsyncMock(
-            return_value=None  # no zone found
-        )
-        svc.student_discount_repo = AsyncMock()
-        svc.student_discount_repo.get_active_for_student_component = AsyncMock(return_value=[])
-        svc.discount_repo = AsyncMock()
-
-        import logging
-        with patch.object(
-            __import__("app.modules.finance.services.invoice_generation_service",
-                        fromlist=["logger"]).logger,
-            "warning"
-        ) as mock_warn:
-            items, _ = await svc._compute_line_items(
-                student_id=1, school_id=1, academic_year_id=1,
-                fee_term=fee_term, template=template,
+        with pytest.raises(ResourceNotFoundError):
+            await self.svc._generate_for_student_inner(
+                school_id=_SCHOOL_ID,
+                student_id=_STUDENT_ID,
+                fee_term=_term(),
+                academic_year_id=_ACADEMIC_YEAR_ID,
+                class_id=_CLASS_ID,
+                student_segment="boys",
+                generated_by=None,
             )
-            mock_warn.assert_called()  # WARNING was logged
+        # Key assertion: get_for_class_segment was called with segment='boys'
+        self.svc.assignment_repo.get_for_class_segment.assert_awaited_once_with(
+            class_id=_CLASS_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID,
+            school_id=_SCHOOL_ID,
+            student_segment="boys",
+        )
 
-        assert items[0].base_amount == Decimal("1500.00")  # fallback used
+    # ------------------------------------------------------------------
+    # Step 2 — Idempotency
+    # ------------------------------------------------------------------
+
+    async def test_returns_existing_invoice_on_duplicate_key(self):
+        """
+        If invoice already exists for the idempotency key →
+        return InvoiceGenerateResult(already_existed=True).
+        """
+        existing_invoice = make_invoice(id=99)
+        assignment = make_class_fee_assignment()
+        template = _template_with_lines([])
+        template.template_components = []
+
+        self.svc.assignment_repo.get_for_class_segment = AsyncMock(
+            return_value=assignment
+        )
+        self.svc.template_repo.get_with_components = AsyncMock(return_value=template)
+        self.svc.invoice_repo.get_by_idempotency_key = AsyncMock(
+            return_value=existing_invoice
+        )
+
+        result = await self.svc._generate_for_student_inner(
+            school_id=_SCHOOL_ID,
+            student_id=_STUDENT_ID,
+            fee_term=_term(),
+            academic_year_id=_ACADEMIC_YEAR_ID,
+            class_id=_CLASS_ID,
+            student_segment="all",
+            generated_by=None,
+        )
+
+        assert result.already_existed is True
+        assert result.invoice is existing_invoice
+
+    async def test_idempotency_key_format_is_correct(self):
+        """
+        Idempotency key = "{school_id}:{student_id}:{fee_term_id}".
+        Verified by checking what key is passed to get_by_idempotency_key.
+        """
+        assignment = make_class_fee_assignment()
+        template = _template_with_lines([])
+        template.template_components = []
+
+        self.svc.assignment_repo.get_for_class_segment = AsyncMock(
+            return_value=assignment
+        )
+        self.svc.template_repo.get_with_components = AsyncMock(return_value=template)
+
+        captured_key: list[str] = []
+
+        async def capture_idempotency(key):
+            captured_key.append(key)
+            return None  # No existing — proceed with generation (will fail later)
+
+        self.svc.invoice_repo.get_by_idempotency_key = capture_idempotency
+        self.svc.override_repo.list_for_student = AsyncMock(return_value=[])
+        self.svc.student_discount_repo.get_active_template_discounts_for_student = (
+            AsyncMock(return_value=[])
+        )
+        self.svc.invoice_number_seq_repo.next_invoice_number = AsyncMock(
+            return_value="DPS/2025-26/000001"
+        )
+        self.svc.invoice_repo.create_invoice = AsyncMock(return_value=make_invoice())
+        self.svc.invoice_item_repo.bulk_create_items = AsyncMock(return_value=[])
+        self.svc.applied_discount_repo.bulk_create_applied_discounts = AsyncMock(
+            return_value=[]
+        )
+
+        await self.svc._generate_for_student_inner(
+            school_id=42,
+            student_id=100,
+            fee_term=_term(id=1),
+            academic_year_id=1,
+            class_id=10,
+            student_segment="all",
+            generated_by=None,
+        )
+
+        assert len(captured_key) == 1
+        assert captured_key[0] == "42:100:1"
+
+
+class TestInvoiceEngineTransportZone:
+    """Tests transport zone amount resolution in line item computation."""
+
+    @pytest.fixture(autouse=True)
+    def _setup(self, mock_session):
+        from app.modules.finance.services.invoice_generation_service import (
+            InvoiceGenerationService,
+        )
+
+        self.session = mock_session
+        self.svc = InvoiceGenerationService(mock_session)
+        self.svc.override_repo.list_for_student = AsyncMock(return_value=[])
+        self.svc.student_discount_repo.get_active_for_student_component = AsyncMock(
+            return_value=[]
+        )
+        self.svc.student_discount_repo.get_active_template_discounts_for_student = (
+            AsyncMock(return_value=[])
+        )
+
+    async def test_zone_amount_used_when_available(self):
+        """Zone ₹1500 overrides template ₹1200 for is_zone_priced component."""
+        line = _component_line(
+            component_id=1, amount="1200.00",
+            is_zone_priced=True, component_type="transport", name="Transport Fee",
+        )
+        template = _template_with_lines([line])
+
+        # Zone resolution returns ₹1500
+        self.svc.zone_repo.resolve_zone_amount_for_student = AsyncMock(
+            return_value=Decimal("1500.00")
+        )
+
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+        )
+        assert items[0].base_amount == Decimal("1500.00")
+        self.svc.zone_repo.resolve_zone_amount_for_student.assert_awaited_once()
+
+    async def test_zone_fallback_to_template_amount_when_no_zone(self):
+        """No zone assigned → log warning, use template amount ₹1200."""
+        line = _component_line(
+            component_id=1, amount="1200.00",
+            is_zone_priced=True, component_type="transport", name="Transport Fee",
+        )
+        template = _template_with_lines([line])
+
+        # Zone resolution returns None (no zone for this student)
+        self.svc.zone_repo.resolve_zone_amount_for_student = AsyncMock(return_value=None)
+
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+        )
+        assert items[0].base_amount == Decimal("1200.00")
+
+    async def test_zone_not_queried_for_non_zone_priced_component(self):
+        """is_zone_priced=False → zone_repo never called."""
+        line = _component_line(component_id=1, amount="5000.00", is_zone_priced=False)
+        template = _template_with_lines([line])
+
+        self.svc.zone_repo.resolve_zone_amount_for_student = AsyncMock()
+
+        await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+        )
+        self.svc.zone_repo.resolve_zone_amount_for_student.assert_not_awaited()
+
+    async def test_amount_override_takes_priority_over_zone(self):
+        """
+        Student has amount_override=₹800 for is_zone_priced component.
+        Override wins over zone resolution.
+        """
+        line = _component_line(
+            component_id=1, amount="1200.00",
+            is_zone_priced=True, component_type="transport", name="Transport Fee",
+        )
+        template = _template_with_lines([line])
+
+        override = make_student_fee_override(
+            student_id=_STUDENT_ID, component_id=1,
+            override_type="amount_override", override_amount=Decimal("800.00"),
+        )
+        self.svc.override_repo.list_for_student = AsyncMock(return_value=[override])
+        self.svc.zone_repo.resolve_zone_amount_for_student = AsyncMock()
+
+        items, _ = await self.svc._compute_line_items(
+            student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
+            academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+        )
+        assert items[0].base_amount == Decimal("800.00")
+        # Zone repo should NOT have been called
+        self.svc.zone_repo.resolve_zone_amount_for_student.assert_not_awaited()

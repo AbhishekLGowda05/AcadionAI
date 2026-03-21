@@ -39,9 +39,9 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, relationship
-
-from app.db.base import Base, SchoolIsolatedMixin, TimestampMixin
-
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from app.db.base import Base
+from app.core.mixins import SchoolIsolatedMixin, TimestampMixin
 if TYPE_CHECKING:
     from app.modules.finance.models.discount import Discount, StudentFeeOverride
     from app.modules.finance.models.invoice import Invoice, InvoicePdfTemplate
@@ -543,7 +543,7 @@ class ClassFeeAssignment(Base, SchoolIsolatedMixin, TimestampMixin):
     is_active: bool = Column(Boolean, nullable=False, server_default="true")
     created_by: str | None = Column(
         "created_by",
-        __import__("sqlalchemy").dialects.postgresql.UUID(as_uuid=True),
+        PG_UUID(as_uuid=True),
         ForeignKey("profiles.user_id", ondelete="SET NULL"),
         nullable=True,
     )
@@ -652,7 +652,7 @@ class FeePaymentPolicy(Base, SchoolIsolatedMixin, TimestampMixin):
     is_active: bool = Column(Boolean, nullable=False, server_default="true")
     created_by: str | None = Column(
         "created_by",
-        __import__("sqlalchemy").dialects.postgresql.UUID(as_uuid=True),
+        PG_UUID(as_uuid=True),
         ForeignKey("profiles.user_id", ondelete="SET NULL"),
         nullable=True,
     )

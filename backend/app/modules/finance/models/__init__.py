@@ -1,17 +1,13 @@
 """
-Finance Module — ORM Models
+Finance Models — Re-export Surface
 
-Import all finance models here so SQLAlchemy's mapper registry
-picks them up when the application starts.  The order of imports
-matters only for models that reference each other via relationships;
-we import in dependency order.
+Convenience package that re-exports finance ORM models so callers can do::
 
-Usage in application startup (events.py or similar)::
-
-    import app.modules.finance.models  # noqa: F401 — registers all models
+	from app.modules.finance.models import Invoice, Payment, FeeTemplate, ...
 """
 
-from app.modules.finance.models.fee_structure import (  # noqa: F401
+from app.modules.finance.models.discount import Discount, StudentFeeDiscount, StudentFeeOverride
+from app.modules.finance.models.fee_structure import (
     ClassFeeAssignment,
     FeeComponent,
     FeePaymentPolicy,
@@ -19,66 +15,50 @@ from app.modules.finance.models.fee_structure import (  # noqa: F401
     FeeTemplateComponent,
     FeeTerm,
 )
-from app.modules.finance.models.discount import (  # noqa: F401
-    Discount,
-    StudentFeeDiscount,
-    StudentFeeOverride,
-)
-from app.modules.finance.models.invoice import (  # noqa: F401
+from app.modules.finance.models.invoice import (
     Invoice,
     InvoiceAppliedDiscount,
     InvoiceItem,
     InvoiceNumberSequence,
     InvoicePdfTemplate,
 )
-from app.modules.finance.models.payment import (  # noqa: F401
-    Payment,
-    PaymentAllocation,
-    ReceiptBookSequence,
-)
-from app.modules.finance.models.transport_zone import (  # noqa: F401
-    StudentTransportFeeZoneLog,
-    TransportFeeZone,
-)
-from app.modules.finance.models.voucher import (  # noqa: F401
-    ExpenseCategory,
-    ExpenseVoucher,
-    VoucherNumberSequence,
-)
-from app.modules.finance.models.late_fee import FeeLateFeeLog  # noqa: F401
-from app.modules.finance.models.tally import TallyLedgerMapping  # noqa: F401
+from app.modules.finance.models.late_fee import FeeLateFeeLog
+from app.modules.finance.models.payment import Payment, PaymentAllocation, ReceiptBookSequence
+from app.modules.finance.models.tally import TallyLedgerMapping
+from app.modules.finance.models.transport_zone import TransportFeeZone, StudentTransportFeeZoneLog
+from app.modules.finance.models.voucher import ExpenseCategory, ExpenseVoucher, VoucherNumberSequence
 
 __all__ = [
-    # Fee structure
+    # fee_structure.py
     "FeeComponent",
     "FeeTerm",
     "FeeTemplate",
     "FeeTemplateComponent",
     "ClassFeeAssignment",
     "FeePaymentPolicy",
-    # Discounts & overrides
+    # discount.py
     "Discount",
     "StudentFeeDiscount",
     "StudentFeeOverride",
-    # Invoices
+    # invoice.py
     "InvoiceNumberSequence",
     "InvoicePdfTemplate",
     "Invoice",
     "InvoiceItem",
     "InvoiceAppliedDiscount",
-    # Payments
+    # payment.py
     "ReceiptBookSequence",
     "Payment",
     "PaymentAllocation",
-    # Transport zones
+    # transport_zone.py
     "TransportFeeZone",
     "StudentTransportFeeZoneLog",
-    # Vouchers
+    # voucher.py
     "ExpenseCategory",
     "VoucherNumberSequence",
     "ExpenseVoucher",
-    # Late fees
+    # late_fee.py
     "FeeLateFeeLog",
-    # Tally
+    # tally.py
     "TallyLedgerMapping",
 ]

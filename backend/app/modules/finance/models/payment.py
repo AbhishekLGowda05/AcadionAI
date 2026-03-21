@@ -53,8 +53,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, relationship
 
-from app.db.base import Base, SchoolIsolatedMixin
-
+from app.db.base import Base
+from app.core.mixins import SchoolIsolatedMixin, TimestampMixin
 if TYPE_CHECKING:
     from app.modules.finance.models.invoice import Invoice
     from app.modules.finance.models.fee_structure import FeeComponent

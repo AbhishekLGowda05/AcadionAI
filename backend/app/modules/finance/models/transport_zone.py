@@ -52,8 +52,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, relationship
 
-from app.db.base import Base, SchoolIsolatedMixin, TimestampMixin
-
+from app.db.base import Base
+from app.core.mixins import SchoolIsolatedMixin, TimestampMixin
 
 # ──────────────────────────────────────────────────────────────────────────────
 # TransportFeeZone
