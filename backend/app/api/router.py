@@ -26,6 +26,7 @@ from app.api.v1.academic import router as academic_router
 from app.api.v1.hr import router as hr_router
 from app.api.v1.student_management import router as student_management_router
 from app.modules.auth.api.auth_router import router as auth_router
+from app.api.v1.finance import router as finance_router
 
 api_router = APIRouter()
 
@@ -64,15 +65,18 @@ api_router.include_router(
     tags=["HR"],
 )
 
+api_router.include_router(
+    finance_router, 
+    prefix="/v1/finance", 
+    tags=["Finance"],
+)
+
 # ── 4–10. Future Modules ───────────────────────────────────────────────────
 # Register sub-routers here as modules are implemented:
 #
 #   from app.api.v1.communication import router as communication_router
 #   api_router.include_router(communication_router, prefix="/v1/communication", tags=["Communication"])
-#
-#   from app.api.v1.finance import router as finance_router
-#   api_router.include_router(finance_router, prefix="/v1/finance", tags=["Finance"])
-#
+
 #   from app.api.v1.inventory import router as inventory_router
 #   api_router.include_router(inventory_router, prefix="/v1/inventory", tags=["Inventory"])
 #
