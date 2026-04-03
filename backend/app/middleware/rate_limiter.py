@@ -139,6 +139,9 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
         """
         path = request.url.path
 
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         # ---- Step 1: Check if path is exempt ----
         if self._should_bypass(path):
             logger.debug("Rate limiting bypassed for path: %s", path)

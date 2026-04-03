@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from unittest.mock import patch, MagicMock
 
-from app.middleware.auth import AuthenticationMiddleware
+from app.middleware.auth import AuthenticationMiddleware, PUBLIC_AUTH_UNAUTHENTICATED_PATHS
 from app.core.exceptions import AuthenticationError, InvalidTokenError
 
 # --- Setup Isolated Test App ---
@@ -38,6 +38,26 @@ def test_public_path_bypass(auth_client):
     response = auth_client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_auth_me_requires_middleware_jwt_not_broad_auth_prefix():
+    """GET /api/v1/auth/me must not be treated as public (regression: was under /api/v1/auth/*)."""
+    assert AuthenticationMiddleware._is_public_path("/api/v1/auth/me") is False
+    assert AuthenticationMiddleware._is_public_path("/api/v1/auth/login") is True
+    assert "/api/v1/auth/me" not in PUBLIC_AUTH_UNAUTHENTICATED_PATHS
+
+
+def test_options_preflight_skips_bearer_requirement(auth_client):
+    """Browsers do not send Authorization on CORS preflight; middleware must not 401 OPTIONS."""
+    response = auth_client.options(
+        "/protected",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert response.status_code != 401
 
 def test_missing_auth_header(auth_client):
     """Scenario: Protected endpoint accessed without header."""

@@ -1,0 +1,780 @@
+ 
+AcadionAI  
+Auth Module  
+Frontend Developer Integration Guide  
+ 
+Prepared for the Frontend Engineering Team  
+Stack: FastAPI · PostgreSQL (Supabase) · Redis · JWT 
+(ES256) 
+March 2026  
+ 
+1. Scope and Architecture Overview 
+This document is the complete integration reference for the AcadionAI authentication module. It 
+is written specifically for a frontend developer who is migrating away from direct Supabase SDK 
+usage and moving to the AcadionAI backend API.  
+ 
+⚠  CRITICAL — Stop Using the Supabase SDK on the Frontend  
+The frontend must NOT use the Supabase JavaScript SDK, service role keys, or any direct 
+Supabase calls for authentication. All auth operations must go through the AcadionAI backend 
+API documented here. The backend is the only system that talks to Supabase. Service role keys 
+must never appear in frontend code — they grant unrestricted database access.  
+ 
+1.1 What This Application Is 
+AcadionAI is a multi-tenant School ERP (Enterprise Resource Planning) platform. Every school 
+that onboards the platform is a separate tenant. All data — users, classes, grades, fees — is 
+isolated per school using a school_id column present on every table.  
+ 
+The application is accessed through a single domain. Tenancy is resolved automatically from 
+the user's JWT token — the frontend never needs to pass a school_id in any request body. The 
+backend extracts it from the verified token.  
+ 
+1.2 Who Uses the Web Interface 
+The web interface (what the frontend developer is building) is exclusively for administrative and 
+operational roles:  
+ 
+Role What They Do in the Web Interface  
+admin Full control — manage school settings, onboard all users, view 
+reports, manage academic year, bulk import  
+accountant  Manage fees, generate financial reports, track payments  
+superadmin  Platform-level operations — manage all schools (reserved for internal 
+use) 
+Other future roles  Librarian, transport manager, etc. — scoped to specific modules  
+ 
+ℹ  Parents, Students, and Teachers  
+These three roles do NOT have web interfaces. They are mobile/app users. Do not build login 
+screens or dashboards for them in the web application.  
+ 
+1.3 How Authentication Works — The Core Concept 
+There is no traditional sign-up flow. Users are never self-registered. The onboarding process is:  
+ 
+• 1. The school owner (Principal) registers the school and their own account via a one-
+time self-service signup endpoint (handled by the backend team — not relevant to the 
+web frontend).  
+• 2. Once the school is created, the admin logs into the web interface and uses the User 
+Management section to create all other users (teachers, accountants, parents, students) 
+with pre-assigned credentials.  
+• 3. Users receive their credentials and use the Login page to access the system.  
+• 4. There is no 'forgot username' feature. If a user forgets their username, the admin 
+resets it.  
+ 
+The authentication system uses JWT tokens (JSON Web Tokens) issued by Supabase. Every 
+API call to a protected endpoint requires a valid JWT in the Authorization header.  
+ 
+1.4 Base URL 
+The application has not yet been deployed to production. Until a production URL is confirmed, 
+use the following:  
+ 
+Local 
+Development  http://127.0.0.1:8000/api/v1  
+Production 
+(Render)  To be confirmed — will be set as VITE_API_BASE_URL or equivalent 
+env variable  
+All endpoint paths  Prefix every endpoint below with the base URL  
+ 
+ℹ  Environment Variable Pattern  
+Store the base URL as an environment variable (e.g. VITE_API_BASE_URL in a Vite project). 
+Never hardcode the URL. When the production Render URL is confirmed, only the env variable 
+needs to change — zero code changes.  
+ 
+1.5 Authentication Header 
+Every protected endpoint requires this header. This is the ONLY authentication mechanism — 
+no cookies, no session tokens.  
+ 
+Authorization: Bearer <access_token>  
+  
+Example:  
+Authorization: Bearer eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9...  
+ 
+The access_token is obtained from the Login endpoint and has a TTL of 3600 seconds (1 hour). 
+Use the Refresh endpoint to obtain a new token before expiry.  
+ 
+2. Token Lifecycle and Session Management 
+Understanding how tokens work is critical before building any authenticated screen.  
+ 
+2.1 What You Get After Login 
+A successful login returns two tokens and the user object:  
+ 
+access_token  The JWT. Send this as the Bearer token on every protected 
+request. Valid for 1 hour (3600 seconds).  
+refresh_token  A long-lived token used ONLY to get a new access_token when 
+the current one expires. Never send this as a Bearer token.  
+expires_in  Always 3600. The number of seconds until the access_token 
+expires. 
+user object  The authenticated user's identity — user_id, username, role, 
+school_id, is_active.  
+ 
+2.2 Recommended Token Storage 
+ 
+⚠  Security Warning — Do Not Use localStorage for Tokens  
+localStorage is vulnerable to XSS attacks. Any malicious script injected into the page can steal 
+tokens from localStorage. Use httpOnly cookies managed by your framework, or store tokens in 
+memory (JavaScript variables / state) for maximum security. If you must use localStorage for 
+simplicity during development, switch before production.  
+ 
+Recommended pattern: store both tokens in memory (e.g. a Zustand/Redux store, a React 
+Context, or a Vue reactive object). Persist the refresh_token in a secure httpOnly cookie if the 
+user selects 'Remember me'.  
+ 
+2.3 Token Refresh Strategy 
+Implement an Axios / Fetch interceptor (or equivalent) that:  
+• 1. Catches any 401 response from any protected endpoint.  
+• 2. Calls POST /auth/refresh with the current refresh_token.  
+• 3. Stores the new access_token and refresh_token.  
+• 4. Retries the original failed request with the new access_token.  
+• 5. If the refresh call also returns 401 — the refresh token is expired or revoked. Redirect 
+the user to the login page and clear all stored tokens.  
+ 
+2.4 Role-Based UI 
+After login, the user object contains a role field. Use this to conditionally render UI sections:  
+ 
+// Example role-based routing guard (React)  
+if (user.role === "admin") {  
+  // Show: User Management, School Settings, Reports, All Modules  
+} else if (user.role === "accountant") {  
+  // Show: Finance Module, Fee Management, Reports  
+} else {  
+  // Redirect to login — unknown role should not access web interface  
+} 
+ 
+3. Authentication Endpoints — Complete Reference 
+The auth module is mounted at /auth. All 13 endpoints are documented below, split into three 
+groups: Public (no token needed), Authenticated (requires valid JWT), and Admin-Only 
+(requires JWT with role = admin).  
+ 
+3A. Public Endpoints — No Authorization Header Required 
+These endpoints are accessible without any token. The middleware automatically bypasses 
+authentication for all paths starting with /api/v1/auth/.  
+ 
+Endpoint 1 — Login 
+POST /auth/login  
+ 
+Purpose  Authenticate a user and receive JWT tokens. This is the entry point 
+for every session. Use this to build the Login screen.  
+Auth required  No 
+Rate limited  Yes — 5 failed attempts per user per 15 minutes, 20 failed 
+attempts per IP per 15 minutes. After lockout, show message: 'Too 
+many failed login attempts. Please try again later.'  
+Use case  Login page — the ONLY way for users to start a session. No 
+Supabase SDK.  
+ 
+Request Body  
+{ 
+  "username": "priya_sharma_3210",   // string, 3-50 chars, lowercase 
+alphanumeric + underscore only  
+  "school_id": 3,                   // integer — the school this user belongs 
+to 
+  "password": "SecurePass@123"       // string, minimum 8 characters  
+} 
+ 
+ℹ  Where Does school_id Come From?  
+The admin provides school_id to the frontend team. It is a fixed integer per school (e.g. school_id 
+= 3 for Springfield Academy). Hardcode it per school deployment, or let the user enter their 
+School Code on the login screen if you are building a shared lo gin page for all schools.  
+ 
+Success Response — HTTP 200  
+{ 
+  "token": {  
+    "access_token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9...",  
+    "refresh_token": "v1.token_string_here...",  
+    "token_type": "bearer",  
+    "expires_in": 3600  
+  }, 
+  "user": {  
+    "user_id": "d4e5f6a7-b8c9-...",  // UUID string — store this  
+    "username": "priya_sharma_3210",  
+    "first_name": "Priya",  
+    "last_name": "Sharma",  
+    "role": "teacher",              // Use for role-based UI rendering  
+    "school_id": 3,                 // Always matches the request school_id  
+    "is_active": true  
+  } 
+} 
+ 
+Error Responses  
+HTTP Status  When It Happens / What To Show  
+401 — Invalid credentials.  Wrong password, wrong username, or wrong school_id. Show 
+generic: 'Incorrect username or password.'  
+401 — Your account has 
+been deactivated.  Admin has deactivated this user. Show: 'Your account has been 
+deactivated. Contact your administrator.'  
+401 — Too many failed 
+login attempts.  Brute-force lockout. Show: 'Too many attempts. Please wait 15 
+minutes.' 
+422 — Validation error  Request body is malformed (e.g. username contains uppercase 
+letters, password < 8 chars). Show field-level errors from the detail 
+array. 
+ 
+⚠  No Email Field  
+The login form must NOT have an email field. The AcadionAI system does not use email 
+addresses as login identifiers. Users log in with username + school_id + password only.  
+ 
+Endpoint 2 — Refresh Token 
+POST /auth/refresh  
+ 
+Purpose  Exchange an expired (or soon-to-expire) access_token for a fresh 
+token pair. Call this before the user hits a 401 mid -session. 
+Auth required  No — the refresh_token itself is the credential  
+Use case  Background token refresh — auto-call this when access_token is 
+within 5 minutes of expiry, or on receiving a 401 from any 
+protected endpoint.  
+ 
+Request Body  
+{ 
+  "refresh_token": "v1.token_string_here..."  
+} 
+ 
+Success Response — HTTP 200  
+{ 
+  "access_token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9...",  // NEW token  
+  "refresh_token": "v1.new_refresh_token...",                  // NEW refresh 
+token 
+  "token_type": "bearer",  
+  "expires_in": 3600  
+} 
+ 
+⚠  Refresh Token Rotation  
+Every refresh call returns a NEW refresh_token. The old refresh_token is immediately 
+invalidated. Always save the new refresh_token after every refresh call. If you save stale refresh 
+tokens, the user will be logged out.  
+ 
+Error Responses  
+HTTP Status  Meaning  
+401 Refresh token is expired or has already been used. User must log in 
+again. Clear all tokens and redirect to login.  
+ 
+Endpoint 3 — Forgot Password (Initiate OTP) 
+POST /auth/forgot -password  
+ 
+Purpose  Initiate the password reset flow. Sends a 6-digit OTP via SMS to 
+the user's registered phone number.  
+Auth required  No 
+Use case  'Forgot Password?' link on the login page. Step 1 of 3 in the 
+password reset flow.  
+ 
+Request Body  
+{ 
+  "username": "priya_sharma_3210",  
+  "school_id": 3  
+} 
+ 
+Success Response — HTTP 200 (ALWAYS returns this, regardless of whether user 
+exists) 
+{ 
+  "message": "If a matching account was found, an OTP has been sent to the 
+registered phone number."  
+} 
+ 
+ℹ  Anti-Enumeration Design — Important for UI  
+This endpoint ALWAYS returns HTTP 200 with the same message, whether the user exists or 
+not. This is intentional security behaviour. Do NOT show different messages based on the 
+response — always show exactly: 'If a matching account was found, an OTP has been sent to 
+the registered phone number.' This prevents attackers from guessing valid usernames.  
+ 
+In development mode, the OTP is printed in the server terminal log with the prefix [DEV OTP]. In 
+production, it is sent via SMS to the registered phone number. The user must have a 
+phone_number set in their profile — if not, the OTP will silently not be sent.  
+ 
+Endpoint 4 — Verify OTP 
+POST /auth/verify -otp 
+ 
+Purpose  Validate the 6-digit OTP the user received via SMS. Returns a 
+single-use reset_token on success.  
+Auth required  No 
+Use case  Step 2 of 3 in the password reset flow. Show OTP input screen 
+after the user clicks 'Forgot Password' and submits their 
+username.  
+ 
+⚠  Critical Field Name  
+The OTP field is named otp_code (not 'otp', not 'code'). Sending any other field name will result 
+in a 422 validation error.  
+ 
+Request Body  
+{ 
+  "username": "priya_sharma_3210",  
+  "school_id": 3,  
+  "otp_code": "482193"    // MUST be exactly 6 digits — field name is otp_code  
+} 
+ 
+Success Response — HTTP 200  
+{ 
+  "reset_token": "a1b2c3d4e5f6...",  // Store this — needed for Step 3  
+  "expires_in_seconds": 900           // 15 minutes to use this token  
+} 
+ 
+Error Responses  
+HTTP Status  Meaning  
+401 — Invalid or expired 
+OTP. Wrong OTP code, or OTP has expired (15-minute TTL), or OTP was 
+already used. Prompt user to request a new OTP.  
+422 Malformed request — e.g. field named 'otp' instead of 'otp_code', or 
+OTP is not exactly 6 digits.  
+ 
+ℹ  OTP is Single-Use  
+The OTP is consumed on first successful verification (GETDEL). A second call with the same 
+OTP will fail with 401. The reset_token is also single -use. 
+ 
+Endpoint 5 — Reset Password 
+POST /auth/reset -password  
+ 
+Purpose  Set a new password using the reset_token obtained from Verify 
+OTP. This is the final step of the password reset flow.  
+Auth required  No — the reset_token is the credential  
+Use case  Step 3 of 3 in the password reset flow. Show 'Enter New 
+Password' screen after successful OTP verification.  
+ 
+Request Body  
+{ 
+  "reset_token": "a1b2c3d4e5f6...",    // From the verify-otp response  
+  "new_password": "NewSecure@Pass1"      // Minimum 8 characters  
+} 
+ 
+Success Response — HTTP 204 (No Content)  
+Returns no body on success — just HTTP 204. After receiving this, redirect the user to the login 
+page with a success message: 'Password reset successfully. Please log in with your new 
+password.'  
+ 
+Error Responses  
+HTTP Status  Meaning  
+401 — Reset token is 
+invalid or has expired.  Token has expired (15-minute TTL), was already used, or is 
+malformed. User must restart from Step 1 (Forgot Password).  
+422 new_password is less than 8 characters.  
+ 
+ℹ  Full Forgot Password Flow Summary  
+Step 1: POST /auth/forgot-password with username + school_id → get 200 (always). Step 2: 
+POST /auth/verify-otp with username + school_id + otp_code → get reset_token. Step 3: POST 
+/auth/reset -password with reset_token + new_password → get 204. Done: redire ct to login.  
+ 
+3B. Authenticated Endpoints — Authorization: Bearer {access_token} 
+Required 
+These endpoints require a valid JWT in the Authorization header. If the token is missing, 
+expired, or invalid, the response will be 401 or 403.  
+ 
+Endpoint 6 — Logout 
+POST /auth/logout  
+ 
+Purpose  Invalidate the current session. Revokes all Supabase sessions for 
+the user and clears Redis cache entries. After this, the 
+access_token and refresh_token are both invalid.  
+Auth required  Yes — Bearer access_token  
+Use case  'Logout' button in the top navigation. Always call this before 
+clearing tokens — do not just delete tokens locally.  
+ 
+Request Body  
+None — send an empty body. The server identifies the user from the JWT.  
+ 
+Success Response — HTTP 204 (No Content)  
+Returns no body. After receiving this, clear all stored tokens (access_token and refresh_token) 
+from storage and redirect to the login page.  
+ 
+Error Responses  
+HTTP Status  Meaning  
+401 / 403  Token is missing, expired, or invalid. Still clear local tokens and 
+redirect to login.  
+ 
+Endpoint 7 — Get Current User Profile 
+GET /auth/me  
+ 
+Purpose  Fetch the full profile of the currently authenticated user. Returns 
+more detail than the login response (includes phone_number and 
+profile_picture_url). This response is cached server-side for 5 
+minutes (Redis).  
+Auth required  Yes — Bearer access_token  
+Use case  Load the user's profile on the dashboard header / settings page. 
+Call this once after login to populate the UI with full profile details.  
+ 
+Request Body  
+None — GET request with no body.  
+ 
+Success Response — HTTP 200  
+{ 
+  "user_id": "d4e5f6a7-b8c9-...",  
+  "username": "priya_sharma_3210",  
+  "first_name": "Priya",  
+  "last_name": "Sharma",  
+  "role": "teacher",  
+  "school_id": 3,  
+  "is_active": true,  
+  "phone_number": "+919876543210",   // null if not set  
+  "profile_picture_url": "https://cdn.r2.dev/..."  // null if no photo 
+uploaded  
+} 
+ 
+ℹ  Caching Behaviour  
+The first call hits the database and populates a Redis cache (TTL: 5 minutes). Subsequent calls 
+within 5 minutes return from cache. The cache is automatically cleared on logout and on 
+password change. If you update a user's profile through another endpoint, the /me response may 
+be stale for up to 5 minutes.  
+ 
+Endpoint 8 — Change Password 
+POST /auth/change -password  
+ 
+Purpose  Allow the authenticated user to change their own password. 
+Requires the current password for verification — this is a security 
+re-authentication step.  
+Auth required  Yes — Bearer access_token  
+Use case  'Change Password' section in user profile/settings page.  
+ 
+Request Body  
+{ 
+  "current_password": "OldPassword@123",    // Must match the user's current 
+password  
+  "new_password": "NewSecure@Pass2"          // Minimum 8 characters, must 
+differ from current  
+} 
+ 
+Success Response — HTTP 204 (No Content)  
+Returns no body. Show success message: 'Password changed successfully.' Consider logging 
+the user out and prompting them to log in again with the new password for a clean session.  
+ 
+Error Responses  
+HTTP Status  Meaning  
+401 — Current password 
+is incorrect.  The current_password provided does not match. Show: 'Current 
+password is incorrect.'  
+401 — Too many failed 
+login attempts.  Brute-force protection triggered. Show: 'Too many attempts. Please 
+wait 15 minutes.'  
+422 — Validation error  new_password is same as current_password, or less than 8 
+characters.  
+ 
+3C. Admin-Only Endpoints — Requires role = admin 
+These endpoints require a JWT where the role claim is 'admin'. Calling them with a non-admin 
+token returns 403 Forbidden. These are used to build the User Management section of the 
+admin dashboard.  
+ 
+Endpoint 9 — Admin: Reset Another User's Password 
+POST /auth/admin/reset -password  
+ 
+Purpose  Allow an admin to reset any other user's password within the same 
+school — without knowing the current password. Used when a 
+staff member is locked out.  
+Auth required  Yes — Bearer access_token with role = admin  
+Scope Admin can only reset passwords for users in their own school. 
+Cross-school resets are blocked.  
+Use case  'Reset Password' button on the User Management page next to 
+each user's row.  
+ 
+Request Body  
+{ 
+  "target_user_id": "uuid-of-the-user-to-reset",  // UUID from the user list  
+  "new_password": "TempPass@Admin1"                // Minimum 8 characters  
+} 
+ 
+Success Response — HTTP 204 (No Content)  
+Returns no body. Show confirmation: 'Password has been reset. Share the new password with 
+the user securely.'  
+ 
+Error Responses  
+HTTP Status  Meaning  
+403 — Insufficient 
+permissions  Caller is not an admin, or trying to reset a user from a different school.  
+404 — User not found  target_user_id does not exist.  
+400 — Cannot reset 
+password for a 
+deactivated user.  Target user's account is deactivated. Re-activate first.  
+502 — External service 
+unavailable: Supabase  Supabase Admin API call failed. Retry. If persistent, contact backend 
+team. 
+ 
+Endpoint 10 — Admin: Create a Single User 
+POST /auth/admin/users  
+ 
+Purpose  Create a complete user account — Supabase auth + database 
+profile + role assignment — in a single atomic operation. This is 
+how all non -principal users are onboarded.  
+Auth required  Yes — Bearer access_token with role = admin  
+School isolation  The school_id is taken from the admin's JWT — never from the 
+request body. A user created by Admin A in School 3 will always 
+belong to School 3.  
+Use case  'Add New User' button on the User Management page. Use for 
+creating teachers, accountants, and other staff one at a time.  
+ 
+Request Body  
+{ 
+  "username": "kiran_rao_0042",         // Lowercase alphanumeric + 
+underscore, 3-50 chars, must be unique per school  
+  "initial_password": "Teacher@Pass1",  // Minimum 8 characters — user can 
+change this after first login  
+  "role_name": "teacher",               // One of: admin, teacher, accountant 
+(must be pre-existing role)  
+  "first_name": "Kiran",                // Optional but recommended  
+  "last_name": "Rao",                   // Optional but recommended  
+  "phone_number": "+919999999999",      // Optional — required for password 
+reset via OTP  
+  "gender": null,                       // Optional: "Male", "Female", 
+"Other", "Prefer not to say"  
+  "date_of_birth": null                 // Optional: "YYYY-MM-DD" format  
+} 
+ 
+Success Response — HTTP 201  
+{ 
+  "user_id": "uuid-of-new-user",  
+  "username": "kiran_rao_0042",  
+  "first_name": "Kiran",  
+  "last_name": "Rao",  
+  "school_id": 3,  
+  "is_active": true,  
+  "role": "teacher",  
+  "phone_number": "+919999999999",  
+  "profile_picture_url": null,  
+  "created_at": "2026-03-14T10:30:00Z"  
+} 
+ 
+Error Responses  
+HTTP Status  Meaning  
+409 — Profile already 
+exists Username already taken in this school. Show: 'This username is 
+already in use. Choose a different username.'  
+400 — Role does not exist  The role_name provided is not valid. Use only pre-defined roles.  
+403 Caller is not admin.  
+422 Validation error — check field constraints above.  
+ 
+ℹ  Username Uniqueness  
+Usernames are unique per school, not globally. The same username can exist in two different 
+schools. Within one school, every username must be unique. Suggest a username pattern to 
+admins during onboarding: firstname_lastname_XXXX where XXXX is a unique nu mber. 
+ 
+Endpoint 11 — Admin: Start Bulk User Import 
+POST /auth/admin/users/bulk -import 
+ 
+Purpose  Import multiple users at once via a JSON array. Used for initial 
+school onboarding when there are 10+ users to create. The 
+operation is asynchronous — it returns immediately with a job_id 
+and processes in the background.  
+Auth required  Yes — Bearer access_token with role = admin  
+Use case  'Bulk Import Users' feature on the User Management page. 
+Typically used when setting up a school for the first time. The 
+admin uploads a list of users and the system creates them all.  
+ 
+Request Body  
+{ 
+  "records": [  
+    { 
+      "username": "john_doe_001",  
+      "initial_password": "Teacher@Pass1",  
+      "role_name": "teacher",  
+      "first_name": "John",  
+      "last_name": "Doe",  
+      "phone_number": "+919876543210"  
+    }, 
+    { 
+      "username": "jane_smith_002",  
+      "initial_password": "Teacher@Pass1",  
+      "role_name": "accountant",  
+      "first_name": "Jane",  
+      "last_name": "Smith",  
+      "phone_number": "+919876543211"  
+    } 
+    // ... up to hundreds of records  
+  ] 
+} 
+ 
+Success Response — HTTP 202 (Accepted, Not Yet Complete)  
+{ 
+  "job_id": "uuid-of-the-background-job",  
+  "status": "pending",  
+  "total": 2,  
+  "message": "Import job queued. Poll the status endpoint for progress."  
+} 
+ 
+⚠  This is Asynchronous — Always Poll for Status  
+HTTP 202 does NOT mean the users were created. It means the job was queued. You MUST 
+poll Endpoint 12 until status is 'completed' or 'failed'. Show a progress bar or status indicator 
+while polling.  
+ 
+Endpoint 12 — Admin: Poll Bulk Import Status 
+GET /auth/admin/users/bulk -import/{job_id}  
+ 
+Purpose  Check the progress of a bulk import job. Poll this endpoint after 
+starting a bulk import (Endpoint 11) until status changes from 
+'pending'/'running' to 'completed' or 'failed'.  
+Auth required  Yes — Bearer access_token with role = admin  
+Polling interval  Recommended: poll every 3-5 seconds. Job data is stored for 24 
+hours. 
+Use case  Progress modal / status screen shown after starting a bulk import.  
+ 
+URL Parameter  
+Replace {job_id} with the job_id returned from Endpoint 11. Example: GET 
+/auth/admin/users/bulk-import/abc123  
+ 
+Success Response — HTTP 200  
+{ 
+  "job_id": "abc123...",  
+  "status": "completed",   // "pending" | "running" | "completed" | "failed"  
+  "total": 50,             // Total records submitted  
+  "processed": 50,         // Records processed so far  
+  "succeeded": 48,         // Successfully created  
+  "failed": 2,             // Failed to create  
+  "errors": [              // Only populated if failed > 0  
+    { "row_index": 12, "reason": "Profile already exists" },  
+    { "row_index": 31, "reason": "Role 'xyz' does not exist" }  
+  ], 
+  "school_id": 3  
+} 
+ 
+Status Machine  
+Status Value  What It Means / What To Show  
+pending Job is queued but not started. Show: 'Import queued...'  
+running Actively processing records. Show progress: '{processed}/{total} users 
+created' 
+completed  All records processed. Show: '{succeeded} users created, {failed} 
+failed.' Display errors array if failed > 0.  
+failed All records failed (0 succeeded). Show error details from errors array.  
+ 
+Error Responses  
+HTTP Status  Meaning  
+404 job_id not found or expired (>24 hours old).  
+403 Job belongs to a different school or caller is not admin.  
+ 
+Endpoint 13 — Principal Signup (Backend / Onboarding Team Only) 
+POST /auth/signup  
+ 
+🚫  Do Not Implement in the Web Frontend  
+The Principal Signup endpoint is used exactly once per school — during initial onboarding — and 
+is handled by the backend team. It creates the school record and the first admin account 
+simultaneously. There is no 'create new school' UI in the web frontend. Do not build a signup 
+page. If a new school needs to be onboarded, the backend team handles it directly.  
+ 
+ 
+4. Error Handling — Standard Error Response Shape 
+All errors from the AcadionAI API follow a consistent response structure. The frontend should 
+handle errors uniformly.  
+ 
+4.1 Standard Error Response Body 
+{ 
+  "error": "AUTHENTICATION_FAILED",     // Machine-readable error code (see 
+table below)  
+  "message": "Current password is incorrect.",  // Human-readable message  
+  "status_code": 401,  
+  "timestamp": "2026-03-14T11:16:38.754282+00:00"  
+} 
+ 
+4.2 HTTP Status Code Reference 
+HTTP Status  Meaning in This API  
+200 OK Success with response body.  
+201 Created  New resource created (e.g. new user). Body contains the created 
+resource.  
+202 Accepted  Request accepted, background job started. Poll for completion.  
+204 No Content  Success with no response body (logout, reset-password, change-
+password, admin-reset-password).  
+400 Bad Request  Invalid request data — e.g. deactivated user, invalid state.  
+401 Unauthorized  Authentication failed — bad token, expired token, wrong credentials.  
+403 Forbidden  Authenticated but insufficient role — e.g. non-admin calling admin 
+endpoint. 
+404 Not Found  Resource does not exist.  
+409 Conflict  Duplicate resource — e.g. username already exists.  
+422 Unprocessable Entity  Request body validation failed. Check the 'detail' array in the 
+response.  
+502 Bad Gateway  Upstream service (Supabase) returned an error. Retry after a brief 
+delay. 
+ 
+4.3 Validation Error Shape — 422 Responses 
+When a 422 is returned, the body contains a detail array with field-level errors:  
+ 
+{ 
+  "detail": [  
+    { 
+      "type": "missing",  
+      "loc": ["body", "otp_code"],      // Which field is wrong  
+      "msg": "Field required",  
+      "input": { ... }                   // The input that was sent  
+    } 
+  ] 
+} 
+ 
+Use the loc[1] value (the field name) to highlight the specific form field with an error. The msg 
+value is the human-readable error description.  
+ 
+5. Deployment Architecture & Environment Setup 
+This section explains how the frontend and backend are deployed and how they communicate.  
+ 
+5.1 Infrastructure Overview 
+Component  Where It Lives / Technology  
+Backend API  Render.com — FastAPI + Uvicorn/Gunicorn. Auto-deploys from 
+GitHub on every push to main.  
+Database  Supabase — PostgreSQL hosted on Supabase cloud. Backend 
+connects via Supabase connection pooler (PgBouncer).  
+Cache / Sessions  Upstash Redis — all token caches, OTP storage, and rate-limit 
+counters are stored here.  
+File Storage  Cloudflare R2 — profile pictures, reports, documents. Files are served 
+via CDN. 
+Frontend  Cloudflare Pages — static site hosting with global CDN. Auto-deploys 
+from GitHub.  
+SMS (OTP delivery)  MSG91 — SMS gateway for India-based phone numbers (password 
+reset OTPs).  
+ 
+5.2 CORS Configuration 
+The backend is configured to allow requests from the Cloudflare Pages domain. When the 
+production domain is confirmed, inform the backend team to add it to the CORS allowed origins 
+list. In development, localhost requests are allowed by default.  
+ 
+ℹ  During Development  
+The backend runs on http://127.0.0.1:8000. The frontend dev server (Vite/Next.js etc.) runs on a 
+different port (e.g. 5173). CORS is already configured for localhost origins in the development 
+environment. No setup needed on your end for local development.  
+ 
+5.3 Environment Variables for the Frontend 
+Variable Value / Notes  
+VITE_API_BASE_URL (or 
+equivalent)  http://127.0.0.1:8000/api/v1 for local dev. Replace with Render URL 
+when deployed.  
+VITE_SCHOOL_ID 
+(optional)  If the frontend is deployed per-school, set the school_id here. If it is a 
+shared multi-school login page, collect school_id from the user on the 
+login form.  
+ 
+6. Quick Reference — All Endpoints at a Glance 
+ 
+# Endpoint  Auth Use Case  
+1 POST /auth/login  None Login page — start every session  
+2 POST /auth/refresh  None Auto-refresh before token expiry  
+3 POST /auth/forgot-
+password  None Forgot password step 1 — trigger OTP  
+4 POST /auth/verify-otp  None Forgot password step 2 — validate OTP  
+5 POST /auth/reset-
+password  None Forgot password step 3 — set new 
+password  
+6 POST /auth/logout  JWT Logout button  
+7 GET /auth/me  JWT Load user profile after login  
+8 POST /auth/change-
+password  JWT Change password in settings  
+9 POST /auth/admin/reset-
+password  JWT + admin  Admin resets a user's password  
+10 POST /auth/admin/users  JWT + admin  Admin creates a single user  
+11 POST 
+/auth/admin/users/bulk-
+import JWT + admin  Admin bulk imports users  
+12 GET 
+/auth/admin/users/bulk-
+import/{id}  JWT + admin  Poll bulk import status  
+13 POST /auth/signup  None — backend 
+only School onboarding — DO NOT call 
+from frontend  
+ 
+7. Critical Do's and Don'ts for the Frontend Developer 
+ 
+✅  DO ❌  DO NOT  
+Use POST /auth/login for all logins  Use the Supabase JS SDK for any auth 
+operation  
+Send only Bearer token in Authorization header  Use cookies, query params, or request body for 
+auth 
+Store tokens in memory or secure cookies  Store tokens in localStorage (XSS risk)  
+Always send otp_code (not 'otp' or 'code')  Add an email field to any login or profile form  
+Show identical message for forgot-password 
+regardless of outcome  Show different messages based on whether user 
+exists 
+Implement token refresh interceptor  Let users see 401 errors — silently refresh and 
+retry 
+Always rotate refresh tokens after calling 
+/auth/refresh  Reuse old refresh tokens after a successful 
+refresh 
+Take school_id from JWT user object after login  Send school_id in request bodies for protected 
+endpoints  
+Poll /bulk-import/{job_id} after starting bulk import  Assume bulk import is complete because 202 
+was received  
+Call POST /auth/logout before clearing tokens  Clear tokens locally without calling logout 
+endpoint 
+ 
+ 
+End of AcadionAI Auth Module Frontend Integration Guide  
