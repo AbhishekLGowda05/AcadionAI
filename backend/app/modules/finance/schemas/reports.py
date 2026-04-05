@@ -59,7 +59,7 @@ ExportFormat = Literal["json", "xlsx", "csv"]
 
 MoneyDecimal = Annotated[
     Decimal,
-    Field(ge=Decimal("0.00"), max_digits=12, decimal_places=2),
+    Field(ge=Decimal("0.00")),
 ]
 
 
@@ -138,7 +138,6 @@ class OutstandingReportFilter(BaseSchema):
     grade_level: int | None       = Field(None, ge=1, le=12)
     min_balance: Decimal | None   = Field(
         None, ge=Decimal("0"),
-        max_digits=12, decimal_places=2,
         description="Only include students with balance_due >= this amount.",
     )
     status: InvoiceStatus | None  = None

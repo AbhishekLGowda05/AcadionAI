@@ -27,7 +27,7 @@ import datetime as dt
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from app.modules.finance.enums import PaymentChannel
 from app.modules.finance.schemas.base import BaseSchema
@@ -35,12 +35,12 @@ from app.modules.finance.schemas.base import BaseSchema
 
 MoneyAmount = Annotated[
     Decimal,
-    Field(gt=Decimal("0"), max_digits=12, decimal_places=2),
+    Field(gt=Decimal("0")),
 ]
 
 MoneyAmountNonNeg = Annotated[
     Decimal,
-    Field(ge=Decimal("0.00"), max_digits=12, decimal_places=2),
+    Field(ge=Decimal("0.00")),
 ]
 
 
@@ -68,6 +68,20 @@ class OfflinePaymentCreate(BaseSchema):
     reference_number: str | None     = Field(None, max_length=100,
                                              description="Cheque no / UTR / UPI ref / DD number.")
     notes: str | None                = Field(None, max_length=500)
+    payer_type: str = Field(
+        default="parent",
+        description="parent | scholarship | employer | government | other",
+    )
+    payer_name: str | None = Field(
+        None,
+        max_length=200,
+        description="Name of third-party payer. Required when payer_type != 'parent'.",
+    )
+    payer_reference: str | None = Field(
+        None,
+        max_length=200,
+        description="Scholarship sanction order or employer reference.",
+    )
 
     @field_validator("payment_channel")
     @classmethod
@@ -78,6 +92,22 @@ class OfflinePaymentCreate(BaseSchema):
                 "Use POST /payments/razorpay/create-order instead."
             )
         return v
+    
+    @field_validator("payer_type")
+    @classmethod
+    def validate_payer_type(cls, v: str) -> str:
+        valid = {"parent", "scholarship", "employer", "government", "other"}
+        if v not in valid:
+            raise ValueError(f"payer_type must be one of {valid}")
+        return v
+ 
+    @model_validator(mode="after")
+    def payer_name_required_for_third_party(self) -> "OfflinePaymentCreate":
+        if self.payer_type != "parent" and not self.payer_name:
+            raise ValueError(
+                f"payer_name is required when payer_type='{self.payer_type}'."
+            )
+        return self
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -180,6 +210,10 @@ class PaymentResponse(BaseSchema):
     payment_channel: PaymentChannel | None
     is_offline: bool
     receipt_number: str | None
+    payer_type: str = "parent"
+    payer_name: str | None = None
+    payer_reference: str | None = None
+    is_third_party_payment: bool = False
     reference_number: str | None
     status: str
     gateway_name: str | None
@@ -201,3 +235,112 @@ class ReceiptBookSequenceResponse(BaseSchema):
     prefix: str
     last_sequence: int
     updated_at: dt.datetime
+
+
+"""
+Finance Module — Payment Reversal Schemas (Gap 2)
+===================================================
+Add these schemas to app/modules/finance/schemas/payment.py.
+
+PaymentReverseRequest     — Body for POST /payments/{id}/reverse
+AllocationReversalRow     — One allocation's reversal summary
+PaymentVoidResponse       — Full result returned after reversal
+"""
+
+class PaymentReverseRequest(BaseSchema):
+    """
+    Body for POST /payments/{payment_id}/reverse
+
+    Admin-only endpoint. Requires a meaningful reason with minimum length
+    so the audit trail is always informative.
+    """
+    reason: str = Field(
+        ...,
+        max_length=1000,
+        description=(
+            "Mandatory reason for reversing this payment. "
+            "Min 10 characters. "
+            "e.g. 'Cheque no. 001234 returned by bank — insufficient funds on 24-Mar-2026'."
+        ),
+    )
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason_min_length(cls, v: str) -> str:
+        if len(v) < 10:
+            raise ValueError("min_length")
+        return v
+
+
+class AllocationReversalRow(BaseSchema):
+    """
+    Summary of one PaymentAllocation that was reversed.
+    Included in PaymentVoidResponse.reversed_allocations.
+    """
+    allocation_id: int
+    invoice_id: int
+    invoice_number: str
+    amount_reversed: Decimal = Field(
+        ..., description="Rupees returned to the invoice balance."
+    )
+    new_invoice_status: str = Field(
+        ..., description="Invoice status after reversal (issued | partial | overdue | paid)."
+    )
+    new_balance_due: Decimal = Field(
+        ..., description="Invoice's balance_due after reversal."
+    )
+
+
+class PaymentVoidResponse(BaseSchema):
+    """
+    Full result of voiding a payment.
+
+    Returned by POST /payments/{payment_id}/reverse.
+    """
+    payment_id: int
+    amount: Decimal = Field(..., description="Original payment amount in rupees.")
+    void_reason: str
+    total_reversed: Decimal = Field(
+        ...,
+        description=(
+            "Total rupees de-applied from invoices. "
+            "Should equal payment.amount in a normal full reversal."
+        ),
+    )
+    reversed_allocations: list[AllocationReversalRow] = Field(
+        default_factory=list,
+        description="One entry per allocation that was reversed.",
+    )
+    invoices_affected: list[int] = Field(
+        default_factory=list,
+        description="List of invoice IDs whose balance_due was updated.",
+    )
+
+from typing import Literal
+PayerType = Literal["parent", "scholarship", "employer", "government", "other"]
+ 
+ 
+class PayerInfoMixin(BaseSchema):
+    """Mixin for payer_type/payer_name/payer_reference fields."""
+    payer_type: PayerType = Field(
+        default="parent",
+        description="Who made the payment.",
+    )
+    payer_name: str | None = Field(
+        None,
+        max_length=200,
+        description="Required when payer_type != 'parent'.",
+    )
+    payer_reference: str | None = Field(
+        None,
+        max_length=200,
+        description="Scholarship sanction order or employer reference.",
+    )
+ 
+    @model_validator(mode="after")
+    def payer_name_required_for_third_party(self) -> "PayerInfoMixin":
+        if self.payer_type != "parent" and not self.payer_name:
+            raise ValueError(
+                f"payer_name is required when payer_type='{self.payer_type}'."
+            )
+        return self

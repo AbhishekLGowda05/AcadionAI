@@ -34,6 +34,7 @@ from pydantic import Field
 
 from app.modules.finance.enums import InvoiceStatus
 from app.modules.finance.schemas.base import BaseSchema
+from typing import Literal
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -90,6 +91,15 @@ class BulkInvoiceGenerateResponse(BaseSchema):
     already_existed: int = Field(description="Idempotency hits — invoices that already existed")
     skipped: int         = Field(description="Students skipped (no template / assignment found)")
     errors: list[InvoiceGenerationError] = Field(default_factory=list)
+    skipped_details: list[BulkSkippedStudent] = Field(
+        default_factory=list,
+        description=(
+            "Details of each skipped student. "
+            "Use reason codes to take follow-up action. "
+            "ALREADY_EXISTS entries have existing_invoice_id set. "
+            "BEFORE_ADMISSION entries indicate mid-year admissions."
+        ),
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -224,4 +234,47 @@ class InvoiceCancelRequest(BaseSchema):
         False,
         description="Set True to cancel a partially-paid invoice. "
                     "Payments are NOT automatically refunded — handle separately.",
+    )
+
+ 
+BulkSkipReason = Literal["ALREADY_EXISTS", "BEFORE_ADMISSION"]
+"""
+Reason codes for skipped students in bulk invoice generation.
+ 
+ALREADY_EXISTS   — Invoice for this student+term already exists.
+                   The existing invoice is returned (idempotency).
+BEFORE_ADMISSION — The fee term started before the student's admission_date.
+                   Admin should use POST /invoices/generate-admission for
+                   mid-year admission students.
+"""
+
+ 
+class BulkSkippedStudent(BaseSchema):
+    """
+    One student that was skipped during bulk invoice generation.
+ 
+    Included in BulkInvoiceGenerateResponse.skipped_details.
+    The frontend can use this to show the admin which students were
+    skipped and why, and provide a call-to-action (e.g. a button to
+    use generate-admission for BEFORE_ADMISSION students).
+    """
+    student_id: int
+    reason: BulkSkipReason = Field(
+        ...,
+        description="Machine-readable skip reason.",
+    )
+    reason_detail: str = Field(
+        ...,
+        description=(
+            "Human-readable explanation. "
+            "e.g. 'Fee term starts 2025-07-01, student admitted 2025-11-01. "
+            "Use POST /invoices/generate-admission for this student.'"
+        ),
+    )
+    existing_invoice_id: int | None = Field(
+        None,
+        description=(
+            "Set for ALREADY_EXISTS: the ID of the existing invoice. "
+            "NULL for BEFORE_ADMISSION."
+        ),
     )

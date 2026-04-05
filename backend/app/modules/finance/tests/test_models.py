@@ -32,7 +32,11 @@ class TestInvoiceModel:
 
     def _invoice(self, **kwargs):
         from app.modules.finance.models import Invoice
-        inv = Invoice.__new__(Invoice)
+        class _InvoiceProxy:
+            is_terminal = Invoice.is_terminal
+            is_outstanding = Invoice.is_outstanding
+            has_cached_pdf = Invoice.has_cached_pdf
+            invalidate_pdf_cache = Invoice.invalidate_pdf_cache
         defaults = {
             "id": 1,
             "status": "issued",
@@ -43,6 +47,7 @@ class TestInvoiceModel:
             "pdf_generated_at": None,
             "notes": None,
         }
+        inv = _InvoiceProxy()
         for k, v in {**defaults, **kwargs}.items():
             setattr(inv, k, v)
         return inv
@@ -119,7 +124,11 @@ class TestFeeLateFeeLogModel:
 
     def _log(self, **kwargs):
         from app.modules.finance.models import FeeLateFeeLog
-        log = FeeLateFeeLog.__new__(FeeLateFeeLog)
+        class _LateFeeLogProxy:
+            is_pending = FeeLateFeeLog.is_pending
+            is_applied = FeeLateFeeLog.is_applied
+            is_terminal = FeeLateFeeLog.is_terminal
+            effective_amount = FeeLateFeeLog.effective_amount
         defaults = {
             "id": 1,
             "status": "pending",
@@ -128,6 +137,7 @@ class TestFeeLateFeeLogModel:
             "waived_amount": Decimal("0.00"),
             "is_waived": False,
         }
+        log = _LateFeeLogProxy()
         for k, v in {**defaults, **kwargs}.items():
             setattr(log, k, v)
         return log
@@ -182,7 +192,12 @@ class TestExpenseVoucherModel:
 
     def _voucher(self, status: str = "pending"):
         from app.modules.finance.models import ExpenseVoucher
-        v = ExpenseVoucher.__new__(ExpenseVoucher)
+        class _ExpenseVoucherProxy:
+            is_pending = ExpenseVoucher.is_pending
+            is_approved = ExpenseVoucher.is_approved
+            is_rejected = ExpenseVoucher.is_rejected
+            is_terminal = ExpenseVoucher.is_terminal
+        v = _ExpenseVoucherProxy()
         v.id = 1
         v.status = status
         return v
@@ -221,12 +236,16 @@ class TestPaymentModel:
 
     def _payment(self, **kwargs):
         from app.modules.finance.models import Payment
+        class _PaymentProxy:
+            is_completed = Payment.is_completed
+            is_online = Payment.is_online
+            total_allocated = Payment.total_allocated
+            unallocated_amount = Payment.unallocated_amount
 
         class MockAllocation:
             def __init__(self, amount):
                 self.amount_allocated = amount
 
-        p = Payment.__new__(Payment)
         defaults = {
             "id": 1,
             "status": "completed",
@@ -234,6 +253,7 @@ class TestPaymentModel:
             "amount": Decimal("5000.00"),
             "allocations": [],
         }
+        p = _PaymentProxy()
         for k, v in {**defaults, **kwargs}.items():
             setattr(p, k, v)
         return p
@@ -255,11 +275,11 @@ class TestPaymentModel:
         assert p.is_online is True
 
     def test_total_allocated_sums_allocations(self):
-        from app.modules.finance.model import PaymentAllocation
-
-        a1 = PaymentAllocation.__new__(PaymentAllocation)
+        class PaymentAllocation:
+            pass
+        a1 = PaymentAllocation()
         a1.amount_allocated = Decimal("3000.00")
-        a2 = PaymentAllocation.__new__(PaymentAllocation)
+        a2 = PaymentAllocation()
         a2.amount_allocated = Decimal("2000.00")
 
         p = self._payment(allocations=[a1, a2], amount=Decimal("5000.00"))
@@ -270,9 +290,9 @@ class TestPaymentModel:
         assert p.total_allocated == Decimal("0.00")
 
     def test_unallocated_amount_calculation(self):
-        from app.modules.finance.models import PaymentAllocation
-
-        a = PaymentAllocation.__new__(PaymentAllocation)
+        class PaymentAllocation:
+            pass
+        a = PaymentAllocation()
         a.amount_allocated = Decimal("3000.00")
 
         p = self._payment(allocations=[a], amount=Decimal("5000.00"))
@@ -288,11 +308,14 @@ class TestFeeTemplateComponentModel:
 
     def _ftc(self, **kwargs):
         from app.modules.finance.models import FeeTemplateComponent, FeeComponent
+        class _FeeTemplateComponentProxy:
+            effective_gst_rate = FeeTemplateComponent.effective_gst_rate
+            applies_to_term = FeeTemplateComponent.applies_to_term
+        class _FeeComponentProxy:
+            pass
 
-        comp = FeeComponent.__new__(FeeComponent)
+        comp = _FeeComponentProxy()
         comp.gst_rate = Decimal(kwargs.pop("component_gst_rate", "5.00"))
-
-        ftc = FeeTemplateComponent.__new__(FeeTemplateComponent)
         defaults = {
             "id": 1,
             "template_id": 1,
@@ -302,6 +325,7 @@ class TestFeeTemplateComponentModel:
             "applicable_terms": None,
             "component": comp,
         }
+        ftc = _FeeTemplateComponentProxy()
         for k, v in {**defaults, **kwargs}.items():
             setattr(ftc, k, v)
         return ftc
@@ -344,11 +368,13 @@ class TestFeePaymentPolicyModel:
 
     def _policy(self, **kwargs):
         from app.modules.finance.models import FeePaymentPolicy
-        p = FeePaymentPolicy.__new__(FeePaymentPolicy)
+        class _FeePaymentPolicyProxy:
+            has_late_fee = FeePaymentPolicy.has_late_fee
         defaults = {
             "late_fee_type": "flat_per_day",
             "late_fee_value": Decimal("10.00"),
         }
+        p = _FeePaymentPolicyProxy()
         for k, v in {**defaults, **kwargs}.items():
             setattr(p, k, v)
         return p
@@ -379,7 +405,10 @@ class TestStudentFeeOverrideModel:
 
     def _override(self, **kwargs):
         from app.modules.finance.models import StudentFeeOverride
-        o = StudentFeeOverride.__new__(StudentFeeOverride)
+        class _StudentFeeOverrideProxy:
+            is_removal = StudentFeeOverride.is_removal
+            is_amount_override = StudentFeeOverride.is_amount_override
+            is_effective_on = StudentFeeOverride.is_effective_on
         defaults = {
             "id": 1,
             "override_type": "remove",
@@ -387,6 +416,7 @@ class TestStudentFeeOverrideModel:
             "effective_from": dt.date(2026, 4, 1),
             "effective_to": None,
         }
+        o = _StudentFeeOverrideProxy()
         for k, v in {**defaults, **kwargs}.items():
             setattr(o, k, v)
         return o
@@ -437,7 +467,6 @@ class TestStudentFeeOverrideModel:
             effective_from=dt.date(2026, 4, 1),
             effective_to=None,
         )
-        # Should be effective for any future date
         assert o.is_effective_on(dt.date(2027, 1, 1)) is True
 
 
@@ -450,7 +479,10 @@ class TestDiscountModel:
 
     def _discount(self, **kwargs):
         from app.modules.finance.models import Discount
-        d = Discount.__new__(Discount)
+        class _DiscountProxy:
+            is_percentage = Discount.is_percentage
+            is_component_scoped = Discount.is_component_scoped
+            compute_discount_amount = Discount.compute_discount_amount
         defaults = {
             "id": 1,
             "type": "percentage",
@@ -460,6 +492,7 @@ class TestDiscountModel:
             "max_discount_amount": None,
             "is_active": True,
         }
+        d = _DiscountProxy()
         for k, v in {**defaults, **kwargs}.items():
             setattr(d, k, v)
         return d
@@ -508,7 +541,9 @@ class TestFeeTermModel:
 
     def _term(self, term_number: int = 1):
         from app.modules.finance.models import FeeTerm
-        t = FeeTerm.__new__(FeeTerm)
+        class _FeeTermProxy:
+            is_first_term = FeeTerm.is_first_term
+        t = _FeeTermProxy()
         t.id = 1
         t.term_number = term_number
         return t

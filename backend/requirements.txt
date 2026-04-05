@@ -52,6 +52,12 @@ openpyxl==3.1.2
 orjson==3.9.15
 python-dotenv==1.0.1
 
+# PDF Generation (invoice / receipt / voucher templates)
+# Jinja2: HTML template rendering for all finance PDFs
+# WeasyPrint: server-side HTML→PDF conversion (no browser dependency)
+jinja2==3.1.4
+weasyprint==62.3
+
 # Development & Testing
 pytest==7.4.4
 pytest-asyncio==0.23.4

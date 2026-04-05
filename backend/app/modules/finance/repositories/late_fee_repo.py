@@ -109,7 +109,7 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
             .where(
                 FeeLateFeeLog.invoice_id == invoice_id,
                 FeeLateFeeLog.school_id == school_id,
-                FeeLateFeeLog.computed_date == today,
+                FeeLateFeeLog.computation_date == today,
             )
         )
         result = await self.session.execute(stmt)
@@ -167,7 +167,7 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
                   FROM fee_late_fee_log lf
                   WHERE lf.invoice_id    = i.id
                     AND lf.school_id     = i.school_id
-                    AND lf.computed_date = :as_of_date
+                    AND lf.computation_date = :as_of_date
               )
             ORDER BY i.student_id, i.due_date
             """
@@ -196,18 +196,19 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
         List late fee log entries for a student.
         Used by the late fee report and parent app fine history.
         """
+        from app.modules.finance.models import Invoice
+
         stmt = (
-            self._base_query()
+            select(FeeLateFeeLog)
+            .join(Invoice, FeeLateFeeLog.invoice_id == Invoice.id)
             .where(
-                FeeLateFeeLog.student_id == student_id,
+                Invoice.student_id == student_id,
                 FeeLateFeeLog.school_id == school_id,
             )
             .order_by(FeeLateFeeLog.created_at.desc())
         )
         if academic_year_id is not None:
-            stmt = stmt.where(
-                FeeLateFeeLog.academic_year_id == academic_year_id
-            )
+            stmt = stmt.where(Invoice.academic_year_id == academic_year_id)
         if status is not None:
             stmt = stmt.where(FeeLateFeeLog.status == status)
 
@@ -229,22 +230,20 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
         Displayed in the accountant's late fee management screen for bulk
         apply/waive actions.
         """
+        from app.modules.finance.models import Invoice
+
         stmt = (
-            self._base_query()
+            select(FeeLateFeeLog)
+            .join(Invoice, FeeLateFeeLog.invoice_id == Invoice.id)
             .where(
                 FeeLateFeeLog.school_id == school_id,
-                FeeLateFeeLog.academic_year_id == academic_year_id,
+                Invoice.academic_year_id == academic_year_id,
                 FeeLateFeeLog.status == "pending",
             )
             .order_by(FeeLateFeeLog.created_at.desc())
         )
         if class_id is not None:
-            # Join to invoices to filter by class_id
-            from app.modules.finance.models import Invoice
-
-            stmt = stmt.join(
-                Invoice, FeeLateFeeLog.invoice_id == Invoice.id
-            ).where(Invoice.class_id == class_id)
+            stmt = stmt.where(Invoice.class_id == class_id)
 
         stmt = self._apply_pagination(stmt, limit, offset)
         result = await self.session.execute(stmt)
@@ -259,8 +258,15 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
         Create a late fee log entry with status='pending'.
         Called by the nightly cron job for each overdue invoice.
         """
+        payload = {**data, "school_id": school_id}
+        if "computed_date" in payload and "computation_date" not in payload:
+            payload["computation_date"] = payload.pop("computed_date")
+        if "late_fee_amount" in payload and "computed_amount" not in payload:
+            payload["computed_amount"] = payload.pop("late_fee_amount")
+        payload.pop("student_id", None)
+        payload.pop("academic_year_id", None)
         return await self.create(
-            {**data, "school_id": school_id},
+            payload,
             resource_type="FeeLateFeeLog",
         )
 
@@ -276,6 +282,12 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
         """
         for log in logs:
             log["school_id"] = school_id
+            if "computed_date" in log and "computation_date" not in log:
+                log["computation_date"] = log.pop("computed_date")
+            if "late_fee_amount" in log and "computed_amount" not in log:
+                log["computed_amount"] = log.pop("late_fee_amount")
+            log.pop("student_id", None)
+            log.pop("academic_year_id", None)
         return await self.bulk_create(logs, resource_type="FeeLateFeeLog")
 
     async def mark_applied(
@@ -313,6 +325,7 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
             return None
         instance.status = "waived"
         instance.waived_by = waived_by
+        instance.waiver_reason = waive_reason
         instance.waive_reason = waive_reason
         await self.session.flush()
         return instance
@@ -331,17 +344,17 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
         from app.modules.finance.models import Invoice
 
         stmt = (
-            select(func.coalesce(func.sum(FeeLateFeeLog.late_fee_amount), 0))
+            select(func.coalesce(func.sum(FeeLateFeeLog.applied_amount), 0))
+            .select_from(FeeLateFeeLog)
+            .join(Invoice, FeeLateFeeLog.invoice_id == Invoice.id)
             .where(
                 FeeLateFeeLog.school_id == school_id,
-                FeeLateFeeLog.academic_year_id == academic_year_id,
+                Invoice.academic_year_id == academic_year_id,
                 FeeLateFeeLog.status == "applied",
             )
         )
         if class_id is not None:
-            stmt = stmt.join(
-                Invoice, FeeLateFeeLog.invoice_id == Invoice.id
-            ).where(Invoice.class_id == class_id)
+            stmt = stmt.where(Invoice.class_id == class_id)
 
         result = await self.session.execute(stmt)
         return Decimal(str(result.scalar_one()))
@@ -355,12 +368,15 @@ class FeeLateFeeLogRepository(BaseRepository[FeeLateFeeLog]):
         Count pending late fee entries awaiting accountant action.
         Used by dashboard KPI badge.
         """
+        from app.modules.finance.models import Invoice
+
         stmt = (
             select(func.count())
             .select_from(FeeLateFeeLog)
+            .join(Invoice, FeeLateFeeLog.invoice_id == Invoice.id)
             .where(
                 FeeLateFeeLog.school_id == school_id,
-                FeeLateFeeLog.academic_year_id == academic_year_id,
+                Invoice.academic_year_id == academic_year_id,
                 FeeLateFeeLog.status == "pending",
             )
         )

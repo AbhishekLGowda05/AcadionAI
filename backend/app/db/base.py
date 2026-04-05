@@ -17,7 +17,6 @@ Usage::
 
     class Student(Base, SchoolIsolatedMixin, TimestampMixin, SoftDeleteMixin):
         __tablename__ = "students"
-
         id = Column(Integer, primary_key=True)
         full_name = Column(String(200), nullable=False)
         # school_id, created_at, updated_at, is_deleted, deleted_at
@@ -42,13 +41,11 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-
 # ======================================================================
 # Naming Convention
 # ======================================================================
 # Consistent naming convention for auto-generated constraints.
 # Alembic uses these to produce deterministic migration names.
-
 NAMING_CONVENTION: dict[str, str] = {
     "ix": "ix_%(column_0_label)s",
     "uq": "uq_%(table_name)s_%(column_0_name)s",
@@ -141,7 +138,6 @@ class TimestampMixin:
         server_default=func.now(),
         comment="Row creation timestamp (UTC, set by database)",
     )
-
     updated_at: dt.datetime = Column(  # type: ignore[assignment]
         DateTime(timezone=True),
         nullable=False,
@@ -167,7 +163,6 @@ class SoftDeleteMixin:
 
     Application-level queries should always include
     ``WHERE is_deleted = false`` to hide soft-deleted rows.
-
     Repository base class applies this filter automatically.
 
     Example::
@@ -189,7 +184,6 @@ class SoftDeleteMixin:
         server_default="false",
         comment="Soft-delete flag: false = active, true = logically deleted",
     )
-
     deleted_at: dt.datetime | None = Column(  # type: ignore[assignment]
         DateTime(timezone=True),
         nullable=True,

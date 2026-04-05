@@ -690,11 +690,22 @@ class TestInvoiceEngineTemplateTotals:
 
         line = _component_line(component_id=1, amount="5000.00")
         template = _template_with_lines([line])
+        fee_term = _term()
+        assignment = make_class_fee_assignment(template_id=template.id)
+
+        svc.assignment_repo.get_for_class_segment = AsyncMock(return_value=assignment)
+        svc.template_repo.get_with_components = AsyncMock(return_value=template)
+        svc.invoice_repo.get_by_idempotency_key = AsyncMock(return_value=None)
 
         with pytest.raises(NegativeInvoiceTotalError):
-            await svc._compute_line_items(
-                student_id=_STUDENT_ID, school_id=_SCHOOL_ID,
-                academic_year_id=_ACADEMIC_YEAR_ID, fee_term=_term(), template=template,
+            await svc._generate_for_student_inner(
+                school_id=_SCHOOL_ID,
+                student_id=_STUDENT_ID,
+                fee_term=fee_term,
+                academic_year_id=_ACADEMIC_YEAR_ID,
+                class_id=_CLASS_ID,
+                student_segment="all",
+                generated_by=None,
             )
 
 

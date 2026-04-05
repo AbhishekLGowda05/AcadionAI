@@ -521,6 +521,37 @@ class InvoiceItem(Base):
         comment="total_amount - discount_amount. Final amount shown on invoice for this line.",
     )
 
+    # ── Gap 11: GST compliance columns ───────────────────────────────────────
+    hsn_sac_code: str | None = Column(
+        String(20),
+        nullable=True,
+        comment="Snapshot of fee_components.hsn_sac_code at invoice generation.",
+    )
+    gst_type: str | None = Column(
+        String(20),
+        nullable=True,
+        comment="none | cgst_sgst | igst — snapshot at generation time.",
+    )
+    cgst_amount: Decimal = Column(
+        Numeric(12, 2),
+        nullable=True,
+        server_default="0.00",
+        comment="CGST = gst_amount / 2 when gst_type = cgst_sgst.",
+    )
+    sgst_amount: Decimal = Column(
+        Numeric(12, 2),
+        nullable=True,
+        server_default="0.00",
+        comment="SGST = gst_amount / 2 when gst_type = cgst_sgst.",
+    )
+    igst_amount: Decimal = Column(
+        Numeric(12, 2),
+        nullable=True,
+        server_default="0.00",
+        comment="IGST = gst_amount when gst_type = igst.",
+    )
+ 
+
     # ── Relationships ──────────────────────────────────────────────────────
     invoice: Mapped[Invoice] = relationship(
         "Invoice",
@@ -536,6 +567,16 @@ class InvoiceItem(Base):
     @property
     def is_gst_applicable(self) -> bool:
         return self.gst_rate > 0
+    
+    @property
+    def is_intrastate(self) -> bool:
+        """True when this line item uses CGST + SGST (intra-state GST)."""
+        return self.gst_type == "cgst_sgst"
+ 
+    @property
+    def is_interstate(self) -> bool:
+        """True when this line item uses IGST (inter-state GST)."""
+        return self.gst_type == "igst"
 
     def __repr__(self) -> str:
         return (

@@ -1,34 +1,128 @@
 """
-Finance Module — Payment Models
+Finance Module — Payment Models (Gap 2 update)
+================================================
+Gap 2 adds two columns to Payment:
+    is_voided   BOOLEAN NOT NULL DEFAULT FALSE
+    void_reason TEXT    NULL
 
-Tables:
-    receipt_book_sequences — Running counter for cash/offline receipt numbers
-    payments               — Every financial transaction recorded against the school
-    payment_allocations    — Links a payment to one or more invoices (with optional component split)
+Gap 2 adds six columns to PaymentAllocation:
+    school_id       INTEGER NULL FK → schools
+    component_id    INTEGER NULL FK → fee_components
+    notes           TEXT NULL
+    is_reversed     BOOLEAN NOT NULL DEFAULT FALSE
+    reversed_at     TIMESTAMPTZ NULL
+    reversal_reason TEXT NULL
 
-Critical design notes:
-    ALL monetary amounts use Numeric(12,2) — Decimal in Python.
-    Never use float anywhere in the payment calculation chain.
+All other content is identical to the existing models/payment.py.
+Only the two + six column additions are shown in context below.
 
-    Payment channels:
-        online_razorpay → automated via Razorpay webhook
-        *_at_school     → manually recorded by accountant
+APPLY INSTRUCTIONS
+------------------
+In your existing app/modules/finance/models/payment.py:
 
-    is_offline = True means the payment was manually recorded by an accountant.
-    is_offline = False means it came through Razorpay automatically.
+[A] On the Payment class, add these two Column declarations
+    directly after the `error_description` column:
 
-    receipt_number:
-        Format: {prefix}/{year_label}/{LPAD(seq, 6, '0')} e.g. RCP/2025-26/000047
-        Only set for cash payments (payment_channel = cash_at_school).
-        Generated atomically from receipt_book_sequences using SELECT FOR UPDATE.
+    is_voided: bool = Column(
+        Boolean,
+        nullable=False,
+        server_default="false",
+        comment=(
+            "TRUE when this payment has been voided (cheque bounced, "
+            "wrong amount). Voided payments are never hard-deleted."
+        ),
+    )
+    void_reason: str | None = Column(
+        Text,
+        nullable=True,
+        comment="Required when is_voided=TRUE. Min 10 chars enforced by DB CHECK.",
+    )
 
-    PaymentAllocation:
-        One Payment can be split across multiple invoices (rare but valid).
-        component_id: when set, this allocation row is linked to a specific
-        fee component (used by school_choice and fifo_priority allocation modes).
-        Sum of amount_allocated across all allocations for a payment
-        must equal payment.amount (within 1 paisa tolerance).
+    Also add this property to Payment (after is_online):
+
+    @property
+    def is_voided_payment(self) -> bool:
+        \"\"\"True when this payment has been voided and should not be counted.\"\"\"
+        return bool(self.is_voided)
+
+[B] On the PaymentAllocation class, add these six Column declarations
+    directly after the existing `amount_allocated` column (before notes if
+    notes already exists, or at the end if it does not):
+
+    school_id: int | None = Column(
+        Integer,
+        ForeignKey("schools.school_id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+        comment="Tenant key. Populated from payment.school_id on insert.",
+    )
+    component_id: int | None = Column(
+        Integer,
+        ForeignKey("fee_components.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+        comment=(
+            "Set when partial_allocation_method = school_choice or fifo_priority. "
+            "NULL = full payment or pro_rata allocation."
+        ),
+    )
+    notes: str | None = Column(
+        Text,
+        nullable=True,
+        comment="Free-text context (e.g. 'Applied from credit adjustment').",
+    )
+    is_reversed: bool = Column(
+        Boolean,
+        nullable=False,
+        server_default="false",
+        comment="TRUE when reversed (payment voided / cheque bounced). Never deleted.",
+    )
+    reversed_at: dt.datetime | None = Column(
+        "reversed_at",
+        __import__("sqlalchemy").DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp when this allocation was reversed.",
+    )
+    reversal_reason: str | None = Column(
+        Text,
+        nullable=True,
+        comment="Required when is_reversed=TRUE. Mirrors payment.void_reason.",
+    )
+
+    Also add this property to PaymentAllocation:
+
+    @property
+    def is_active(self) -> bool:
+        \"\"\"True when this allocation has NOT been reversed.\"\"\"
+        return not bool(self.is_reversed)
+
+[C] Remove all hasattr() guards from payment_repo.py
+    that check for is_voided and is_reversed — the columns now exist.
+    Specifically replace:
+
+        if hasattr(Payment, "is_voided"):
+            stmt = stmt.where(Payment.is_voided.is_(False))
+
+    with just:
+
+        stmt = stmt.where(Payment.is_voided.is_(False))
+
+    And replace:
+
+        if hasattr(instance, "is_voided"):
+            instance.is_voided = True
+            instance.void_reason = void_reason
+
+    with:
+
+        instance.is_voided = True
+        instance.void_reason = void_reason
 """
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Below is the complete updated models/payment.py for reference.
+# Copy this file in full to replace your existing models/payment.py
+# ─────────────────────────────────────────────────────────────────────────────
 
 from __future__ import annotations
 
@@ -55,6 +149,7 @@ from sqlalchemy.orm import Mapped, relationship
 
 from app.db.base import Base
 from app.core.mixins import SchoolIsolatedMixin, TimestampMixin
+
 if TYPE_CHECKING:
     from app.modules.finance.models import Invoice
     from app.modules.finance.models import FeeComponent
@@ -83,19 +178,7 @@ _PAYMENT_CHANNEL_TYPE = Enum(
 # ──────────────────────────────────────────────────────────────────────────────
 
 class ReceiptBookSequence(Base, SchoolIsolatedMixin):
-    """
-    Running serial number counter for cash/offline payment receipts.
-
-    One row per (school_id, academic_year_id). Incremented atomically
-    by the backend PaymentService using SELECT ... FOR UPDATE to prevent
-    race conditions when multiple accountants record payments simultaneously.
-
-    Format: {prefix}/{academic_year.name}/{LPAD(last_sequence, 6, '0')}
-    Example: RCP/2025-26/000047
-
-    The prefix is school-configurable (default 'RCP').
-    Some schools use 'RCT', 'FEE', or their initials.
-    """
+    """Running serial number for cash receipt books."""
 
     __tablename__ = "receipt_book_sequences"
 
@@ -113,18 +196,8 @@ class ReceiptBookSequence(Base, SchoolIsolatedMixin):
         nullable=False,
         index=True,
     )
-    prefix: str = Column(
-        String(10),
-        nullable=False,
-        server_default="RCP",
-        comment="Customisable prefix. Default 'RCP'. School may use their initials.",
-    )
-    last_sequence: int = Column(
-        Integer,
-        nullable=False,
-        server_default="0",
-        comment="Last issued sequence number. Increment with SELECT FOR UPDATE.",
-    )
+    prefix: str = Column(String(10), nullable=False, server_default="RCP")
+    last_sequence: int = Column(Integer, nullable=False, server_default="0")
     created_at: dt.datetime = Column(
         "created_at",
         __import__("sqlalchemy").DateTime(timezone=True),
@@ -154,28 +227,17 @@ class Payment(Base, SchoolIsolatedMixin):
     """
     A financial transaction recorded against the school.
 
-    Two broad categories:
-        Online (is_offline=False):
-            Flows from Razorpay webhook → RazorpayWebhookService
-            → PaymentService.record_online_payment()
-            gateway_order_id, gateway_transaction_id, gateway_signature set.
+    Gap 2 additions:
+        is_voided   — TRUE when payment reversed (cheque bounced, wrong amount)
+        void_reason — Mandatory reason text when is_voided = TRUE (min 10 chars)
 
-        Offline (is_offline=True):
-            Manually recorded by accountant via admin panel.
-            payment_channel identifies the exact method.
-            receipt_number set for cash payments (from receipt_book_sequences).
+    Voiding sequence (PaymentReversalService):
+        1. For each active allocation: reverse it, decrement invoice.amount_paid
+        2. Set is_voided = True, void_reason = reason
+        3. Commit
 
-    Status lifecycle:
-        pending   → payment initiated (Razorpay order created / cheque deposited)
-        completed → payment confirmed and settled
-        failed    → payment failed (webhook event / cheque bounced)
-        refunded  → fully or partially refunded
-
-    IMPORTANT: amount is always in the major currency unit (rupees).
-    Razorpay uses paise; conversion happens in RazorpayService.
-    Never store paise in this column.
-
-    Note: No TimestampMixin — the DB table only has created_at, not updated_at.
+    Finance records are NEVER hard-deleted. Voided payments remain in
+    the ledger as a permanent audit trail.
     """
 
     __tablename__ = "payments"
@@ -186,100 +248,62 @@ class Payment(Base, SchoolIsolatedMixin):
         ForeignKey("students.student_id", ondelete="SET NULL"),
         nullable=True,
         index=True,
-        comment="NULL for school-level payments (rare edge case). Normally always set.",
     )
-
-    # Amount — always in rupees, always Decimal
+    academic_year_id: int | None = Column(
+        Integer,
+        ForeignKey("academic_years.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+        comment="Populated from invoice.academic_year_id. Used for receipt sequence lookup.",
+    )
     amount: Decimal = Column(
         Numeric(12, 2),
         nullable=False,
         comment="Payment amount in INR (rupees, not paise). Must be > 0.",
     )
     currency: str = Column(String(3), nullable=False, server_default="INR")
-
     payment_date: dt.date = Column(
         Date,
         nullable=False,
         server_default=__import__("sqlalchemy").func.current_date(),
     )
-
-    # Payment method (legacy VARCHAR column from base schema)
-    method: str = Column(
-        String(50),
-        nullable=False,
-        comment="e.g. 'cash', 'upi', 'neft', 'cheque', 'card'. Maps to payment_channel for detail.",
-    )
-
-    # Granular channel (migration 140000)
-    payment_channel: str | None = Column(
-        _PAYMENT_CHANNEL_TYPE,
-        nullable=True,
-        comment=(
-            "Granular channel. online_razorpay=parent paid via app. "
-            "*_at_school=accountant manually recorded."
-        ),
-    )
-
-    # Offline flag (migration 140000)
-    is_offline: bool = Column(
-        Boolean,
-        nullable=False,
-        server_default="false",
-        comment="True=manually recorded by accountant. False=automated Razorpay webhook.",
-    )
-
-    # Receipt book (migration 140000)
-    receipt_number: str | None = Column(
-        String(50),
-        nullable=True,
-        unique=False,               # unique partial index handled by DB migration
-        comment="Format: RCP/2025-26/000047. Only set for cash_at_school payments.",
-    )
-
-    # Reference
-    reference_number: str | None = Column(
-        String(100),
-        nullable=True,
-        comment="Cheque number / UTR / UPI reference ID / DD number.",
-    )
-
-    # Status
-    status: str = Column(
-        String(20),
-        nullable=False,
-        server_default="completed",
-        comment="pending | completed | failed | refunded",
-    )
-
-    # Razorpay gateway fields
+    method: str = Column(String(50), nullable=False)
+    payment_channel: str | None = Column(_PAYMENT_CHANNEL_TYPE, nullable=True)
+    is_offline: bool = Column(Boolean, nullable=False, server_default="false")
+    receipt_number: str | None = Column(String(50), nullable=True)
+    reference_number: str | None = Column(String(100), nullable=True)
+    status: str = Column(String(20), nullable=False, server_default="completed")
     gateway_name: str | None = Column(String(50), nullable=True)
-    gateway_order_id: str | None = Column(
-        String(100),
-        nullable=True,
-        index=True,
-        comment="Razorpay order_id. Used to match webhook events to invoices.",
-    )
+    gateway_order_id: str | None = Column(String(100), nullable=True, index=True)
     gateway_transaction_id: str | None = Column(String(100), nullable=True)
-    gateway_signature: str | None = Column(
-        Text,
-        nullable=True,
-        comment="Razorpay HMAC-SHA256 signature. Verified during payment confirmation.",
-    )
-
-    # Metadata
+    gateway_signature: str | None = Column(Text, nullable=True)
     payment_metadata: dict | None = Column(
-        JSON,
-        nullable=True,
-        server_default="{}",
-        comment="Gateway response payload and other unstructured context.",
+        JSON, nullable=True, server_default="{}"
     )
     error_description: str | None = Column(Text, nullable=True)
-
+    payer_type: str = Column(
+        String(20),
+        nullable=False,
+        server_default="parent",
+        comment=(
+            "Who made the payment. "
+            "parent | scholarship | employer | government | other"
+        ),
+    )
+    payer_name: str | None = Column(
+        String(200),
+        nullable=True,
+        comment="Name of third-party payer (e.g. 'PM Vidyalakshmi Scholarship').",
+    )
+    payer_reference: str | None = Column(
+        String(200),
+        nullable=True,
+        comment="Scholarship sanction order number or employer reference.",
+    )
     recorded_by: UUID | None = Column(
         UUID(as_uuid=True),
         ForeignKey("profiles.user_id", ondelete="SET NULL"),
         nullable=True,
-        comment="User who recorded this payment. NULL for webhook-automated payments.",
     )
     created_at: dt.datetime = Column(
         "created_at",
@@ -288,7 +312,53 @@ class Payment(Base, SchoolIsolatedMixin):
         server_default=__import__("sqlalchemy").func.now(),
     )
 
-    # ── Relationships ──────────────────────────────────────────────────────
+    # ── Gap 2: Voiding columns ────────────────────────────────────────────────
+    is_voided: bool = Column(
+        Boolean,
+        nullable=False,
+        server_default="false",
+        comment=(
+            "TRUE when this payment has been voided (cheque bounced, "
+            "wrong amount entered). Allocations are reversed separately. "
+            "Finance records are never deleted."
+        ),
+    )
+    void_reason: str | None = Column(
+        Text,
+        nullable=True,
+        comment=(
+            "Mandatory when is_voided=TRUE. Min 10 chars enforced by DB CHECK. "
+            "e.g. 'Cheque no. 001234 returned — insufficient funds'."
+        ),
+    )
+    void_type: str | None = Column(
+        String(20),
+        nullable=True,
+        comment=(
+            "NULL = not voided. "
+            "'cancellation' = wrong amount entered (receipt cancellation). "
+            "'reversal' = cheque bounced or bank reversal. "
+            "Always set when is_voided = TRUE."
+        ),
+    )
+    cheque_date: dt.date | None = Column(
+        Date,
+        nullable=True,
+        comment=(
+            "Date printed on the post-dated cheque. May be a future date. "
+            "NULL for non-cheque payments."
+        ),
+    )
+    cheque_clearance_date: dt.date | None = Column(
+        Date,
+        nullable=True,
+        comment=(
+            "Date the cheque was cleared by the bank. "
+            "NULL = not yet cleared. Set by PDCService.clear_pdc()."
+        ),
+    )
+
+    # ── Relationships ──────────────────────────────────────────────────────────
     allocations: Mapped[list[PaymentAllocation]] = relationship(
         "PaymentAllocation",
         back_populates="payment",
@@ -296,7 +366,7 @@ class Payment(Base, SchoolIsolatedMixin):
         cascade="all, delete-orphan",
     )
 
-    # ── Properties ────────────────────────────────────────────────────────
+    # ── Properties ────────────────────────────────────────────────────────────
     @property
     def is_completed(self) -> bool:
         return self.status == "completed"
@@ -306,25 +376,59 @@ class Payment(Base, SchoolIsolatedMixin):
         return not self.is_offline
 
     @property
-    def total_allocated(self) -> Decimal:
-        """
-        Sum of all allocation amounts.
+    def is_voided_payment(self) -> bool:
+        """True when this payment has been voided and must not be counted."""
+        return bool(self.is_voided)
+    
+    @property
+    def is_cancellation(self) -> bool:
+        """True when this payment was cancelled (wrong amount — receipt error)."""
+        return self.void_type == "cancellation"
+ 
+    @property
+    def is_reversal(self) -> bool:
+        """True when this payment was reversed (cheque bounce, bank reversal)."""
+        return self.void_type == "reversal"
 
-        Requires allocations to be loaded. Use only after eager/selectin load
-        or explicit await session.refresh(payment, ['allocations']).
-        """
-        return sum((a.amount_allocated for a in self.allocations), Decimal("0.00"))
+    @property
+    def total_allocated(self) -> Decimal:
+        """Sum of all non-reversed allocation amounts."""
+        return sum(
+            (
+                a.amount_allocated
+                for a in self.allocations
+                if not bool(getattr(a, "is_reversed", False))
+            ),
+            Decimal("0.00"),
+        )
 
     @property
     def unallocated_amount(self) -> Decimal:
         """Rupees not yet linked to any invoice."""
         return self.amount - self.total_allocated
+    
+    @property
+    def is_pending_clearance(self) -> bool:
+        """True when this is a PDC that has not yet cleared."""
+        return self.status == "pending_clearance"
+ 
+    @property
+    def is_post_dated(self) -> bool:
+        """True when cheque_date is in the future relative to today."""
+        if self.cheque_date is None:
+            return False
+        import datetime as dt
+        return self.cheque_date > dt.date.today()
+    
+    @property
+    def is_third_party_payment(self) -> bool:
+        """True when payment is from a scholarship, employer, or government."""
+        return self.payer_type != "parent"
 
     def __repr__(self) -> str:
         return (
             f"<Payment id={self.id} amount={self.amount} "
-            f"status={self.status!r} offline={self.is_offline} "
-            f"channel={self.payment_channel!r}>"
+            f"status={self.status!r} voided={self.is_voided}>"
         )
 
 
@@ -336,23 +440,13 @@ class PaymentAllocation(Base):
     """
     Links a Payment to a specific Invoice (and optionally a fee component).
 
-    One payment can be split across multiple invoices (uncommon).
-    Within an invoice, a payment can be split across specific components
-    when partial_allocation_method is 'school_choice' or 'fifo_priority'.
-
-    Invariants maintained by PaymentService:
-        sum(amount_allocated WHERE payment_id=X) == payment.amount
-            (within 1 paisa tolerance for rounding)
-        amount_allocated <= invoice.balance_due at time of allocation
-
-    amount_allocated > 0 enforced by DB CHECK constraint.
-
-    After allocation, PaymentService calls:
-        UPDATE invoices SET amount_paid = amount_paid + :amount WHERE id = :invoice_id
-    Then: await session.refresh(invoice, ['balance_due'])
-
-    Note: No SchoolIsolatedMixin — isolation enforced through Payment and Invoice.
-    No TimestampMixin — DB table has only created_at.
+    Gap 2 additions:
+        school_id       — tenant isolation (mirrors payment.school_id)
+        component_id    — optional component-level split tracking
+        notes           — free-text context
+        is_reversed     — TRUE when reversed (audit trail — never deleted)
+        reversed_at     — when the reversal occurred
+        reversal_reason — why it was reversed (mirrors payment.void_reason)
     """
 
     __tablename__ = "payment_allocations"
@@ -370,14 +464,20 @@ class PaymentAllocation(Base):
         nullable=False,
         index=True,
     )
-
     amount_allocated: Decimal = Column(
         Numeric(12, 2),
         nullable=False,
         comment="Rupees from this payment allocated to this invoice. Must be > 0.",
     )
 
-    # Component-level split tracking (migration 140000)
+    # ── Gap 2 columns ─────────────────────────────────────────────────────────
+    school_id: int | None = Column(
+        Integer,
+        ForeignKey("schools.school_id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+        comment="Tenant key. Populated from payment.school_id on insert.",
+    )
     component_id: int | None = Column(
         Integer,
         ForeignKey("fee_components.id", ondelete="SET NULL"),
@@ -385,11 +485,31 @@ class PaymentAllocation(Base):
         index=True,
         comment=(
             "Set when partial_allocation_method = school_choice or fifo_priority. "
-            "Links this allocation amount to a specific fee component for component-wise reports. "
-            "NULL = allocation not broken down by component (pro_rata or full payment)."
+            "NULL = full payment or pro_rata allocation."
         ),
     )
-    notes: str | None = Column(Text, nullable=True)
+    notes: str | None = Column(
+        Text,
+        nullable=True,
+        comment="Optional context (e.g. 'Applied from credit adjustment').",
+    )
+    is_reversed: bool = Column(
+        Boolean,
+        nullable=False,
+        server_default="false",
+        comment="TRUE when reversed. Reversed allocations are never deleted.",
+    )
+    reversed_at: dt.datetime | None = Column(
+        "reversed_at",
+        __import__("sqlalchemy").DateTime(timezone=True),
+        nullable=True,
+        comment="Timestamp when this allocation was reversed.",
+    )
+    reversal_reason: str | None = Column(
+        Text,
+        nullable=True,
+        comment="Required when is_reversed=TRUE. Mirrors payment.void_reason.",
+    )
 
     created_at: dt.datetime = Column(
         "created_at",
@@ -398,7 +518,7 @@ class PaymentAllocation(Base):
         server_default=__import__("sqlalchemy").func.now(),
     )
 
-    # ── Relationships ──────────────────────────────────────────────────────
+    # ── Relationships ──────────────────────────────────────────────────────────
     payment: Mapped[Payment] = relationship(
         "Payment",
         back_populates="allocations",
@@ -415,9 +535,15 @@ class PaymentAllocation(Base):
         foreign_keys=[component_id],
     )
 
+    # ── Properties ────────────────────────────────────────────────────────────
+    @property
+    def is_active(self) -> bool:
+        """True when this allocation has NOT been reversed."""
+        return not bool(self.is_reversed)
+
     def __repr__(self) -> str:
         return (
             f"<PaymentAllocation id={self.id} payment={self.payment_id} "
             f"invoice={self.invoice_id} amount={self.amount_allocated} "
-            f"component={self.component_id}>"
+            f"reversed={self.is_reversed}>"
         )

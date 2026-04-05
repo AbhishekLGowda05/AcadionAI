@@ -33,6 +33,9 @@ Import from here in services:
     )
 """
 
+from app.modules.finance.repositories.credit_repo import (    # Gap 1
+    StudentCreditLedgerRepository,
+)
 from app.modules.finance.repositories.discount_repo import (
     DiscountRepository,
     StudentFeeDiscountRepository,
@@ -72,6 +75,10 @@ from app.modules.finance.repositories.voucher_repo import (
     ExpenseVoucherRepository,
     VoucherNumberSequenceRepository,
 )
+from app.modules.finance.repositories.fee_certificate_repo import (
+        FeeCertificateRepository,
+        FeeCertificateSequenceRepository,
+)
 
 __all__ = [
     # Fee structure
@@ -108,4 +115,9 @@ __all__ = [
     "TallyLedgerMappingRepository",
     # Reports (read-only, no BaseRepository)
     "ReportRepository",
+    # Credit Ledger (Gap 1)
+    "StudentCreditLedgerRepository",
+    # Fee Certificate (Gap 3)
+    "FeeCertificateRepository",
+    "FeeCertificateSequenceRepository",
 ]

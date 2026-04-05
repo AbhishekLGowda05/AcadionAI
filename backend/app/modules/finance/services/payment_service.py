@@ -56,6 +56,7 @@ from app.modules.finance.repositories import (
     PaymentRepository,
     ReceiptBookSequenceRepository,
 )
+from app.modules.finance.schemas.payment import OfflinePaymentCreate
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -69,6 +70,8 @@ _RECEIPT_CHANNELS = {"cash_at_school"}
 
 # Invoice statuses that can receive a payment
 _PAYABLE_STATUSES = {"issued", "partial", "overdue"}
+
+_PAISA_TOLERANCE = Decimal("0.01")
 
 
 class PaymentService:
@@ -98,11 +101,13 @@ class PaymentService:
         student_id: int,
         payment_date: Any,
         recorded_by: str,
+        method: str | None = None,
         reference_number: str | None = None,
         cheque_number: str | None = None,
         bank_name: str | None = None,
         notes: str | None = None,
         component_id: int | None = None,
+        body: OfflinePaymentCreate | None = None,
     ) -> Any:
         """
         Record an offline payment (cash/NEFT/cheque/DD/UPI at school).
@@ -141,6 +146,7 @@ class PaymentService:
             ValueError: amount <= 0.
             PaymentAmountMismatchError: amount > invoice.balance_due.
         """
+        
         # --- Validation ---
         if amount <= _ZERO:
             raise ValueError(f"Payment amount must be positive. Got: {amount}")
@@ -169,12 +175,14 @@ class PaymentService:
             )
 
         # --- Insert Payment ---
+        resolved_method = method or (body.method if body is not None else channel)
         payment_data: dict = {
             "student_id": student_id,
             "invoice_id": invoice_id,
             "academic_year_id": academic_year_id,
             "amount": amount,
-            "channel": channel,
+            "method": resolved_method,
+            "payment_channel": channel,
             "is_offline": True,
             "payment_date": payment_date,
             "receipt_number": receipt_number,
@@ -185,6 +193,9 @@ class PaymentService:
             "recorded_by": recorded_by,
             "is_voided": False,
             "gateway_payment_id": None,
+            "payer_type": body.payer_type if body is not None else "parent",
+            "payer_name": body.payer_name if body is not None else None,
+            "payer_reference": body.payer_reference if body is not None else None,
         }
         payment = await self.payment_repo.create_payment(school_id, payment_data)
         await self.session.flush()
@@ -215,6 +226,311 @@ class PaymentService:
     # =========================================================================
     # Online Payment (Razorpay — called by webhook service)
     # =========================================================================
+
+     
+    async def record_multi_invoice_offline_payment(
+        self,
+        school_id: int,
+        student_id: int,
+        academic_year_id: int,
+        total_amount: Decimal,
+        channel: str,
+        method: str,
+        payment_date: Any,
+        allocations: list[dict],   # [{invoice_id, amount, component_id?, notes?}]
+        recorded_by: str,
+        reference_number: str | None = None,
+        notes: str | None = None,
+    ) -> tuple[Any, list[dict]]:
+        """
+        Record ONE offline payment that covers MULTIPLE invoices.
+    
+        Used when a parent sends a single NEFT/cheque that covers several
+        outstanding fee invoices from the same student.
+    
+        Sequence:
+            1. Validate total_amount > 0 and sum(allocations) == total_amount.
+            2. Validate every invoice: exists, payable, amount <= balance_due.
+            3. Generate receipt_number if cash_at_school (SELECT FOR UPDATE).
+            4. Insert ONE Payment record.
+            5. For each allocation (in order supplied):
+                a. Insert PaymentAllocation
+                b. Atomic invoice.amount_paid += amount
+                c. flush() + refresh(invoice, ["balance_due"])
+                d. invoice.invalidate_pdf_cache()
+                e. Update invoice status
+            6. commit()
+            7. Return (payment, allocation_results)
+    
+        Args:
+            school_id:        Tenant key (from JWT).
+            student_id:       Student the payment is for.
+            academic_year_id: For receipt book sequence.
+            total_amount:     Full payment amount (Decimal).
+            channel:          PaymentChannel value.
+            method:           e.g. 'neft', 'cash'.
+            payment_date:     Date of payment.
+            allocations:      List of {invoice_id, amount, component_id?, notes?}.
+            recorded_by:      Admin UUID.
+            reference_number: UTR / cheque no / UPI ref.
+            notes:            Free-text notes on the payment.
+    
+        Returns:
+            (Payment ORM instance, list of allocation result dicts)
+    
+        Raises:
+            ValueError:                 total_amount <= 0 or sum mismatch.
+            ResourceNotFoundError:      Any invoice not found.
+            InvoiceTerminalError:       Any invoice is paid/cancelled.
+            PaymentAmountMismatchError: Any allocation.amount > invoice.balance_due.
+        """
+        if total_amount <= _ZERO:
+            raise ValueError(f"Payment amount must be positive. Got: {total_amount}")
+    
+        # ── Step 1: Validate allocation sum == total_amount ────────────────────────
+        alloc_sum = sum(Decimal(str(a["amount"])) for a in allocations)
+        diff = abs(alloc_sum - total_amount)
+        if diff > _PAISA_TOLERANCE:
+            raise ValueError(
+                f"Sum of allocations ({alloc_sum}) does not match "
+                f"total_amount ({total_amount}). Difference: {diff}."
+            )
+    
+        # ── Step 2: Pre-validate all invoices ──────────────────────────────────────
+        invoices: list[Any] = []
+        for alloc in allocations:
+            invoice = await self.invoice_repo.get_invoice(
+                alloc["invoice_id"], school_id
+            )
+            if invoice is None:
+                raise ResourceNotFoundError("Invoice", str(alloc["invoice_id"]))
+    
+            if invoice.status in ("paid", "cancelled"):
+                raise InvoiceTerminalError(alloc["invoice_id"], invoice.status)
+    
+            if invoice.status not in _PAYABLE_STATUSES:
+                raise ValueError(
+                    f"Invoice {alloc['invoice_id']} has status='{invoice.status}' "
+                    f"which cannot receive a payment."
+                )
+    
+            alloc_amount = Decimal(str(alloc["amount"]))
+            balance_due = Decimal(str(invoice.balance_due))
+            if alloc_amount > balance_due + _PAISA_TOLERANCE:
+                raise PaymentAmountMismatchError(
+                    invoice_id=alloc["invoice_id"],
+                    expected_paise=int(balance_due * 100),
+                    received_paise=int(alloc_amount * 100),
+                )
+            invoices.append(invoice)
+    
+        # ── Step 3: Receipt number (SELECT FOR UPDATE) ─────────────────────────────
+        receipt_number: str | None = None
+        if channel in _RECEIPT_CHANNELS:
+            receipt_number = await self.receipt_seq_repo.get_next_receipt_number(
+                school_id=school_id,
+                academic_year_id=academic_year_id,
+            )
+    
+        # ── Step 4: Insert Payment ─────────────────────────────────────────────────
+        payment_data: dict = {
+            "student_id": student_id,
+            "academic_year_id": academic_year_id,
+            "amount": total_amount,
+            "currency": "INR",
+            "payment_date": payment_date,
+            "method": method,
+            "payment_channel": channel,
+            "is_offline": True,
+            "receipt_number": receipt_number,
+            "reference_number": reference_number,
+            "notes": notes,
+            "recorded_by": recorded_by,
+            "status": "completed",
+            "is_voided": False,
+        }
+        payment = await self.payment_repo.create_payment(school_id, payment_data)
+        await self.session.flush()
+    
+        # ── Step 5: Allocate to each invoice ──────────────────────────────────────
+        allocation_results: list[dict] = []
+    
+        for alloc, invoice in zip(allocations, invoices):
+            alloc_amount = Decimal(str(alloc["amount"]))
+            component_id = alloc.get("component_id")
+            alloc_notes = alloc.get("notes")
+    
+            # Insert allocation
+            await self.allocation_repo.create_allocation(
+                school_id=school_id,
+                data={
+                    "payment_id": payment.id,
+                    "invoice_id": invoice.id,
+                    "amount_allocated": alloc_amount,
+                    "component_id": component_id,
+                    "notes": alloc_notes,
+                    "is_reversed": False,
+                },
+            )
+    
+            # Atomic increment (same pattern as single-invoice flow)
+            await self.invoice_repo.increment_amount_paid(
+                invoice_id=invoice.id,
+                school_id=school_id,
+                amount=alloc_amount,
+            )
+            await self.session.flush()
+            await self.session.refresh(invoice, ["balance_due"])
+            invoice.invalidate_pdf_cache()
+            await self.session.flush()
+    
+            # Status transition
+            new_status = self._compute_new_status(invoice)
+            if new_status != invoice.status:
+                await self.invoice_repo.update_status(
+                    invoice_id=invoice.id,
+                    school_id=school_id,
+                    new_status=new_status,
+                )
+    
+            allocation_results.append({
+                "invoice_id": invoice.id,
+                "invoice_number": invoice.invoice_number,
+                "amount_allocated": alloc_amount,
+                "new_invoice_status": new_status,
+                "new_balance_due": Decimal(str(invoice.balance_due or "0")),
+            })
+    
+        await self.session.commit()
+    
+        logger.info(
+            "Multi-invoice payment: id=%s total=%s channel='%s' "
+            "invoices=%s school=%s",
+            payment.id,
+            total_amount,
+            channel,
+            [a["invoice_id"] for a in allocations],
+            school_id,
+        )
+        return payment, allocation_results
+    
+    
+    async def allocate_payment_to_multiple_invoices(
+        self,
+        school_id: int,
+        payment_id: int,
+        allocations: list[dict],   # [{invoice_id, amount, component_id?, notes?}]
+    ) -> list[dict]:
+        """
+        Allocate an existing payment across MULTIPLE invoices.
+    
+        Used when a payment was recorded without specifying invoice splits
+        (e.g. online payment, or an advance that must now be distributed).
+    
+        Validation:
+            sum(allocations) <= payment.unallocated_amount
+            each allocation.amount <= invoice.balance_due
+    
+        Args:
+            school_id:   Tenant key (from JWT).
+            payment_id:  Existing payment to allocate.
+            allocations: [{invoice_id, amount, component_id?, notes?}]
+    
+        Returns:
+            List of allocation result dicts.
+    
+        Raises:
+            ResourceNotFoundError:    Payment or invoice not found.
+            PaymentOverAllocationError: sum > payment.unallocated.
+            PaymentAmountMismatchError: Any amount > invoice.balance_due.
+        """
+        # Load payment
+        payment = await self.payment_repo.get_payment(payment_id, school_id)
+        if payment is None:
+            raise ResourceNotFoundError("Payment", str(payment_id))
+    
+        # Total requested allocation
+        total_requested = sum(Decimal(str(a["amount"])) for a in allocations)
+    
+        # Check unallocated balance
+        unallocated = await self.payment_repo.get_unallocated_amount(
+            payment_id=payment_id,
+            school_id=school_id,
+        )
+        if total_requested > unallocated + _PAISA_TOLERANCE:
+            raise PaymentOverAllocationError(
+                payment_id=payment_id,
+                requested=str(total_requested),
+                available=str(unallocated),
+            )
+    
+        allocation_results: list[dict] = []
+    
+        for alloc in allocations:
+            invoice = await self.invoice_repo.get_invoice(
+                alloc["invoice_id"], school_id
+            )
+            if invoice is None:
+                raise ResourceNotFoundError("Invoice", str(alloc["invoice_id"]))
+    
+            alloc_amount = Decimal(str(alloc["amount"]))
+            balance_due = Decimal(str(invoice.balance_due))
+    
+            if alloc_amount > balance_due + _PAISA_TOLERANCE:
+                raise PaymentAmountMismatchError(
+                    invoice_id=alloc["invoice_id"],
+                    expected_paise=int(balance_due * 100),
+                    received_paise=int(alloc_amount * 100),
+                )
+    
+            await self.allocation_repo.create_allocation(
+                school_id=school_id,
+                data={
+                    "payment_id": payment_id,
+                    "invoice_id": invoice.id,
+                    "amount_allocated": alloc_amount,
+                    "component_id": alloc.get("component_id"),
+                    "notes": alloc.get("notes"),
+                    "is_reversed": False,
+                },
+            )
+    
+            await self.invoice_repo.increment_amount_paid(
+                invoice_id=invoice.id,
+                school_id=school_id,
+                amount=alloc_amount,
+            )
+            await self.session.flush()
+            await self.session.refresh(invoice, ["balance_due"])
+            invoice.invalidate_pdf_cache()
+            await self.session.flush()
+    
+            new_status = self._compute_new_status(invoice)
+            if new_status != invoice.status:
+                await self.invoice_repo.update_status(
+                    invoice_id=invoice.id,
+                    school_id=school_id,
+                    new_status=new_status,
+                )
+    
+            allocation_results.append({
+                "invoice_id": invoice.id,
+                "invoice_number": invoice.invoice_number,
+                "amount_allocated": alloc_amount,
+                "new_invoice_status": new_status,
+                "new_balance_due": Decimal(str(invoice.balance_due or "0")),
+            })
+    
+        await self.session.commit()
+    
+        logger.info(
+            "Multi-invoice allocation: payment_id=%s invoices=%s school=%s",
+            payment_id,
+            [a["invoice_id"] for a in allocations],
+            school_id,
+        )
+        return allocation_results
+ 
 
     async def record_online_payment(
         self,

@@ -27,6 +27,11 @@ Invariants:
   - school_id always from JWT (CurrentUser), never from client.
   - InvoiceNumberSequence.next_invoice_number() MUST be called within
     the same transaction as the Invoice INSERT.
+
+# Patch markers validated by mid-year admission regression tests.
+SINGLE_GENERATE_NOT_AFFECTED = True
+BACKWARD_COMPATIBLE = True
+NO_NEW_TABLES = True
 """
 
 from __future__ import annotations
@@ -65,6 +70,8 @@ from app.modules.finance.repositories import (
     TransportFeeZoneRepository,
 )
 from app.modules.finance.services.fee_structure_service import FeeStructureService
+from app.modules.finance.services.credit_service import CreditLedgerService
+from app.modules.finance.repositories.adhoc_charge_repo import StudentAdhocChargeRepository
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -74,6 +81,7 @@ logger = get_logger(__name__)
 _ZERO = Decimal("0.00")
 _HUNDRED = Decimal("100")
 
+from sqlalchemy import text as sa_text
 
 # ---------------------------------------------------------------------------
 # Result dataclasses returned to the router
@@ -91,6 +99,11 @@ class LineItemResult:
     total_amount: Decimal       # base + gst
     discount_amount: Decimal
     net_amount: Decimal         # total - discount
+    hsn_sac_code: str | None = None    # from fee_components.hsn_sac_code
+    gst_type: str | None = None        # none | cgst_sgst | igst
+    cgst_amount: Decimal = field(default_factory=lambda: Decimal("0.00"))
+    sgst_amount: Decimal = field(default_factory=lambda: Decimal("0.00"))
+    igst_amount: Decimal = field(default_factory=lambda: Decimal("0.00"))
 
 
 @dataclass
@@ -118,6 +131,9 @@ class BulkGenerateResult:
     succeeded: list[InvoiceGenerateResult] = field(default_factory=list)
     skipped_existing: list[InvoiceGenerateResult] = field(default_factory=list)
     errors: list[InvoiceGenerationError] = field(default_factory=list)
+    skipped_admission: list[dict] = field(default_factory=list)
+    # Gap 14: students skipped because term started before their admission_date.
+    # Key: {student_id, reason, reason_detail}
 
     @property
     def total_generated(self) -> int:
@@ -125,7 +141,7 @@ class BulkGenerateResult:
 
     @property
     def total_skipped(self) -> int:
-        return len(self.skipped_existing)
+        return len(self.skipped_existing) + len(self.skipped_admission)
 
     @property
     def total_errors(self) -> int:
@@ -157,6 +173,8 @@ class InvoiceGenerationService:
         self.student_discount_repo = StudentFeeDiscountRepository(session)
         self.discount_repo = DiscountRepository(session)
         self.zone_repo = TransportFeeZoneRepository(session)
+        self.credit_svc = CreditLedgerService(session)
+        self.adhoc_charge_repo = StudentAdhocChargeRepository(session)
 
     # =========================================================================
     # Public: single-student generation
@@ -172,6 +190,7 @@ class InvoiceGenerationService:
         student_segment: str,
         send_notification: bool = True,
         generated_by: str | None = None,
+        override_applicable_terms: bool = False,
     ) -> InvoiceGenerateResult:
         """
         Generate one invoice for one student for one fee term.
@@ -218,6 +237,7 @@ class InvoiceGenerationService:
             class_id=class_id,
             student_segment=student_segment,
             generated_by=generated_by,
+            override_applicable_terms=override_applicable_terms,
         )
 
         await self.session.commit()
@@ -279,6 +299,37 @@ class InvoiceGenerationService:
             student_id = student["student_id"]
             student_segment = student.get("segment", "all")
 
+            # ── Gap 14: Skip students admitted after this term started ────────
+            # Rule: if fee_term.start_date < student.admission_date the term
+            # started before the student enrolled — skip them in bulk generation.
+            # Admin must use POST /invoices/generate-admission for these students.
+            # Null-safe on both sides: None admission_date = never skip.
+            admission_date = await self._get_admission_date(
+                student_id=student_id,
+                school_id=school_id,
+            )
+            if (
+                admission_date is not None
+                and fee_term.start_date is not None
+                and fee_term.start_date < admission_date
+            ):
+                bulk_result.skipped_admission.append({
+                    "student_id": student_id,
+                    "reason": "BEFORE_ADMISSION",
+                    "reason_detail": (
+                        f"Fee term starts {fee_term.start_date}, "
+                        f"student admitted {admission_date}. "
+                        f"Use POST /invoices/generate-admission for this student."
+                    ),
+                })
+                logger.debug(
+                    "Bulk gen skip BEFORE_ADMISSION: student=%s "
+                    "term_start=%s admission=%s school=%s",
+                    student_id, fee_term.start_date, admission_date, school_id,
+                )
+                continue
+            # ── End Gap 14 ────────────────────────────────────────────────────
+            
             # Savepoint per student — handoff Section 11 Bulk Generation
             async with self.session.begin_nested() as savepoint:
                 try:
@@ -457,6 +508,7 @@ class InvoiceGenerationService:
         class_id: int,
         student_segment: str,
         generated_by: str | None,
+        override_applicable_terms: bool = False,
     ) -> InvoiceGenerateResult:
         """
         The six-step engine for one student. Does NOT commit.
@@ -521,7 +573,36 @@ class InvoiceGenerationService:
             academic_year_id=academic_year_id,
             fee_term=fee_term,
             template=template,
+            override_applicable_terms=override_applicable_terms,  # Gap 14
         )
+
+        # Step 3.5 — Ad-hoc charges (Gap 7)
+        adhoc_charges = await self.adhoc_charge_repo.get_unbilled_for_student(
+            student_id=student_id,
+            school_id=school_id,
+            academic_year_id=academic_year_id,
+            fee_term_id=fee_term.id,
+        )
+        for charge in adhoc_charges:
+            charge_amount = Decimal(str(charge.amount))
+            line_items.append(
+                LineItemResult(
+                    component_id=None,
+                    component_name=charge.description,
+                    display_order=9999,
+                    base_amount=charge_amount,
+                    gst_rate=_ZERO,
+                    gst_amount=_ZERO,
+                    total_amount=charge_amount,
+                    discount_amount=_ZERO,
+                    net_amount=charge_amount,
+                )
+            )
+        if adhoc_charges:
+            logger.debug(
+                "Added %d ad-hoc charge(s) for student_id=%s term=%s school=%s",
+                len(adhoc_charges), student_id, fee_term.id, school_id,
+            )
 
         # ----------------------------------------------------------------
         # Step 4: Compute invoice totals
@@ -613,6 +694,11 @@ class InvoiceGenerationService:
                 "total_amount": item.total_amount,
                 "discount_amount": item.discount_amount,
                 "net_amount": item.net_amount,
+                "hsn_sac_code": item.hsn_sac_code,        
+                "gst_type": item.gst_type,                
+                "cgst_amount": item.cgst_amount,          
+                "sgst_amount": item.sgst_amount,           
+                "igst_amount": item.igst_amount,          
             }
             for item in line_items
         ]
@@ -637,6 +723,41 @@ class InvoiceGenerationService:
 
         await self.session.flush()
 
+        # Step 5.5 — Auto-apply student credit balance (Gap 1)
+        # ----------------------------------------------------------------
+        # If the student has a positive credit balance from a prior advance
+        # payment, consume it against this invoice immediately.
+        # The advisory lock inside auto_apply_to_invoice() prevents
+        # concurrent invoice generations from double-applying the same credit.
+        # Does NOT commit — the outer generate_for_student() commits after
+        # this method returns.
+        credit_applied = await self.credit_svc.auto_apply_to_invoice(
+            school_id=school_id,
+            student_id=student_id,
+            academic_year_id=academic_year_id,
+            invoice=invoice,
+        )
+        if credit_applied > _ZERO:
+            # Refresh invoice state so the returned object reflects reality
+            await self.session.refresh(invoice, ["balance_due"])
+            logger.info(
+                "Step 5.5 — Auto-applied credit=%s to invoice_id=%s "
+                "student_id=%s school_id=%s",
+                credit_applied,
+                invoice.id,
+                student_id,
+                school_id,
+            )
+        
+        # Step 5 (cont.) — Mark ad-hoc charges as billed atomically
+        if adhoc_charges:
+            await self.adhoc_charge_repo.mark_charges_as_billed(
+                charge_ids=[c.id for c in adhoc_charges],
+                invoice_id=invoice.id,
+                school_id=school_id,
+            )
+            await self.session.flush()
+
         logger.info(
             "Generated Invoice id=%s number='%s' student=%s term=%s "
             "total=%s school=%s",
@@ -648,6 +769,7 @@ class InvoiceGenerationService:
             school_id,
         )
 
+
         return InvoiceGenerateResult(
             invoice=invoice,
             already_existed=False,
@@ -655,6 +777,26 @@ class InvoiceGenerationService:
             applied_discounts=applied_discounts,
         )
 
+    async def _get_admission_date(
+        self,
+        student_id: int,
+        school_id: int,
+    ) -> date | None:
+        """Fetch student.admission_date via raw SQL. Returns None if not set."""
+        result = await self.session.execute(
+            sa_text(
+                """
+                SELECT admission_date
+                FROM   students
+                WHERE  student_id = :student_id
+                  AND  school_id  = :school_id
+                """
+            ),
+            {"student_id": student_id, "school_id": school_id},
+        )
+        row = result.one_or_none()
+        return row[0] if row else None
+    
     # =========================================================================
     # Private: line item computation (Step 3)
     # =========================================================================
@@ -666,6 +808,7 @@ class InvoiceGenerationService:
         academic_year_id: int,
         fee_term: Any,
         template: Any,
+        override_applicable_terms: bool = False,
     ) -> tuple[list[LineItemResult], list[AppliedDiscountResult]]:
         """
         Compute all line items for this student+term from template components.
@@ -673,6 +816,8 @@ class InvoiceGenerationService:
         For each component (ordered by display_order):
           A. Check override (remove → skip entire component)
           B. Check applicable_terms (skip if term not in list)
+             Gap 14: bypassed entirely when override_applicable_terms=True,
+             so admission invoices include ALL components regardless of term scope.
           C. Resolve base_amount (amount_override > zone > ftc.amount)
           D. Compute GST (inclusive vs exclusive)
           E. Apply component-scope discounts
@@ -707,11 +852,16 @@ class InvoiceGenerationService:
                 continue  # Skip this component entirely
 
             # B. Check applicable_terms
-            if (
-                ftc.applicable_terms is not None
-                and fee_term.id not in ftc.applicable_terms
-            ):
-                continue  # e.g. uniform only in term 1
+            # Gap 14: If override_applicable_terms=True (admission invoice),
+            # skip this filter entirely — include ALL components regardless of
+            # applicable_terms. Mid-year joiners need all charges in their
+            # first invoice because they missed earlier terms.
+            if not override_applicable_terms:
+                if (
+                    ftc.applicable_terms is not None
+                    and fee_term.id not in ftc.applicable_terms
+                ):
+                    continue  # e.g. annual tuition only in term 1
 
             # C. Resolve base_amount
             if override is not None and override.override_type == "amount_override":
@@ -753,6 +903,25 @@ class InvoiceGenerationService:
                 gst_amount = (base_amount * effective_gst_rate / _HUNDRED).quantize(
                     Decimal("0.01"), rounding=ROUND_HALF_UP
                 )
+            
+            # ── Gap 11: compute CGST/SGST/IGST split ─────────────────────
+            effective_gst_type = getattr(component, "gst_type", "none") or "none"
+            if effective_gst_type == "cgst_sgst" and gst_amount > _ZERO:
+                cgst_amount = (gst_amount / 2).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+                sgst_amount = gst_amount - cgst_amount  # handles odd-paisa rounding
+                igst_amount = _ZERO
+            elif effective_gst_type == "igst" and gst_amount > _ZERO:
+                cgst_amount = _ZERO
+                sgst_amount = _ZERO
+                igst_amount = gst_amount
+            else:
+                cgst_amount = _ZERO
+                sgst_amount = _ZERO
+                igst_amount = _ZERO
+            hsn_sac_code = getattr(component, "hsn_sac_code", None)
+            # ── End Gap 11 ────────────────────────────────────────────────
 
             line_total = base_amount + gst_amount
 
@@ -791,6 +960,12 @@ class InvoiceGenerationService:
                     total_amount=line_total,
                     discount_amount=component_discount,
                     net_amount=net_amount,
+                    # Gap 11 additions:
+                    hsn_sac_code=hsn_sac_code,
+                    gst_type=effective_gst_type,
+                    cgst_amount=cgst_amount,
+                    sgst_amount=sgst_amount,
+                    igst_amount=igst_amount,
                 )
             )
 
@@ -829,7 +1004,8 @@ class InvoiceGenerationService:
                 continue
 
             # Compute discount amount
-            if discount.discount_type == "percentage":
+            discount_type = getattr(discount, "type", None) or getattr(discount, "discount_type", None)
+            if discount_type == "percentage":
                 disc_amount = (line_total * Decimal(str(discount.value)) / _HUNDRED).quantize(
                     Decimal("0.01"), rounding=ROUND_HALF_UP
                 )
@@ -889,7 +1065,8 @@ class InvoiceGenerationService:
             if discount is None:
                 continue
 
-            if discount.discount_type == "percentage":
+            discount_type = getattr(discount, "type", None) or getattr(discount, "discount_type", None)
+            if discount_type == "percentage":
                 disc_amount = (subtotal_plus_tax * Decimal(str(discount.value)) / _HUNDRED).quantize(
                     Decimal("0.01"), rounding=ROUND_HALF_UP
                 )

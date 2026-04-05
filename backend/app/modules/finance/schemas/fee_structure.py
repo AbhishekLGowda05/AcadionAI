@@ -44,17 +44,17 @@ from app.modules.finance.schemas.base import BaseSchema
 
 MoneyAmount = Annotated[
     Decimal,
-    Field(ge=Decimal("0.00"), max_digits=12, decimal_places=2),
+    Field(ge=Decimal("0.00")),
 ]
 
 GstRate = Annotated[
     Decimal,
-    Field(ge=Decimal("0.00"), le=Decimal("28.00"), max_digits=5, decimal_places=2),
+    Field(ge=Decimal("0.00"), le=Decimal("28.00")),
 ]
 
 PercentField = Annotated[
     Decimal,
-    Field(ge=Decimal("0.00"), le=Decimal("100.00"), max_digits=5, decimal_places=2),
+    Field(ge=Decimal("0.00"), le=Decimal("100.00")),
 ]
 
 

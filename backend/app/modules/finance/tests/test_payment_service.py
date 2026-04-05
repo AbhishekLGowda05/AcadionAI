@@ -57,6 +57,7 @@ class TestPaymentServiceOfflinePayment:
 
         self.session = mock_session
         self.svc = PaymentService(mock_session)
+        self.svc.receipt_seq_repo.get_next_receipt_number = AsyncMock()
 
     # ------------------------------------------------------------------
     # Input validation
@@ -227,6 +228,7 @@ class TestPaymentServiceOnlinePayment:
 
         self.session = mock_session
         self.svc = PaymentService(mock_session)
+        self.svc.receipt_seq_repo.get_next_receipt_number = AsyncMock()
 
     async def test_record_online_payment_raises_not_found_when_invoice_missing(self):
         self.svc.invoice_repo.get_invoice = AsyncMock(return_value=None)

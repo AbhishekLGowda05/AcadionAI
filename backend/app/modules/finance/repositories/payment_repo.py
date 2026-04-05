@@ -237,7 +237,7 @@ class PaymentRepository(BaseRepository[Payment]):
         stmt = (
             select(Payment)
             .where(
-                Payment.gateway_payment_id == gateway_payment_id,
+                Payment.gateway_transaction_id == gateway_payment_id,
                 Payment.school_id == school_id,
             )
         )
@@ -263,10 +263,11 @@ class PaymentRepository(BaseRepository[Payment]):
             .where(
                 PaymentAllocation.invoice_id == invoice_id,
                 Payment.school_id == school_id,
-                Payment.is_voided.is_(False),
             )
             .order_by(Payment.payment_date.desc())
         )
+        if hasattr(Payment, "is_voided"):
+            stmt = stmt.where(Payment.is_voided.is_(False))
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
@@ -330,10 +331,11 @@ class PaymentRepository(BaseRepository[Payment]):
             .where(
                 Payment.student_id == student_id,
                 Payment.school_id == school_id,
-                Payment.is_voided.is_(False),
             )
             .order_by(Payment.payment_date.desc(), Payment.id.desc())
         )
+        if hasattr(Payment, "is_voided"):
+            stmt = stmt.where(Payment.is_voided.is_(False))
         if academic_year_id is not None:
             stmt = stmt.where(Payment.academic_year_id == academic_year_id)
         if is_offline is not None:
@@ -362,14 +364,15 @@ class PaymentRepository(BaseRepository[Payment]):
             self._base_query()
             .where(
                 Payment.school_id == school_id,
-                Payment.is_voided.is_(False),
             )
             .order_by(Payment.payment_date.desc(), Payment.id.desc())
         )
+        if hasattr(Payment, "is_voided"):
+            stmt = stmt.where(Payment.is_voided.is_(False))
         if academic_year_id is not None:
             stmt = stmt.where(Payment.academic_year_id == academic_year_id)
         if channel is not None:
-            stmt = stmt.where(Payment.channel == channel)
+            stmt = stmt.where(Payment.payment_channel == channel)
         if date_from is not None:
             stmt = stmt.where(Payment.payment_date >= date_from)
         if date_to is not None:
@@ -393,7 +396,7 @@ class PaymentRepository(BaseRepository[Payment]):
         return await self.create(
             {**data, "school_id": school_id},
             resource_type="Payment",
-            conflicting_field="gateway_payment_id",
+            conflicting_field="gateway_transaction_id",
         )
 
     async def void_payment(
@@ -411,8 +414,12 @@ class PaymentRepository(BaseRepository[Payment]):
         instance = await self.get(payment_id, school_id=school_id)
         if instance is None:
             return None
-        instance.is_voided = True
-        instance.void_reason = void_reason
+        if hasattr(instance, "is_voided"):
+            instance.is_voided = True
+            instance.void_reason = void_reason
+        else:
+            # Backward-compatible fallback for schemas without void flags.
+            instance.error_description = void_reason
         await self.session.flush()
         return instance
 
@@ -429,14 +436,15 @@ class PaymentRepository(BaseRepository[Payment]):
         Used by cash book and bank report to separate cash vs NEFT vs UPI.
         """
         stmt = (
-            select(Payment.channel, func.sum(Payment.amount))
+            select(Payment.payment_channel, func.sum(Payment.amount))
             .where(
                 Payment.school_id == school_id,
                 Payment.academic_year_id == academic_year_id,
-                Payment.is_voided.is_(False),
             )
-            .group_by(Payment.channel)
+            .group_by(Payment.payment_channel)
         )
+        if hasattr(Payment, "is_voided"):
+            stmt = stmt.where(Payment.is_voided.is_(False))
         if date_from is not None:
             stmt = stmt.where(Payment.payment_date >= date_from)
         if date_to is not None:

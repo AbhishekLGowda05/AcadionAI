@@ -205,19 +205,6 @@ class ExpenseVoucherStatus(str, Enum):
     def is_terminal(self) -> bool:
         return self in (ExpenseVoucherStatus.APPROVED, ExpenseVoucherStatus.REJECTED)
 
-
-# ─────────────────────────────────────────────────────────────────────────────
-# pdf_template_type
-# DB values: invoice, receipt, voucher
-# ─────────────────────────────────────────────────────────────────────────────
-
-class PdfTemplateType(str, Enum):
-    """PDF template classification."""
-    INVOICE = "invoice"  # Fee invoice / demand note
-    RECEIPT = "receipt"  # Payment receipt
-    VOUCHER = "voucher"  # Expense voucher with signature lines
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # tally_voucher_type
 # DB values: receipt, payment, contra, journal
@@ -229,6 +216,17 @@ class TallyVoucherType(str, Enum):
     PAYMENT = "payment"  # Expense payment (Dr: expense ledger, Cr: cash/bank)
     CONTRA  = "contra"   # Inter-account transfer
     JOURNAL = "journal"  # Adjustments, write-offs, corrections
+
+# ─────────────────────────────────────────────────────────────────────────────
+# pdf_template_type
+# DB values: invoice, receipt, voucher, fee_certificate
+# ─────────────────────────────────────────────────────────────────────────────
+
+class PdfTemplateType(str, Enum):
+        INVOICE         = "invoice"
+        RECEIPT         = "receipt"
+        VOUCHER         = "voucher"
+        FEE_CERTIFICATE = "fee_certificate"   # ← Gap 3 addition
 
 
 # ─────────────────────────────────────────────────────────────────────────────

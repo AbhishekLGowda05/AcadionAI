@@ -41,7 +41,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import DuplicateResourceError, ResourceNotFoundError
 from app.db.session import get_db
-from app.dependencies.auth import get_current_user, require_module, require_role
+from app.dependencies.auth import get_current_user, require_role
+from app.dependencies.module_guard import require_module
 from app.dependencies.pagination import get_pagination_params
 from app.infrastructure.storage_client import get_storage_client
 from app.modules.finance.schemas.base import PaginatedResponse
@@ -68,8 +69,8 @@ CurrentUser: TypeAlias = Annotated[dict, Depends(get_current_user)]
 DB: TypeAlias = Annotated[AsyncSession, Depends(get_db)]
 
 _module = Depends(require_module("finance"))
-_admin_or_accountant = Depends(require_role("school_admin", "accountant"))
-_admin = Depends(require_role("school_admin"))
+_admin_or_accountant = Depends(require_role(["school_admin", "accountant"]))
+_admin = Depends(require_role(["school_admin"]))
 
 
 def _vsvc(db: DB) -> VoucherService:
@@ -160,6 +161,7 @@ async def update_expense_category(
 @router.delete(
     "/expense-categories/{category_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
     dependencies=[_module, _admin],
     summary="Deactivate an expense category",
 )

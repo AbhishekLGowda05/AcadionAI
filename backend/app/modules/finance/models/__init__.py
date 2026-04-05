@@ -6,6 +6,7 @@ Convenience package that re-exports finance ORM models so callers can do::
 	from app.modules.finance.models import Invoice, Payment, FeeTemplate, ...
 """
 
+from app.modules.finance.models.credit import StudentCreditLedger 
 from app.modules.finance.models.discount import Discount, StudentFeeDiscount, StudentFeeOverride
 from app.modules.finance.models.fee_structure import (
     ClassFeeAssignment,
@@ -27,6 +28,10 @@ from app.modules.finance.models.payment import Payment, PaymentAllocation, Recei
 from app.modules.finance.models.tally import TallyLedgerMapping
 from app.modules.finance.models.transport_zone import TransportFeeZone, StudentTransportFeeZoneLog
 from app.modules.finance.models.voucher import ExpenseCategory, ExpenseVoucher, VoucherNumberSequence
+from app.modules.finance.models.fee_certificate import (
+        FeeCertificateLog,
+        FeeCertificateSequence,
+    )
 
 __all__ = [
     # fee_structure.py
@@ -61,4 +66,9 @@ __all__ = [
     "FeeLateFeeLog",
     # tally.py
     "TallyLedgerMapping",
+    # credit.py (Gap 1) 
+    "StudentCreditLedger",
+    # fee certificate.py (Gap 3)
+    "FeeCertificateLog",
+    "FeeCertificateSequence",
 ]

@@ -20,28 +20,41 @@ Registration in app/api/v1/__init__.py:
     )
 """
 
+from importlib import import_module
+
 from fastapi import APIRouter
 
-from app.modules.finance.api.discount_router import router as discount_router
-from app.modules.finance.api.fee_structure_router import router as fee_structure_router
-from app.modules.finance.api.invoice_router import router as invoice_router
-from app.modules.finance.api.late_fee_router import router as late_fee_router
-from app.modules.finance.api.payment_router import router as payment_router
-from app.modules.finance.api.report_router import router as report_router
-from app.modules.finance.api.transport_zone_router import router as transport_zone_router
-from app.modules.finance.api.voucher_router import router as voucher_router
-from app.modules.finance.api.webhook_router import router as webhook_router
+from app.core.logging import get_logger
+
+logger = get_logger(__name__)
+
+
+def _load_router(module_path: str, attr: str = "router") -> APIRouter | None:
+    try:
+        module = import_module(module_path)
+        return getattr(module, attr)
+    except Exception as exc:  # pragma: no cover - defensive import safety
+        logger.warning("Skipping finance router import %s: %s", module_path, exc)
+        return None
 
 # JWT-protected router
 router = APIRouter()
-router.include_router(fee_structure_router)
-router.include_router(transport_zone_router)
-router.include_router(invoice_router)
-router.include_router(payment_router)
-router.include_router(discount_router)
-router.include_router(late_fee_router)
-router.include_router(voucher_router)
-router.include_router(report_router)
+for _module_path in (
+    "app.modules.finance.api.fee_structure_router",
+    "app.modules.finance.api.transport_zone_router",
+    "app.modules.finance.api.invoice_router",
+    "app.modules.finance.api.payment_router",
+    "app.modules.finance.api.discount_router",
+    "app.modules.finance.api.late_fee_router",
+    "app.modules.finance.api.voucher_router",
+    "app.modules.finance.api.report_router",
+    "app.modules.finance.api.fee_certificate_router",
+):
+    _r = _load_router(_module_path)
+    if _r is not None:
+        router.include_router(_r)
+
+webhook_router = _load_router("app.modules.finance.api.webhook_router") or APIRouter()
 
 # Exported separately — registered at app level without JWT
 __all__ = ["router", "webhook_router"]

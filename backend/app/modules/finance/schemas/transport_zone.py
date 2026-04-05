@@ -31,7 +31,7 @@ from app.modules.finance.schemas.base import BaseSchema
 
 MoneyAmountNonNeg = Annotated[
     Decimal,
-    Field(ge=Decimal("0.00"), max_digits=12, decimal_places=2),
+    Field(ge=Decimal("0.00")),
 ]
 
 

@@ -846,7 +846,7 @@ class InvoiceItemRepository(BaseRepository[InvoiceItem]):
     pk_field = "id"
     school_id_field = "school_id"
     supports_soft_delete = False
-    default_order_field = "display_order"
+    default_order_field = "id"
     default_order_desc = False
 
     async def list_by_invoice(
@@ -859,12 +859,13 @@ class InvoiceItemRepository(BaseRepository[InvoiceItem]):
         Used when building the invoice PDF and the payment breakdown view.
         """
         stmt = (
-            self._base_query()
+            select(InvoiceItem)
+            .join(Invoice, InvoiceItem.invoice_id == Invoice.id)
             .where(
                 InvoiceItem.invoice_id == invoice_id,
-                InvoiceItem.school_id == school_id,
+                Invoice.school_id == school_id,
             )
-            .order_by(InvoiceItem.display_order.asc(), InvoiceItem.id.asc())
+            .order_by(InvoiceItem.id.asc())
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
@@ -894,9 +895,11 @@ class InvoiceItemRepository(BaseRepository[InvoiceItem]):
         """
         stmt = (
             select(func.coalesce(func.sum(InvoiceItem.gst_amount), 0))
+            .select_from(InvoiceItem)
+            .join(Invoice, InvoiceItem.invoice_id == Invoice.id)
             .where(
                 InvoiceItem.invoice_id == invoice_id,
-                InvoiceItem.school_id == school_id,
+                Invoice.school_id == school_id,
             )
         )
         result = await self.session.execute(stmt)
@@ -915,10 +918,11 @@ class InvoiceItemRepository(BaseRepository[InvoiceItem]):
         """
         stmt = (
             select(InvoiceItem)
+            .join(Invoice, InvoiceItem.invoice_id == Invoice.id)
             .where(
                 InvoiceItem.invoice_id == invoice_id,
                 InvoiceItem.component_id == component_id,
-                InvoiceItem.school_id == school_id,
+                Invoice.school_id == school_id,
             )
         )
         result = await self.session.execute(stmt)
@@ -957,10 +961,11 @@ class InvoiceAppliedDiscountRepository(
     ) -> list[InvoiceAppliedDiscount]:
         """Fetch all discount records applied to an invoice."""
         stmt = (
-            self._base_query()
+            select(InvoiceAppliedDiscount)
+            .join(Invoice, InvoiceAppliedDiscount.invoice_id == Invoice.id)
             .where(
                 InvoiceAppliedDiscount.invoice_id == invoice_id,
-                InvoiceAppliedDiscount.school_id == school_id,
+                Invoice.school_id == school_id,
             )
             .order_by(InvoiceAppliedDiscount.id.asc())
         )
@@ -976,8 +981,6 @@ class InvoiceAppliedDiscountRepository(
         Insert all applied discount records for an invoice in a single flush.
         Called immediately after InvoiceItem rows are created.
         """
-        for record in records:
-            record["school_id"] = school_id
         return await self.bulk_create(
             records,
             resource_type="InvoiceAppliedDiscount",
@@ -995,12 +998,14 @@ class InvoiceAppliedDiscountRepository(
         stmt = (
             select(
                 func.coalesce(
-                    func.sum(InvoiceAppliedDiscount.amount_applied), 0
+                    func.sum(InvoiceAppliedDiscount.amount_deducted), 0
                 )
             )
+            .select_from(InvoiceAppliedDiscount)
+            .join(Invoice, InvoiceAppliedDiscount.invoice_id == Invoice.id)
             .where(
                 InvoiceAppliedDiscount.invoice_id == invoice_id,
-                InvoiceAppliedDiscount.school_id == school_id,
+                Invoice.school_id == school_id,
             )
         )
         result = await self.session.execute(stmt)

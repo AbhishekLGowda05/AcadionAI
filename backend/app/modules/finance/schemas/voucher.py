@@ -29,7 +29,7 @@ from app.modules.finance.schemas.base import BaseSchema
 
 MoneyAmount = Annotated[
     Decimal,
-    Field(gt=Decimal("0"), max_digits=12, decimal_places=2),
+    Field(gt=Decimal("0")),
 ]
 
 _PAYMENT_METHOD = Literal["cash", "upi", "neft", "rtgs", "cheque", "dd", "card", "other"]
