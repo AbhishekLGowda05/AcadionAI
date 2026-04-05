@@ -151,10 +151,10 @@ async def razorpay_webhook(
     # Step 6: Return 200 IMMEDIATELY (before processing)
     # Step 7: Process ASYNC in background
     background_tasks.add_task(
-        webhook_svc.process_event_async,
-        db_event_id=db_event_id,
-        event_type=event_type,
-        payload=payload,
+        RazorpayWebhookService.process_event_async,
+        db_event_id,
+        event_type,
+        payload,
     )
 
     logger.info(

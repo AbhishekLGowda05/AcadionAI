@@ -14,6 +14,7 @@ Schema inventory:
     - ``ProfilePublic``              — safe public projection (no PII)
     - ``CreateStaffRequest``         — create staff profile with role (dual-path)
     - ``DeactivateAndRevokeResponse``— response after deactivation + role revocation
+    - ``AadhaarUpdateRequest``         — full Aadhaar encrypt-and-store payload
     - ``CreateUserWithAuthRequest``  — create user in both Supabase Auth and DB
     - ``BulkImportUserRecord``       — single row in a bulk import batch
     - ``BulkImportRequest``          — bulk import batch payload
@@ -158,6 +159,20 @@ class ProfileUpdate(BaseModel):
                 msg = "Phone number must be 10–15 digits"
                 raise ValueError(msg)
         return v
+
+
+class AadhaarUpdateRequest(BaseModel):
+    """Encrypt-and-store payload for a full Aadhaar number (12 digits)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    aadhaar: str = Field(
+        ...,
+        min_length=12,
+        max_length=12,
+        pattern=r"^\d{12}$",
+        description="12-digit Aadhaar number",
+    )
 
 
 # ======================================================================

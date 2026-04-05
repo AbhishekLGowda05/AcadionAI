@@ -50,9 +50,13 @@ from app.core.exceptions import (
 )
 from app.core.logging import get_logger
 from app.core.security import extract_user_claims, verify_supabase_jwt
+from app.core.constants import ALLOWED_ROLES
 from app.infrastructure.redis_client import RedisClient, get_redis
 
 logger = get_logger(__name__)
+
+# ALLOWED_ROLES is imported from app.core.constants — the single canonical
+# role registry for the entire application.  Do NOT redefine it here.
 
 # Reusable HTTPBearer scheme — produces a 403 automatically if the header is missing.
 _bearer_scheme = HTTPBearer(auto_error=True)
@@ -97,7 +101,7 @@ async def get_current_user(
 
     # Step 1 — Verify signature + expiry  (raises TokenExpiredError / InvalidTokenError)
     try:
-        payload = verify_supabase_jwt(token)
+        payload = await verify_supabase_jwt(token)
     except (TokenExpiredError, InvalidTokenError):
         # Re-raise known auth errors directly
         raise
@@ -134,27 +138,32 @@ async def get_current_user(
     )
 
     # Step 5 — Redis-backed deactivation check (written when admin deactivates user)
-    is_active_flag = await redis.get(f"user:{user['user_id']}:is_active")
+    try:
+        is_active_flag = await redis.get(f"user:{user['user_id']}:is_active")
+    except Exception as exc:
+        logger.warning("Redis unavailable for deactivation check — failing open: %s", exc)
+        is_active_flag = None  # Redis is cache only — missing key or exception means no deactivation recorded
+
     if is_active_flag == "0":
-        logger.warning(
-            "Deactivated user attempted access: user_id=%s",
-            user["user_id"],
-        )
+        logger.warning("Deactivated user attempted access: user_id=%s", user["user_id"])
         raise AuthenticationError(
             message="Account has been deactivated.",
             error_code="ACCOUNT_DEACTIVATED",
         )
 
     # Step 6 — Redis-backed role override (written when admin changes user's role)
-    role_override = await redis.get(f"user:{user['user_id']}:role_override")
-    if role_override is not None and role_override != user["role"]:
-        logger.debug(
-            "Role override applied for user_id=%s: %s → %s",
-            user["user_id"],
-            user["role"],
-            role_override,
-        )
-        user["role"] = role_override
+    try:
+        role_override = await redis.get(f"user:{user['user_id']}:role_override")
+    except Exception as exc:
+        logger.warning("Redis unavailable for role override check — using JWT role: %s", exc)
+        role_override = None  # Redis is cache only — JWT role is used as fallback
+
+    if role_override is not None:
+        if role_override not in ALLOWED_ROLES:
+            logger.warning("Invalid role_override '%s' for user_id=%s — discarding", role_override, user["user_id"])
+        elif role_override != user["role"]:
+            logger.debug("Role override applied for user_id=%s: %s → %s", user["user_id"], user["role"], role_override)
+            user["role"] = role_override
 
     return user
 
@@ -163,28 +172,27 @@ async def get_current_user(
 # require_role — Role-based access control factory
 # ======================================================================
 
-def require_role(allowed_roles: list[str]) -> Callable:
+def require_role(*role_args: Any) -> Callable:
     """
     Dependency factory for role-based access control.
+
+    Accepts either a list or variadic strings:
+        require_role(["admin", "teacher"])   # list style
+        require_role("admin", "teacher")     # variadic style
 
     Creates a FastAPI dependency that:
         1. Authenticates the user (calls ``get_current_user``).
         2. Checks that ``user["role"]`` is in *allowed_roles*.
         3. Returns the user dict on success, raises 403 on failure.
 
-    Args:
-        allowed_roles: List of role slugs that may access the endpoint.
-            Valid values: ``"admin"``, ``"teacher"``, ``"student"``, ``"staff"``.
-
     Returns:
         An async dependency function suitable for ``Depends()``.
-
-    Example::
-
-        @app.get("/admin/panel")
-        async def admin_panel(user: dict = Depends(require_role(["admin"]))):
-            ...
     """
+    # Normalise: accept require_role(["a","b"]) or require_role("a","b")
+    if len(role_args) == 1 and isinstance(role_args[0], list):
+        allowed_roles: list[str] = role_args[0]
+    else:
+        allowed_roles = list(role_args)
 
     async def _role_checker(
         user: dict[str, Any] = Depends(get_current_user),

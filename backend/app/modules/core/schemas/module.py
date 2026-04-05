@@ -5,10 +5,11 @@ Module & School-Module Schemas — Subscription Management API Contracts
 ``SchoolModule`` records per-school subscriptions with plan metadata.
 
 Schema inventory:
-    - ``ModuleResponse``       — read-only module catalogue entry
-    - ``SchoolModuleEnable``   — payload to enable a module for a school
-    - ``SchoolModuleUpdate``   — update plan / settings for an enabled module
-    - ``SchoolModuleResponse`` — per-school subscription representation
+    - ``ModuleResponse``        — read-only module catalogue entry
+    - ``SchoolModuleEnable``    — payload to enable a module for a school
+    - ``SchoolModuleDisable``   — payload to disable a module for a school
+    - ``SchoolModuleUpdate``    — update plan / settings for an enabled module
+    - ``SchoolModuleResponse``  — per-school subscription representation
 """
 
 import datetime as dt
@@ -16,7 +17,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 # ======================================================================
 # Allowed plan tiers (matches DB CHECK constraint)
@@ -90,6 +91,25 @@ class SchoolModuleEnable(BaseModel):
             raise ValueError(msg)
         return v_lower
 
+    @field_validator("settings")
+    @classmethod
+    def validate_settings_size(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        if v is not None and len(v) > 50:
+            raise ValueError("settings may contain at most 50 top-level keys")
+        return v
+
+
+class SchoolModuleDisable(BaseModel):
+    """Payload to disable a module subscription for the current school."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    module_id: int = Field(
+        ...,
+        gt=0,
+        description="Module catalogue ID to disable",
+    )
+
 
 # ======================================================================
 # Update an enabled module's plan / settings
@@ -114,6 +134,13 @@ class SchoolModuleUpdate(BaseModel):
                 msg = f"plan must be one of {PLAN_TIERS}"
                 raise ValueError(msg)
             return v_lower
+        return v
+
+    @field_validator("settings")
+    @classmethod
+    def validate_settings_size(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        if v is not None and len(v) > 50:
+            raise ValueError("settings may contain at most 50 top-level keys")
         return v
 
 

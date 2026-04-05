@@ -38,7 +38,6 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy import case as sa_case
 
-from app.core.config import settings
 from app.core.exceptions import DuplicateResourceError, ResourceNotFoundError
 from app.db.base_repository import BaseRepository
 from app.modules.academic.models import (
@@ -178,8 +177,6 @@ class StreamRepository(BaseRepository[Stream]):
         Raises:
             DuplicateResourceError: If the stream code already exists.
         """
-        print(f"DEBUG: Using DATABASE_URL: {settings.DATABASE_URL[:80]}")
-        print(f"DEBUG: Using SUPABASE_URL: {settings.SUPABASE_URL}")
         return await self.create(
             {**stream_data, "school_id": school_id},
             resource_type="Stream",
@@ -503,7 +500,7 @@ class StreamSubjectRepository(BaseRepository[StreamSubject]):
     # ------------------------------------------------------------------
 
     async def get_mapping(
-        self, stream_id: int, subject_id: int,
+        self, stream_id: int, subject_id: int, school_id: int,
     ) -> StreamSubject | None:
         """
         Get a specific stream-subject mapping.
@@ -511,55 +508,68 @@ class StreamSubjectRepository(BaseRepository[StreamSubject]):
         Args:
             stream_id: Stream FK.
             subject_id: Subject FK.
+            school_id: Tenant isolation key (verified via Stream join).
 
         Returns:
             :class:`StreamSubject` or ``None``.
         """
         stmt = (
             select(StreamSubject)
+            .join(Stream, StreamSubject.stream_id == Stream.id)
             .where(
                 StreamSubject.stream_id == stream_id,
                 StreamSubject.subject_id == subject_id,
+                Stream.school_id == school_id,
             )
         )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
     async def list_by_stream(
-        self, stream_id: int,
+        self, stream_id: int, school_id: int,
     ) -> list[StreamSubject]:
         """
         List all subjects linked to a stream.
 
         Args:
             stream_id: Target stream.
+            school_id: Tenant isolation key (verified via Stream join).
 
         Returns:
             List of :class:`StreamSubject` instances.
         """
         stmt = (
             select(StreamSubject)
-            .where(StreamSubject.stream_id == stream_id)
+            .join(Stream, StreamSubject.stream_id == Stream.id)
+            .where(
+                StreamSubject.stream_id == stream_id,
+                Stream.school_id == school_id,
+            )
             .order_by(StreamSubject.subject_id)
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
     async def list_by_subject(
-        self, subject_id: int,
+        self, subject_id: int, school_id: int,
     ) -> list[StreamSubject]:
         """
         List all streams linked to a subject.
 
         Args:
             subject_id: Target subject.
+            school_id: Tenant isolation key (verified via Subject join).
 
         Returns:
             List of :class:`StreamSubject` instances.
         """
         stmt = (
             select(StreamSubject)
-            .where(StreamSubject.subject_id == subject_id)
+            .join(Subject, StreamSubject.subject_id == Subject.subject_id)
+            .where(
+                StreamSubject.subject_id == subject_id,
+                Subject.school_id == school_id,
+            )
             .order_by(StreamSubject.stream_id)
         )
         result = await self.session.execute(stmt)
@@ -588,7 +598,7 @@ class StreamSubjectRepository(BaseRepository[StreamSubject]):
         )
 
     async def delete_mapping(
-        self, stream_id: int, subject_id: int,
+        self, stream_id: int, subject_id: int, school_id: int,
     ) -> bool:
         """
         Remove a stream-subject link.
@@ -596,11 +606,17 @@ class StreamSubjectRepository(BaseRepository[StreamSubject]):
         Args:
             stream_id: Stream FK.
             subject_id: Subject FK.
+            school_id: Tenant isolation key (verified via Stream join before delete).
 
         Returns:
             ``True`` if deleted, ``False`` if not found.
         """
         from sqlalchemy import delete as sa_delete
+
+        # Verify ownership before deleting
+        owned = await self.get_mapping(stream_id, subject_id, school_id)
+        if owned is None:
+            return False
 
         stmt = (
             sa_delete(StreamSubject)
@@ -614,15 +630,17 @@ class StreamSubjectRepository(BaseRepository[StreamSubject]):
         return result.rowcount > 0
 
     async def exists_mapping(
-        self, stream_id: int, subject_id: int,
+        self, stream_id: int, subject_id: int, school_id: int,
     ) -> bool:
-        """Check whether a stream-subject mapping exists."""
+        """Check whether a stream-subject mapping exists within a school."""
         stmt = (
             select(func.count())
             .select_from(StreamSubject)
+            .join(Stream, StreamSubject.stream_id == Stream.id)
             .where(
                 StreamSubject.stream_id == stream_id,
                 StreamSubject.subject_id == subject_id,
+                Stream.school_id == school_id,
             )
         )
         result = await self.session.execute(stmt)
@@ -2169,11 +2187,12 @@ class MarkRepository(BaseRepository[Mark]):
         return await self.get(mark_id, school_id=school_id)
 
     async def get_by_student_exam_subject(
-        self, student_id: int, exam_id: int, subject_id: int,
+        self, student_id: int, exam_id: int, subject_id: int, school_id: int,
     ) -> Mark | None:
         stmt = (
             select(Mark)
             .where(
+                Mark.school_id == school_id,
                 Mark.student_id == student_id,
                 Mark.exam_id == exam_id,
                 Mark.subject_id == subject_id,
@@ -2186,11 +2205,13 @@ class MarkRepository(BaseRepository[Mark]):
         self,
         student_id: int,
         exam_id: int,
+        school_id: int,
     ) -> list[Mark]:
         """All marks for a student in a specific exam (report card)."""
         stmt = (
             select(Mark)
             .where(
+                Mark.school_id == school_id,
                 Mark.student_id == student_id,
                 Mark.exam_id == exam_id,
             )
@@ -2329,7 +2350,7 @@ class MarkRepository(BaseRepository[Mark]):
         count = 0
         for entry in marks_data:
             existing = await self.get_by_student_exam_subject(
-                entry["student_id"], entry["exam_id"], entry["subject_id"],
+                entry["student_id"], entry["exam_id"], entry["subject_id"], school_id,
             )
             if existing:
                 update_fields = {
@@ -3845,10 +3866,12 @@ class CoScholasticGradeRepository(BaseRepository[CoScholasticGrade]):
         student_id: int,
         exam_id: int,
         area_id: int,
+        school_id: int,
     ) -> CoScholasticGrade | None:
         stmt = (
             select(CoScholasticGrade)
             .where(
+                CoScholasticGrade.school_id == school_id,
                 CoScholasticGrade.student_id == student_id,
                 CoScholasticGrade.exam_id == exam_id,
                 CoScholasticGrade.co_scholastic_area_id == area_id,

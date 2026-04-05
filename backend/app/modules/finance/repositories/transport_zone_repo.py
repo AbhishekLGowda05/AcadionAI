@@ -99,6 +99,7 @@ class TransportFeeZoneRepository(BaseRepository[TransportFeeZone]):
     async def resolve_zone_amount_for_student(
         self,
         student_id: int,
+        school_id: int,
         academic_year_id: int,
     ) -> Decimal | None:
         """
@@ -122,6 +123,7 @@ class TransportFeeZoneRepository(BaseRepository[TransportFeeZone]):
             SELECT amount
             FROM v_transport_zone_pricing
             WHERE student_id = :student_id
+              AND school_id = :school_id
               AND academic_year_id = :academic_year_id
             LIMIT 1
             """
@@ -130,6 +132,7 @@ class TransportFeeZoneRepository(BaseRepository[TransportFeeZone]):
             stmt,
             {
                 "student_id": student_id,
+                "school_id": school_id,
                 "academic_year_id": academic_year_id,
             },
         )

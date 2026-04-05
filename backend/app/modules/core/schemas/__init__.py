@@ -23,6 +23,7 @@ Schema inventory (40 schemas across 10 files):
 **Profile (User Identity)**
     - ``ProfileCreate``           — admin-only profile creation
     - ``ProfileUpdate``           — self-service / admin update
+    - ``AadhaarUpdateRequest``    — full Aadhaar encrypt payload
     - ``ProfileResponse``         — full authenticated profile
     - ``ProfilePublic``           — safe public projection
 
@@ -35,6 +36,7 @@ Schema inventory (40 schemas across 10 files):
 **Modules**
     - ``ModuleResponse``          — module catalogue entry
     - ``SchoolModuleEnable``      — enable module for school
+    - ``SchoolModuleDisable``     — disable module for school
     - ``SchoolModuleUpdate``      — update module subscription
     - ``SchoolModuleResponse``    — school module subscription
 
@@ -94,6 +96,7 @@ from app.modules.core.schemas.audit import (
 # -- Modules --------------------------------------------------------------
 from app.modules.core.schemas.module import (
     ModuleResponse,
+    SchoolModuleDisable,
     SchoolModuleEnable,
     SchoolModuleResponse,
     SchoolModuleUpdate,
@@ -101,6 +104,7 @@ from app.modules.core.schemas.module import (
 
 # -- Profile (User Identity) ---------------------------------------------
 from app.modules.core.schemas.profile import (
+    AadhaarUpdateRequest,
     BulkImportJobResponse,
     BulkImportRequest,
     BulkImportStatusResponse,
@@ -164,6 +168,7 @@ __all__ = [
     # Profile
     "ProfileCreate",
     "ProfileUpdate",
+    "AadhaarUpdateRequest",
     "ProfileResponse",
     "ProfilePublic",
     "CreateStaffRequest",
@@ -182,6 +187,7 @@ __all__ = [
     # Modules
     "ModuleResponse",
     "SchoolModuleEnable",
+    "SchoolModuleDisable",
     "SchoolModuleUpdate",
     "SchoolModuleResponse",
     # AI Quota & Usage

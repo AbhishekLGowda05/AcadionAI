@@ -40,6 +40,7 @@ from fastapi import FastAPI
 
 from app.core.config import settings
 from app.core.logging import get_logger, setup_logging
+from app.core.security import validate_jwt_startup_configuration
 from app.db.session import check_db_health, close_db, init_db
 from app.infrastructure.redis_client import clear_redis_client, set_redis_client
 from app.workers.scheduler import start_scheduler, shutdown_scheduler
@@ -96,6 +97,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # ---- 2. Validate configuration ----
     try:
         settings.validate_critical_secrets()
+        validate_jwt_startup_configuration()
         logger.info("Configuration validation passed")
     except ValueError as exc:
         logger.critical("Configuration validation FAILED: %s", exc)

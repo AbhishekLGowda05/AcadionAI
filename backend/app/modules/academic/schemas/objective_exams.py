@@ -21,13 +21,14 @@ class ObjectiveExamCreate(BaseModel):
     created_by: UUID | None = Field(default=None)
     question_ids: list[int] | None = Field(
         default=None,
-        description="Optional list of question_bank IDs to link on creation",
+        max_length=500,
+        description="Optional list of question_bank IDs to link on creation (max 500)",
     )
     subject_id: int
     class_id: int
     exam_date: dt.date
     passing_marks: Decimal = Field(..., ge=0)
-    instructions: str | None = None
+    instructions: str | None = Field(default=None, max_length=5000)
 
 
 class ObjectiveExamUpdate(BaseModel):
@@ -39,7 +40,7 @@ class ObjectiveExamUpdate(BaseModel):
     academic_year_id: int | None = Field(default=None)
     exam_date: dt.date | None = Field(default=None)
     passing_marks: Decimal | None = Field(default=None, ge=0)
-    instructions: str | None = None
+    instructions: str | None = Field(default=None, max_length=5000)
 
 class ObjectiveExamResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

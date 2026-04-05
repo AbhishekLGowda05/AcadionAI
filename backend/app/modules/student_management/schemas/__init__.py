@@ -23,9 +23,9 @@ It is injected by the service layer from the verified JWT on every write.
 
 from __future__ import annotations
 
-from typing import Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 # ── Entity schema imports ────────────────────────────────────────────────────
 from app.modules.student_management.schemas.class_history import (
@@ -111,6 +111,20 @@ class PaginatedResponse(BaseModel, Generic[T]):
     )
 
 
+class JsonObjectResponse(RootModel[dict[str, Any]]):
+    """Arbitrary JSON object (reports, dashboards) — validated as a mapping."""
+
+
+class ParentLinkedStudentItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    student_id: int
+    admission_number: str | None = None
+    current_class_id: int | None = None
+    academic_status: str | None = None
+    is_active: bool = True
+
+
 # ======================================================================
 # Public API
 # ======================================================================
@@ -118,6 +132,8 @@ class PaginatedResponse(BaseModel, Generic[T]):
 __all__ = [
     # ── Generic ─────────────────────────────────────────────────────
     "PaginatedResponse",
+    "JsonObjectResponse",
+    "ParentLinkedStudentItem",
 
     # ── Enums ───────────────────────────────────────────────────────
     "AcademicStatus",

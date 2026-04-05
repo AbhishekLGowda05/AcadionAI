@@ -20,8 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import DuplicateResourceError, ResourceNotFoundError
 from app.dependencies.pagination import get_pagination_params
 from app.db.session import get_db
-from app.dependencies.auth import get_current_user, require_role
-from app.dependencies.module_guard import require_module
+from app.dependencies import get_current_user, require_module, require_role
 from app.modules.finance.schemas.base import PaginatedResponse
 from app.modules.finance.schemas.discount import (
     DiscountCreate,
@@ -40,8 +39,8 @@ router = APIRouter(tags=["Finance — Discounts & Overrides"])
 DB: TypeAlias = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser: TypeAlias = Annotated[dict, Depends(get_current_user)]
 _module = Depends(require_module("finance"))
-_admin_or_accountant = Depends(require_role(["school_admin", "accountant"]))
-_admin = Depends(require_role(["school_admin"]))
+_admin_or_accountant = Depends(require_role("admin", "accountant"))
+_admin = Depends(require_role("admin"))
 
 
 # Router-local — StudentFeeDiscountUpdate doesn't exist in schemas file
@@ -152,8 +151,8 @@ async def update_discount(
 
 @router.delete(
     "/discounts/{discount_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[_module, _admin],
     summary="Deactivate a discount definition",
 )
@@ -237,8 +236,8 @@ async def update_student_discount(
 
 @router.delete(
     "/students/{student_id}/discounts/{assignment_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[_module, _admin_or_accountant],
     summary="Deactivate a student discount assignment",
 )
@@ -324,8 +323,8 @@ async def update_override(
 
 @router.delete(
     "/students/{student_id}/fee-overrides/{override_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[_module, _admin],
     summary="Deactivate a fee override",
 )

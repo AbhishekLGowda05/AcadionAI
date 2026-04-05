@@ -44,6 +44,7 @@ class SubjectCreate(BaseModel):
     )
     description: str | None = Field(
         default=None,
+        max_length=2000,
         description="Optional long description",
     )
     category: str | None = Field(
@@ -90,7 +91,7 @@ class SubjectUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=255)
     short_code: str | None = Field(default=None, max_length=20)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=2000)
     category: str | None = Field(default=None, max_length=100)
     is_active: bool | None = None
     is_compulsory: bool | None = None

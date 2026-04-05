@@ -42,7 +42,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from app.core.exceptions import ResourceNotFoundError
+from app.core.exceptions import DuplicateResourceError, ResourceNotFoundError
 from app.core.logging import get_logger
 from app.modules.finance.constants import INVOICE_STATUS_TRANSITIONS
 from app.modules.finance.exceptions import (
@@ -561,6 +561,12 @@ class PaymentService:
         if invoice.status not in _PAYABLE_STATUSES:
             raise InvoiceTerminalError(invoice_id, invoice.status)
 
+        existing = await self.payment_repo.get_by_gateway_payment_id(
+            gateway_payment_id, school_id
+        )
+        if existing is not None:
+            return existing
+
         payment_data: dict = {
             "student_id": student_id,
             "invoice_id": invoice_id,
@@ -570,11 +576,19 @@ class PaymentService:
             "is_offline": False,
             "payment_date": payment_date,
             "receipt_number": None,
-            "gateway_payment_id": gateway_payment_id,
+            "gateway_transaction_id": gateway_payment_id,
             "gateway_order_id": gateway_order_id,
             "is_voided": False,
         }
-        payment = await self.payment_repo.create_payment(school_id, payment_data)
+        try:
+            payment = await self.payment_repo.create_payment(school_id, payment_data)
+        except DuplicateResourceError:
+            dup = await self.payment_repo.get_by_gateway_payment_id(
+                gateway_payment_id, school_id
+            )
+            if dup is not None:
+                return dup
+            raise
         await self.session.flush()
 
         await self._allocate_and_update_invoice(

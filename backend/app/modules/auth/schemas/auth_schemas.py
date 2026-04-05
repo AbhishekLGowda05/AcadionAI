@@ -9,9 +9,31 @@ implementation detail and must **never** leak to clients.
 
 from __future__ import annotations
 
+import re
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+# ======================================================================
+# Password Validation
+# ======================================================================
+
+_PASSWORD_RULES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r".{8,}"),       "at least 8 characters"),
+    (re.compile(r"[A-Z]"),       "at least one uppercase letter"),
+    (re.compile(r"[a-z]"),       "at least one lowercase letter"),
+    (re.compile(r"\d"),          "at least one digit"),
+    (re.compile(r"[^A-Za-z0-9]"), "at least one special character"),
+]
+
+
+def _validate_strong_password(v: str) -> str:
+    """Raise ValueError listing every unmet password rule."""
+    failures = [msg for pattern, msg in _PASSWORD_RULES if not pattern.search(v)]
+    if failures:
+        raise ValueError("Password must contain " + ", ".join(failures))
+    return v
 
 # ======================================================================
 # Request Schemas
@@ -31,7 +53,7 @@ class LoginRequest(BaseModel):
         description="Lowercase alphanumeric login identifier",
     )
     school_id: int = Field(..., description="School the user belongs to")
-    password: str = Field(..., min_length=8)
+    password: str = Field(..., min_length=8, max_length=128)
 
 
 class RefreshRequest(BaseModel):
@@ -39,7 +61,7 @@ class RefreshRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    refresh_token: str = Field(..., min_length=1)
+    refresh_token: str = Field(..., min_length=1, max_length=2048)
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -77,8 +99,13 @@ class ResetPasswordRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    reset_token: str = Field(..., min_length=1)
-    new_password: str = Field(..., min_length=8)
+    reset_token: str = Field(..., min_length=1, max_length=2048)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def new_password_strength(cls, v: str) -> str:
+        return _validate_strong_password(v)
 
 
 class ChangePasswordRequest(BaseModel):
@@ -90,8 +117,13 @@ class ChangePasswordRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    current_password: str = Field(..., min_length=1)
-    new_password: str = Field(..., min_length=8)
+    current_password: str = Field(..., min_length=1, max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def new_password_strength(cls, v: str) -> str:
+        return _validate_strong_password(v)
 
     @model_validator(mode="after")
     def passwords_must_differ(self) -> "ChangePasswordRequest":
@@ -119,10 +151,15 @@ class PrincipalSignupRequest(BaseModel):
         max_length=50,
         pattern=r"^[a-z0-9_]+$",
     )
-    password: str = Field(..., min_length=8)
+    password: str = Field(..., min_length=8, max_length=128)
     first_name: str = Field(..., max_length=100)
     last_name: str = Field(..., max_length=100)
     phone_number: str = Field(..., max_length=20, description="Required for principal")
+
+    @field_validator("password")
+    @classmethod
+    def password_strength(cls, v: str) -> str:
+        return _validate_strong_password(v)
 
     @field_validator("phone_number")
     @classmethod
@@ -139,11 +176,16 @@ class AdminResetPasswordRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    target_user_id: str = Field(
+    target_user_id: UUID = Field(
         ...,
         description="UUID of the user whose password is being reset",
     )
-    new_password: str = Field(..., min_length=8)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def new_password_strength(cls, v: str) -> str:
+        return _validate_strong_password(v)
 
 
 # ======================================================================

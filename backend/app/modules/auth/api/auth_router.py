@@ -50,6 +50,7 @@ from app.modules.auth.schemas import (
     VerifyOTPRequest,
     VerifyOTPResponse,
 )
+from app.middleware.rate_limiter import RateLimiterMiddleware
 from app.modules.auth.services import AuthService
 from app.modules.core.schemas import (
     BulkImportJobResponse,
@@ -74,7 +75,7 @@ _admin = Depends(require_role(["admin"]))
 
 def _extract_request_context(request: Request) -> tuple[str, str]:
     """Extract IP address and request ID from the incoming request."""
-    ip_address = request.client.host if request.client else "unknown"
+    ip_address = RateLimiterMiddleware._get_client_ip(request)
     request_id = request.headers.get("X-Request-ID") or generate_request_id()
     return ip_address, request_id
 

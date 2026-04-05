@@ -132,7 +132,9 @@ class BaseRepository(Generic[ModelT]):
         Returns:
             Statement with school filter applied (no-op for global tables).
         """
-        if self.school_id_field is not None and school_id is not None:
+        if self.school_id_field is not None:
+            if school_id is None:
+                raise ValueError("school_id is required for tenant-scoped repository queries")
             col = getattr(self.model, self.school_id_field)
             stmt = stmt.where(col == school_id)
         return stmt
@@ -378,7 +380,9 @@ class BaseRepository(Generic[ModelT]):
 
         # Hard delete
         stmt = delete(self.model).where(self._pk_column() == pk_value)
-        if self.school_id_field is not None and school_id is not None:
+        if self.school_id_field is not None:
+            if school_id is None:
+                raise ValueError("school_id is required for tenant-scoped repository queries")
             col = getattr(self.model, self.school_id_field)
             stmt = stmt.where(col == school_id)
         result = await self.session.execute(stmt)
@@ -414,9 +418,7 @@ class BaseRepository(Generic[ModelT]):
         )
         if self.supports_soft_delete and not include_deleted:
             stmt = stmt.where(self.model.is_deleted.is_(False))
-        if self.school_id_field is not None and school_id is not None:
-            col = getattr(self.model, self.school_id_field)
-            stmt = stmt.where(col == school_id)
+        stmt = self._apply_school_filter(stmt, school_id)
         result = await self.session.execute(stmt)
         return result.scalar_one() > 0
 
@@ -445,9 +447,7 @@ class BaseRepository(Generic[ModelT]):
         stmt = select(func.count()).select_from(self.model)
         if self.supports_soft_delete and not include_deleted:
             stmt = stmt.where(self.model.is_deleted.is_(False))
-        if self.school_id_field is not None and school_id is not None:
-            col = getattr(self.model, self.school_id_field)
-            stmt = stmt.where(col == school_id)
+        stmt = self._apply_school_filter(stmt, school_id)
         for col_name, value in filters.items():
             col = getattr(self.model, col_name, None)
             if col is not None:

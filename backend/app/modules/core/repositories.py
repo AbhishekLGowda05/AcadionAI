@@ -190,10 +190,11 @@ class SchoolRepository(BaseRepository[School]):
 
     async def suspend_school(self, school_id: int, reason: str) -> None:
         """
-        Suspend a school via the configuration JSONB field.
+        Suspend a school.
 
-        There is no ``is_suspended`` column.  Suspension state is stored
-        in the ``configuration`` JSONB field.
+        Sets ``is_suspended = True`` and ``is_active = False`` on the ORM
+        model.  Suspension audit keys are also written to ``configuration``
+        JSONB for historical record.
 
         Args:
             school_id: School to suspend.
@@ -208,6 +209,7 @@ class SchoolRepository(BaseRepository[School]):
         configuration["suspended_at"] = dt.datetime.utcnow().isoformat()
         school.configuration = configuration
         school.is_active = False
+        school.is_suspended = True
         await self.session.flush()
 
     async def activate_school(self, school_id: int) -> None:
@@ -229,6 +231,7 @@ class SchoolRepository(BaseRepository[School]):
         configuration.pop("suspended_at", None)
         school.configuration = configuration
         school.is_active = True
+        school.is_suspended = False
         await self.session.flush()
 
     async def count_schools(
@@ -489,7 +492,7 @@ class SchoolRepository(BaseRepository[School]):
             select(AuditLog)
             .join(Profile, AuditLog.user_id == Profile.user_id)
             .where(Profile.school_id == school_id)
-            .order_by(AuditLog.action_timestamp.desc())
+            .order_by(AuditLog.created_at.desc())
             .limit(limit)
         )
         result = await self.session.execute(stmt)
@@ -556,6 +559,8 @@ class ProfileRepository(BaseRepository[Profile]):
         Returns:
             :class:`Profile` or ``None``.
         """
+        if school_id is None:
+            raise ValueError("school_id is required — cross-tenant queries are not permitted")
         if school_id is not None:
             return await self.get(user_id, school_id=school_id)
         # Cross-school lookup — used only by admin operations
@@ -1978,6 +1983,7 @@ class ServiceAPIKeyRepository(BaseRepository[ServiceAPIKey]):
         key_id: int,
         new_encrypted_key: bytes,
         new_encrypted_secret: bytes | None = None,
+        school_id: int | None = None,
     ) -> ServiceAPIKey | None:
         """
         Rotate an API key.
@@ -1989,11 +1995,17 @@ class ServiceAPIKeyRepository(BaseRepository[ServiceAPIKey]):
             key_id: Key to rotate.
             new_encrypted_key: New AES-encrypted API key.
             new_encrypted_secret: New AES-encrypted API secret (optional).
+            school_id: Tenant isolation key.  Pass ``None`` only for
+                platform-level keys (super-admin operations).
 
         Returns:
             Rotated :class:`ServiceAPIKey`, or ``None`` if not found.
         """
         stmt = select(ServiceAPIKey).where(ServiceAPIKey.id == key_id)
+        if school_id is not None:
+            stmt = stmt.where(ServiceAPIKey.school_id == school_id)
+        else:
+            stmt = stmt.where(ServiceAPIKey.school_id.is_(None))
         result = await self.session.execute(stmt)
         key = result.scalar_one_or_none()
         if key is None:
@@ -2011,18 +2023,26 @@ class ServiceAPIKeyRepository(BaseRepository[ServiceAPIKey]):
         await self.session.refresh(key)
         return key
 
-    async def deactivate_key(self, key_id: int) -> None:
+    async def deactivate_key(
+        self, key_id: int, school_id: int | None = None,
+    ) -> None:
         """
         Deactivate an API key.
 
         Args:
             key_id: Key to deactivate.
+            school_id: Tenant isolation key.  Pass ``None`` only for
+                platform-level keys (super-admin operations).
         """
         stmt = (
             update(ServiceAPIKey)
             .where(ServiceAPIKey.id == key_id)
-            .values(is_active=False)
         )
+        if school_id is not None:
+            stmt = stmt.where(ServiceAPIKey.school_id == school_id)
+        else:
+            stmt = stmt.where(ServiceAPIKey.school_id.is_(None))
+        stmt = stmt.values(is_active=False)
         await self.session.execute(stmt)
         await self.session.flush()
 
@@ -2176,7 +2196,7 @@ class AuditRepository(BaseRepository[AuditLog]):
             select(AuditLog)
             .join(Profile, AuditLog.user_id == Profile.user_id)
             .where(Profile.school_id == school_id)
-            .order_by(AuditLog.action_timestamp.desc())
+            .order_by(AuditLog.created_at.desc())
         )
 
         if user_id is not None:
@@ -2184,11 +2204,11 @@ class AuditRepository(BaseRepository[AuditLog]):
         if table_name is not None:
             stmt = stmt.where(AuditLog.table_name == table_name)
         if action_type is not None:
-            stmt = stmt.where(AuditLog.action_type == action_type)
+            stmt = stmt.where(AuditLog.action == action_type)
         if start_date is not None:
-            stmt = stmt.where(AuditLog.action_timestamp >= start_date)
+            stmt = stmt.where(AuditLog.created_at >= start_date)
         if end_date is not None:
-            stmt = stmt.where(AuditLog.action_timestamp <= end_date)
+            stmt = stmt.where(AuditLog.created_at <= end_date)
 
         stmt = stmt.limit(limit).offset(offset)
         result = await self.session.execute(stmt)
@@ -2228,11 +2248,11 @@ class AuditRepository(BaseRepository[AuditLog]):
         if table_name is not None:
             stmt = stmt.where(AuditLog.table_name == table_name)
         if action_type is not None:
-            stmt = stmt.where(AuditLog.action_type == action_type)
+            stmt = stmt.where(AuditLog.action == action_type)
         if start_date is not None:
-            stmt = stmt.where(AuditLog.action_timestamp >= start_date)
+            stmt = stmt.where(AuditLog.created_at >= start_date)
         if end_date is not None:
-            stmt = stmt.where(AuditLog.action_timestamp <= end_date)
+            stmt = stmt.where(AuditLog.created_at <= end_date)
         result = await self.session.execute(stmt)
         return result.scalar_one()
 
@@ -2261,7 +2281,7 @@ class AuditRepository(BaseRepository[AuditLog]):
                 AuditLog.table_name == table_name,
                 AuditLog.record_id == record_id,
             )
-            .order_by(AuditLog.action_timestamp.asc())
+            .order_by(AuditLog.created_at.asc())
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
@@ -2290,7 +2310,7 @@ class AuditRepository(BaseRepository[AuditLog]):
                 Profile.school_id == school_id,
                 AuditLog.user_id == user_id,
             )
-            .order_by(AuditLog.action_timestamp.desc())
+            .order_by(AuditLog.created_at.desc())
             .limit(limit)
         )
         result = await self.session.execute(stmt)

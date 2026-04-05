@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import datetime
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies.auth import get_current_user, require_role
+from app.dependencies.auth import require_role
 from app.dependencies.module_guard import require_module
 from app.db.session import get_db
 
@@ -41,7 +41,6 @@ from app.modules.hr.schemas import (
     TeacherSubjectResponse,
     TeacherWithSubjectsResponse,
     TeacherSubjectBriefResponse,
-    TeacherTimetableSlot,
     TeacherTimetableResponse,
     TeacherClassResponse,
     EmploymentStatusCreate,
@@ -100,10 +99,23 @@ from app.modules.hr.schemas import (
 
 router = APIRouter(prefix="/hr", tags=["HR"])
 
-# ── Dependency singletons ──────────────────────────────────────────────────
-_hr_module = Depends(require_module("hr"))
-_any_staff = Depends(get_current_user)
-_admin = Depends(require_role(["admin", "super_admin"]))
+LeaveStatusFilter = Literal["pending", "approved", "rejected", "cancelled"]
+WallVisibilityFilter = Literal["all", "teachers", "admins", "department"]
+TaskStatusFilter = Literal["assigned", "in_progress", "completed", "cancelled"]
+InventoryStatusFilter = Literal["assigned", "returned"]
+
+
+async def get_hr_user(
+    hr_ctx: dict[str, Any] = Depends(require_module("hr")),
+) -> dict[str, Any]:
+    return hr_ctx["user"]
+
+
+async def get_hr_admin_user(
+    _: dict[str, Any] = Depends(require_module("hr")),
+    user: dict[str, Any] = Depends(require_role(["admin", "super_admin"])),
+) -> dict[str, Any]:
+    return user
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -118,8 +130,7 @@ _admin = Depends(require_role(["admin", "super_admin"]))
 )
 async def list_employment_statuses(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> list[EmploymentStatusResponse]:
     """List all employment statuses for the school. Any authenticated staff."""
     svc = TeacherService(db)
@@ -135,8 +146,7 @@ async def list_employment_statuses(
 async def create_employment_status(
     data: EmploymentStatusCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> EmploymentStatusResponse:
     """Create a new employment status. Admin only."""
     svc = TeacherService(db)
@@ -152,8 +162,7 @@ async def update_employment_status(
     status_id: int,
     data: EmploymentStatusUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> EmploymentStatusResponse:
     """Update an employment status. Admin only."""
     svc = TeacherService(db)
@@ -176,8 +185,7 @@ async def list_teachers(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> list[TeacherWithSubjectsResponse]:
     """List teachers for the school with optional subject and active filters.
     Returns nested subject assignments. Any authenticated staff."""
@@ -190,7 +198,7 @@ async def list_teachers(
         limit=limit,
         offset=offset,
     )
-    return [TeacherWithSubjectsResponse(**r) for r in results]
+    return [TeacherWithSubjectsResponse.model_validate(r) for r in results]
 
 
 @router.post(
@@ -202,8 +210,7 @@ async def list_teachers(
 async def create_teacher(
     data: TeacherCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> TeacherResponse:
     """Create a new teacher profile. Admin only."""
     svc = TeacherService(db)
@@ -219,8 +226,7 @@ async def create_teacher(
 async def get_teacher_by_user_id(
     user_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> TeacherResponse:
     """Fetch a teacher profile by their auth user_id. Any authenticated staff."""
     svc = TeacherService(db)
@@ -235,8 +241,7 @@ async def get_teacher_by_user_id(
 async def get_teacher(
     teacher_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> TeacherResponse:
     """Get full teacher profile including subject assignments. Any authenticated staff."""
     svc = TeacherService(db)
@@ -252,8 +257,7 @@ async def update_teacher(
     teacher_id: int,
     data: TeacherUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> TeacherResponse:
     """Update teacher fields. Admin only."""
     svc = TeacherService(db)
@@ -269,8 +273,7 @@ async def update_teacher(
 async def delete_teacher(
     teacher_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> None:
     """Soft-delete a teacher record. Admin only."""
     svc = TeacherService(db)
@@ -285,8 +288,7 @@ async def delete_teacher(
 async def deactivate_teacher(
     teacher_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> TeacherResponse:
     """Deactivate a teacher without deleting the record. Admin only."""
     svc = TeacherService(db)
@@ -301,8 +303,7 @@ async def deactivate_teacher(
 async def reactivate_teacher(
     teacher_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> TeacherResponse:
     """Reactivate a teacher that was previously deactivated. Admin only."""
     svc = TeacherService(db)
@@ -323,8 +324,7 @@ async def get_teacher_timetable(
     teacher_id: int,
     academic_year_id: int = Query(..., description="Required: academic year ID"),
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> TeacherTimetableResponse:
     """Return a teacher's full weekly schedule. Any authenticated staff."""
     svc = TeacherService(db)
@@ -333,11 +333,7 @@ async def get_teacher_timetable(
         current_user=current_user,
         academic_year_id=academic_year_id,
     )
-    return TeacherTimetableResponse(
-        teacher_id=data["teacher_id"],
-        academic_year_id=data["academic_year_id"],
-        schedule=[TeacherTimetableSlot(**s) for s in data["schedule"]],
-    )
+    return TeacherTimetableResponse.model_validate(data)
 
 
 @router.get(
@@ -349,8 +345,7 @@ async def get_teacher_classes(
     teacher_id: int,
     academic_year_id: int = Query(..., description="Required: academic year ID"),
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> list[TeacherClassResponse]:
     """Distinct classes for marks-entry UI. Any authenticated staff."""
     svc = TeacherService(db)
@@ -359,7 +354,7 @@ async def get_teacher_classes(
         current_user=current_user,
         academic_year_id=academic_year_id,
     )
-    return [TeacherClassResponse(**r) for r in rows]
+    return [TeacherClassResponse.model_validate(r) for r in rows]
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -375,8 +370,7 @@ async def get_teacher_classes(
 async def list_teacher_subjects(
     teacher_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> list[TeacherSubjectResponse]:
     """List all subject assignments for a teacher. Any authenticated staff."""
     svc = TeacherService(db)
@@ -393,8 +387,7 @@ async def assign_subject(
     teacher_id: int,
     data: TeacherSubjectCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> TeacherSubjectResponse:
     """Assign a subject to a teacher. Admin only."""
     svc = TeacherService(db)
@@ -411,8 +404,7 @@ async def update_subject_assignment(
     assignment_id: int,
     data: TeacherSubjectUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> TeacherSubjectResponse:
     """Update a teacher's subject assignment. Admin only."""
     svc = TeacherService(db)
@@ -429,8 +421,7 @@ async def remove_subject_assignment(
     teacher_id: int,
     assignment_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> None:
     """Remove a subject assignment from a teacher. Admin only."""
     svc = TeacherService(db)
@@ -449,8 +440,7 @@ async def remove_subject_assignment(
 )
 async def list_shifts(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> list[StaffShiftResponse]:
     """List all shift templates for the school. Any authenticated staff."""
     svc = AttendanceService(db)
@@ -466,8 +456,7 @@ async def list_shifts(
 async def create_shift(
     data: StaffShiftCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> StaffShiftResponse:
     """Create a new shift template. Admin only."""
     svc = AttendanceService(db)
@@ -483,8 +472,7 @@ async def update_shift(
     shift_id: int,
     data: StaffShiftUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> StaffShiftResponse:
     """Update a shift template. Admin only."""
     svc = AttendanceService(db)
@@ -499,8 +487,7 @@ async def update_shift(
 async def assign_shift(
     data: ShiftAssignRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> ShiftAssignmentResponse:
     """Assign or update a staff member's shift. Admin only."""
     svc = AttendanceService(db)
@@ -515,8 +502,7 @@ async def assign_shift(
 async def get_user_shift(
     user_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> ShiftAssignmentResponse | None:
     """Get a user's current shift assignment. Any authenticated staff."""
     svc = AttendanceService(db)
@@ -538,8 +524,7 @@ async def get_user_shift(
 async def check_in(
     data: CheckInRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffAttendanceResponse:
     """Staff member marks their own check-in. Any authenticated staff."""
     svc = AttendanceService(db)
@@ -554,8 +539,7 @@ async def check_in(
 async def check_out(
     data: CheckOutRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffAttendanceResponse:
     """Staff member marks their own check-out. Any authenticated staff."""
     svc = AttendanceService(db)
@@ -570,8 +554,7 @@ async def check_out(
 async def mark_attendance_manual(
     data: ManualAttendanceRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> StaffAttendanceResponse:
     """Admin manual attendance override for any user/date. Admin only."""
     svc = AttendanceService(db)
@@ -585,8 +568,7 @@ async def mark_attendance_manual(
 )
 async def get_daily_summary(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
     date: datetime.date | None = Query(default=None),
 ) -> DailySummaryResponse:
     """Get daily attendance summary for the school. Admin only."""
@@ -604,8 +586,7 @@ async def get_daily_summary(
 async def get_monthly_stats(
     user_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
     month: int = Query(..., ge=1, le=12),
     year: int = Query(..., ge=2020),
 ) -> MonthlyStatsResponse:
@@ -623,8 +604,7 @@ async def get_attendance(
     user_id: uuid.UUID,
     date: datetime.date,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffAttendanceResponse:
     """Get attendance record for a user on a specific date. Any authenticated staff (service enforces own-record-only)."""
     svc = AttendanceService(db)
@@ -639,8 +619,7 @@ async def get_attendance(
 async def list_attendance(
     user_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
     start_date: datetime.date = Query(...),
     end_date: datetime.date = Query(...),
 ) -> list[StaffAttendanceResponse]:
@@ -661,8 +640,7 @@ async def list_attendance(
 )
 async def list_late_arrivals(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
     user_id: uuid.UUID | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -683,8 +661,7 @@ async def excuse_late(
     late_arrival_id: int,
     data: ExcuseLateRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> StaffLateArrivalResponse:
     """Excuse a late arrival record. Admin only."""
     svc = AttendanceService(db)
@@ -703,8 +680,7 @@ async def excuse_late(
 )
 async def list_biometric_devices(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> list[BiometricDeviceResponse]:
     """List all registered biometric devices. Admin only."""
     svc = BiometricService(db)
@@ -720,8 +696,7 @@ async def list_biometric_devices(
 async def create_biometric_device(
     data: BiometricDeviceCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> BiometricDeviceResponse:
     """Register a new biometric device. Admin only."""
     svc = BiometricService(db)
@@ -737,8 +712,7 @@ async def update_biometric_device(
     device_id: int,
     data: BiometricDeviceUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> BiometricDeviceResponse:
     """Update a biometric device's configuration. Admin only."""
     svc = BiometricService(db)
@@ -753,8 +727,7 @@ async def update_biometric_device(
 async def ingest_biometric_logs(
     data: BiometricLogIngestRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> BiometricProcessResult:
     """Ingest biometric punch logs from a device. Admin only."""
     svc = BiometricService(db)
@@ -777,8 +750,7 @@ async def ingest_biometric_logs(
 async def apply_for_leave(
     data: LeaveApplyRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffLeaveResponse:
     """Apply for leave. Any authenticated staff."""
     svc = LeaveAndDevelopmentService(db)
@@ -792,9 +764,8 @@ async def apply_for_leave(
 )
 async def list_my_leaves(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
-    leave_status: str | None = Query(default=None, alias="status"),
+    current_user: dict[str, Any] = Depends(get_hr_user),
+    leave_status: LeaveStatusFilter | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> LeaveListResponse:
@@ -812,8 +783,7 @@ async def list_my_leaves(
 )
 async def list_pending_leaves(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> LeaveListResponse:
@@ -831,10 +801,9 @@ async def list_pending_leaves(
 )
 async def list_all_leaves(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
     user_id: uuid.UUID | None = Query(default=None),
-    leave_status: str | None = Query(default=None, alias="status"),
+    leave_status: LeaveStatusFilter | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> LeaveListResponse:
@@ -853,8 +822,7 @@ async def list_all_leaves(
 async def get_leave(
     leave_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffLeaveResponse:
     """Get a specific leave request. Any authenticated staff (service enforces ownership for non-admins)."""
     svc = LeaveAndDevelopmentService(db)
@@ -870,8 +838,7 @@ async def approve_leave(
     leave_id: int,
     data: LeaveDecisionRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> StaffLeaveResponse:
     """Approve a pending leave request. Admin only."""
     svc = LeaveAndDevelopmentService(db)
@@ -887,8 +854,7 @@ async def reject_leave(
     leave_id: int,
     data: LeaveDecisionRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> StaffLeaveResponse:
     """Reject a pending leave request. Admin only."""
     svc = LeaveAndDevelopmentService(db)
@@ -903,8 +869,7 @@ async def reject_leave(
 async def cancel_leave(
     leave_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffLeaveResponse:
     """Cancel a pending leave request. The user can only cancel their own. Any authenticated staff."""
     svc = LeaveAndDevelopmentService(db)
@@ -925,8 +890,7 @@ async def cancel_leave(
 async def log_development_activity(
     data: ProfessionalDevelopmentCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> ProfessionalDevelopmentResponse:
     """Log a professional development activity. Any authenticated staff."""
     svc = LeaveAndDevelopmentService(db)
@@ -940,8 +904,7 @@ async def log_development_activity(
 )
 async def list_development_activities(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
     user_id: uuid.UUID | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -962,8 +925,7 @@ async def update_development_activity(
     activity_id: int,
     data: ProfessionalDevelopmentUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> ProfessionalDevelopmentResponse:
     """Update a professional development activity. Service enforces ownership. Any authenticated staff."""
     svc = LeaveAndDevelopmentService(db)
@@ -984,8 +946,7 @@ async def update_development_activity(
 )
 async def list_feedback_cycles(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> list[FeedbackCycleResponse]:
@@ -1003,8 +964,7 @@ async def list_feedback_cycles(
 async def create_feedback_cycle(
     data: FeedbackCycleCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> FeedbackCycleResponse:
     """Create a new feedback cycle. Admin only."""
     svc = LeaveAndDevelopmentService(db)
@@ -1018,8 +978,7 @@ async def create_feedback_cycle(
 )
 async def get_active_feedback_cycle(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> FeedbackCycleResponse:
     """Get the currently active feedback cycle. Any authenticated staff."""
     svc = LeaveAndDevelopmentService(db)
@@ -1035,8 +994,7 @@ async def update_feedback_cycle(
     cycle_id: int,
     data: FeedbackCycleUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> FeedbackCycleResponse:
     """Update a feedback cycle. Admin only."""
     svc = LeaveAndDevelopmentService(db)
@@ -1057,8 +1015,7 @@ async def update_feedback_cycle(
 async def submit_feedback(
     data: FeedbackSubmitRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffFeedbackResponse:
     """Submit 360-degree feedback. Any authenticated staff."""
     svc = LeaveAndDevelopmentService(db)
@@ -1072,8 +1029,7 @@ async def submit_feedback(
 )
 async def get_my_feedback_received(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
     cycle_id: int = Query(...),
 ) -> list[StaffFeedbackResponse]:
     """Get all feedback received by the current user in a cycle. Any authenticated staff."""
@@ -1088,8 +1044,7 @@ async def get_my_feedback_received(
 )
 async def get_feedback_given(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
     cycle_id: int = Query(...),
 ) -> list[StaffFeedbackResponse]:
     """Get all feedback given by the current user in a cycle. Any authenticated staff."""
@@ -1109,9 +1064,8 @@ async def get_feedback_given(
 )
 async def list_wall_posts(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
-    visibility: str | None = Query(default=None),
+    current_user: dict[str, Any] = Depends(get_hr_user),
+    visibility: WallVisibilityFilter | None = Query(default=None),
     department: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -1132,8 +1086,7 @@ async def list_wall_posts(
 async def create_wall_post(
     data: StaffWallPostCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffWallPostResponse:
     """Create a staff wall post. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1148,8 +1101,7 @@ async def create_wall_post(
 async def get_wall_post(
     post_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffWallPostResponse:
     """Get a wall post with its comments. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1165,8 +1117,7 @@ async def update_wall_post(
     post_id: int,
     data: StaffWallPostUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffWallPostResponse:
     """Update a wall post. Only the author or admin may update. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1182,8 +1133,7 @@ async def update_wall_post(
 async def delete_wall_post(
     post_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> None:
     """Delete a wall post. Only the author or admin may delete. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1198,8 +1148,7 @@ async def delete_wall_post(
 async def pin_wall_post(
     post_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
     pin: bool = Query(default=True),
 ) -> StaffWallPostResponse:
     """Pin or unpin a wall post. Admin only."""
@@ -1220,8 +1169,7 @@ async def add_wall_comment(
     post_id: int,
     data: StaffWallCommentCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffWallCommentResponse:
     """Add a comment to a wall post. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1237,8 +1185,7 @@ async def add_wall_comment(
 async def delete_wall_comment(
     comment_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> None:
     """Delete a comment. Only the author or admin may delete. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1256,8 +1203,7 @@ async def delete_wall_comment(
 async def toggle_like(
     post_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> LikeToggleResponse:
     """Toggle like on a wall post. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1278,9 +1224,8 @@ async def toggle_like(
 )
 async def list_my_tasks(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
-    task_status: str | None = Query(default=None, alias="status"),
+    current_user: dict[str, Any] = Depends(get_hr_user),
+    task_status: TaskStatusFilter | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> TaskListResponse:
@@ -1298,9 +1243,8 @@ async def list_my_tasks(
 )
 async def list_assigned_tasks(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
-    task_status: str | None = Query(default=None, alias="status"),
+    current_user: dict[str, Any] = Depends(get_hr_user),
+    task_status: TaskStatusFilter | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> TaskListResponse:
@@ -1318,10 +1262,9 @@ async def list_assigned_tasks(
 )
 async def list_all_tasks(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
     assigned_to: uuid.UUID | None = Query(default=None),
-    task_status: str | None = Query(default=None, alias="status"),
+    task_status: TaskStatusFilter | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> TaskListResponse:
@@ -1341,8 +1284,7 @@ async def list_all_tasks(
 async def create_task(
     data: StaffTaskCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffTaskResponse:
     """Create a task and assign it to a staff member. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1357,8 +1299,7 @@ async def create_task(
 async def get_task(
     task_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffTaskResponse:
     """Get task detail. Service enforces visibility. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1374,8 +1315,7 @@ async def update_task(
     task_id: int,
     data: StaffTaskUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffTaskResponse:
     """Update task metadata. Only the creator or admin may update. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1391,8 +1331,7 @@ async def update_task_status(
     task_id: int,
     data: TaskStatusUpdateRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
 ) -> StaffTaskResponse:
     """Update task status with state-machine enforcement. Assignee or admin only. Any authenticated staff."""
     svc = CollaborationService(db)
@@ -1411,10 +1350,9 @@ async def update_task_status(
 )
 async def list_inventory_assignments(
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _any_staff,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_user),
     user_id: uuid.UUID | None = Query(default=None),
-    inv_status: str | None = Query(default=None, alias="status"),
+    inv_status: InventoryStatusFilter | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> list[StaffInventoryAssignmentResponse]:
@@ -1434,8 +1372,7 @@ async def list_inventory_assignments(
 async def assign_inventory(
     data: InventoryAssignRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> StaffInventoryAssignmentResponse:
     """Assign an inventory item to a staff member. Admin only."""
     svc = CollaborationService(db)
@@ -1451,8 +1388,7 @@ async def return_inventory(
     assignment_id: int,
     data: InventoryReturnRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: dict[str, Any] = _admin,
-    _module: dict[str, Any] = _hr_module,
+    current_user: dict[str, Any] = Depends(get_hr_admin_user),
 ) -> StaffInventoryAssignmentResponse:
     """Mark an inventory assignment as returned. Admin only."""
     svc = CollaborationService(db)

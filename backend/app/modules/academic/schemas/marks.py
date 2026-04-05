@@ -13,12 +13,14 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class MarkCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     student_id: int = Field(..., description="FK to students.student_id")
     exam_id: int = Field(..., description="FK to exams.id")
     subject_id: int = Field(..., description="FK to subjects.subject_id")
     marks_obtained: Decimal | None = Field(default=Decimal("0.00"), ge=0)
     max_marks: Decimal = Field(default=Decimal("100.00"), gt=0)
-    remarks: str | None = Field(default=None)
+    remarks: str | None = Field(default=None, max_length=1000)
     is_absent: bool = Field(default=False)
     entry_mode: Literal["manual", "bulk_upload", "objective_exam"] = Field(
         default="manual",
@@ -36,11 +38,13 @@ class MarkCreate(BaseModel):
 
 
 class MarkUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     marks_obtained: Decimal | None = Field(default=None, ge=0)
     max_marks: Decimal | None = Field(default=None, gt=0)
     grade_obtained: str | None = Field(default=None, max_length=20)
     grade_point: Decimal | None = Field(default=None)
-    remarks: str | None = Field(default=None)
+    remarks: str | None = Field(default=None, max_length=1000)
     is_absent: bool | None = Field(default=None)
 
 
@@ -65,6 +69,8 @@ class MarkResponse(BaseModel):
 
 class MarkBulkEntry(BaseModel):
     """Single entry in a bulk marks upload."""
+    model_config = ConfigDict(extra="forbid")
+
     student_id: int
     exam_id: int
     subject_id: int

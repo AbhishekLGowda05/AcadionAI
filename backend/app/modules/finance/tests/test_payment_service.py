@@ -165,6 +165,7 @@ class TestPaymentServiceOfflinePayment:
         payment = make_payment(receipt_number=None)
 
         self.svc.invoice_repo.get_invoice = AsyncMock(return_value=invoice)
+        self.svc.receipt_seq_repo.get_next_receipt_number = AsyncMock()
         self.svc.payment_repo.create_payment = AsyncMock(return_value=payment)
         self.svc._allocate_and_update_invoice = AsyncMock()
 
@@ -208,6 +209,9 @@ class TestPaymentServiceOfflinePayment:
         payment = make_payment(amount=Decimal("3000.00"))
 
         self.svc.invoice_repo.get_invoice = AsyncMock(return_value=invoice)
+        self.svc.receipt_seq_repo.get_next_receipt_number = AsyncMock(
+            return_value="RCP/2025-26/000001"
+        )
         self.svc.payment_repo.create_payment = AsyncMock(return_value=payment)
         self.svc._allocate_and_update_invoice = AsyncMock()
 
@@ -261,6 +265,8 @@ class TestPaymentServiceOnlinePayment:
         payment = make_payment(is_offline=False, receipt_number=None)
 
         self.svc.invoice_repo.get_invoice = AsyncMock(return_value=invoice)
+        self.svc.payment_repo.get_by_gateway_payment_id = AsyncMock(return_value=None)
+        self.svc.receipt_seq_repo.get_next_receipt_number = AsyncMock()
         self.svc.payment_repo.create_payment = AsyncMock(return_value=payment)
         self.svc._allocate_and_update_invoice = AsyncMock()
 
@@ -286,6 +292,7 @@ class TestPaymentServiceOnlinePayment:
             return make_payment()
 
         self.svc.invoice_repo.get_invoice = AsyncMock(return_value=invoice)
+        self.svc.payment_repo.get_by_gateway_payment_id = AsyncMock(return_value=None)
         self.svc.payment_repo.create_payment = capture_create
         self.svc._allocate_and_update_invoice = AsyncMock()
 
@@ -298,7 +305,27 @@ class TestPaymentServiceOnlinePayment:
             payment_date=dt.date.today(),
         )
         assert captured_data["is_offline"] is False
-        assert captured_data["gateway_payment_id"] == "pay_xyz"
+        assert captured_data["gateway_transaction_id"] == "pay_xyz"
+
+    async def test_record_online_payment_returns_existing_when_gateway_id_known(self):
+        invoice = make_invoice(status="issued", balance_due=Decimal("5000.00"))
+        existing = make_payment()
+        self.svc.invoice_repo.get_invoice = AsyncMock(return_value=invoice)
+        self.svc.payment_repo.get_by_gateway_payment_id = AsyncMock(return_value=existing)
+        self.svc.payment_repo.create_payment = AsyncMock()
+        self.svc._allocate_and_update_invoice = AsyncMock()
+
+        result = await self.svc.record_online_payment(
+            school_id=_SCHOOL_ID, invoice_id=_INVOICE_ID,
+            amount=Decimal("5000.00"),
+            gateway_payment_id="pay_xyz",
+            gateway_order_id="order_abc",
+            academic_year_id=1, student_id=_STUDENT_ID,
+            payment_date=dt.date.today(),
+        )
+        assert result is existing
+        self.svc.payment_repo.create_payment.assert_not_awaited()
+        self.svc._allocate_and_update_invoice.assert_not_awaited()
 
 
 class TestPaymentServiceAllocationSequence:

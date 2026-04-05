@@ -40,6 +40,7 @@ Usage::
 
 from __future__ import annotations
 
+import asyncio
 import io
 from typing import Any
 
@@ -70,9 +71,8 @@ class StorageClient:
     enforce multi-tenant isolation at the storage level.
 
     Note:
-        boto3 is synchronous. Since R2 operations are I/O-bound and typically
-        fast (< 500ms), we use boto3 directly. For extremely high throughput,
-        consider wrapping in ``asyncio.to_thread``.
+        boto3 is synchronous. All calls are offloaded via ``asyncio.to_thread``
+        to avoid blocking the event loop.
     """
 
     def __init__(self) -> None:
@@ -210,12 +210,14 @@ class StorageClient:
 
         try:
             client = self._get_client()
-            client.put_object(
-                Bucket=self._bucket,
-                Key=full_key,
-                Body=io.BytesIO(file_data),
-                ContentType=content_type,
-                ContentLength=len(file_data),
+            await asyncio.to_thread(
+                lambda: client.put_object(
+                    Bucket=self._bucket,
+                    Key=full_key,
+                    Body=io.BytesIO(file_data),
+                    ContentType=content_type,
+                    ContentLength=len(file_data),
+                )
             )
             logger.info(
                 "File uploaded: key=%s size=%d content_type=%s school_id=%d",
@@ -261,8 +263,10 @@ class StorageClient:
 
         try:
             client = self._get_client()
-            response = client.get_object(Bucket=self._bucket, Key=full_key)
-            data: bytes = response["Body"].read()
+            response = await asyncio.to_thread(
+                lambda: client.get_object(Bucket=self._bucket, Key=full_key)
+            )
+            data: bytes = await asyncio.to_thread(response["Body"].read)
             logger.info(
                 "File downloaded: key=%s size=%d school_id=%d",
                 full_key,
@@ -332,7 +336,9 @@ class StorageClient:
 
         try:
             client = self._get_client()
-            client.delete_object(Bucket=self._bucket, Key=full_key)
+            await asyncio.to_thread(
+                lambda: client.delete_object(Bucket=self._bucket, Key=full_key)
+            )
             logger.info(
                 "File deleted: key=%s school_id=%d role=%s",
                 full_key,
@@ -376,10 +382,12 @@ class StorageClient:
 
         try:
             client = self._get_client()
-            response = client.list_objects_v2(
-                Bucket=self._bucket,
-                Prefix=full_prefix,
-                MaxKeys=max_results,
+            response = await asyncio.to_thread(
+                lambda: client.list_objects_v2(
+                    Bucket=self._bucket,
+                    Prefix=full_prefix,
+                    MaxKeys=max_results,
+                )
             )
             keys = [obj["Key"] for obj in response.get("Contents", [])]
             logger.debug(
@@ -431,10 +439,12 @@ class StorageClient:
 
         try:
             client = self._get_client()
-            url: str = client.generate_presigned_url(
-                "get_object",
-                Params={"Bucket": self._bucket, "Key": full_key},
-                ExpiresIn=expiration,
+            url: str = await asyncio.to_thread(
+                lambda: client.generate_presigned_url(
+                    "get_object",
+                    Params={"Bucket": self._bucket, "Key": full_key},
+                    ExpiresIn=expiration,
+                )
             )
             logger.debug(
                 "Presigned URL generated: key=%s expiration=%ds school_id=%d",
@@ -480,7 +490,9 @@ class StorageClient:
 
         try:
             client = self._get_client()
-            head = client.head_object(Bucket=self._bucket, Key=full_key)
+            head = await asyncio.to_thread(
+                lambda: client.head_object(Bucket=self._bucket, Key=full_key)
+            )
             metadata: dict[str, Any] = {
                 "size": head.get("ContentLength", 0),
                 "content_type": head.get("ContentType", "application/octet-stream"),
@@ -515,3 +527,28 @@ class StorageClient:
                 service_name="Cloudflare R2",
                 details={"operation": "head", "key": full_key},
             ) from exc
+
+
+# ---------------------------------------------------------------------------
+# FastAPI dependency
+# ---------------------------------------------------------------------------
+
+_storage_client_instance: StorageClient | None = None
+
+
+def get_storage_client() -> StorageClient:
+    """
+    FastAPI dependency that returns a singleton ``StorageClient`` instance.
+
+    Usage::
+
+        @router.get("/files/{key}")
+        async def get_file(
+            storage: Annotated[StorageClient, Depends(get_storage_client)],
+        ):
+            data = await storage.download_file(key, school_id=...)
+    """
+    global _storage_client_instance
+    if _storage_client_instance is None:
+        _storage_client_instance = StorageClient()
+    return _storage_client_instance

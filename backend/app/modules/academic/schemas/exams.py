@@ -11,17 +11,20 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class ExamCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     academic_year_id: int = Field(..., description="FK to academic_years.id")
     exam_type_id: int | None = Field(default=None)
-    exam_name: str = Field(..., max_length=255)
+    exam_name: str = Field(..., min_length=1, max_length=255)
     start_date: dt.date
     end_date: dt.date
     is_active: bool = Field(default=True)
     is_published: bool = Field(default=False)
-    total_marks: float | None = None
-    passing_marks: float | None = None
+    total_marks: float | None = Field(default=None, ge=0)
+    passing_marks: float | None = Field(default=None, ge=0)
     class_ids: list[int] | None = Field(
         default=None,
+        max_length=500,
         description="Optional list of class IDs to map on creation",
     )
 
@@ -34,13 +37,15 @@ class ExamCreate(BaseModel):
 
 
 class ExamUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     exam_type_id: int | None = Field(default=None)
-    exam_name: str | None = Field(default=None, max_length=255)
+    exam_name: str | None = Field(default=None, min_length=1, max_length=255)
     start_date: dt.date | None = Field(default=None)
     end_date: dt.date | None = Field(default=None)
     is_active: bool | None = Field(default=None)
-    total_marks: float | None = None
-    passing_marks: float | None = None
+    total_marks: float | None = Field(default=None, ge=0)
+    passing_marks: float | None = Field(default=None, ge=0)
     is_published: bool | None = Field(default=None)
 
 

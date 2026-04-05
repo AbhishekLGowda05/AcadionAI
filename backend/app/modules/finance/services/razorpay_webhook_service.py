@@ -91,25 +91,13 @@ class RazorpayWebhookService:
 
         Uses INSERT ... ON CONFLICT DO NOTHING for atomic duplicate detection.
         """
-        check_stmt = sa_text(
-            "SELECT id FROM gateway_webhook_events WHERE event_id = :event_id"
-        )
-        result = await self.session.execute(check_stmt, {"event_id": event_id})
-        existing = result.scalar_one_or_none()
-
-        if existing is not None:
-            logger.info(
-                "Duplicate Razorpay webhook event_id='%s' — already processed",
-                event_id,
-            )
-            return True, existing
-
         insert_stmt = sa_text(
             """
             INSERT INTO gateway_webhook_events
                 (event_id, event_type, gateway, payload, status, received_at)
             VALUES
-                (:event_id, :event_type, 'razorpay', :payload, 'received', NOW())
+                (:event_id, :event_type, 'razorpay', CAST(:payload AS jsonb), 'received', NOW())
+            ON CONFLICT (gateway, event_id) DO NOTHING
             RETURNING id
             """
         )
@@ -121,17 +109,30 @@ class RazorpayWebhookService:
                 "payload": json.dumps(payload),
             },
         )
-        db_event_id: int = insert_result.scalar_one()
-        await self.session.commit()
+        new_id = insert_result.scalar_one_or_none()
+        if new_id is not None:
+            return False, int(new_id)
 
-        return False, db_event_id
+        sel = await self.session.execute(
+            sa_text(
+                "SELECT id FROM gateway_webhook_events "
+                "WHERE gateway = 'razorpay' AND event_id = :event_id"
+            ),
+            {"event_id": event_id},
+        )
+        existing_id = sel.scalar_one()
+        logger.info(
+            "Duplicate Razorpay webhook event_id='%s' — already stored (concurrent insert)",
+            event_id,
+        )
+        return True, int(existing_id)
 
     # =========================================================================
     # Step 4: Async processing (runs in BackgroundTask AFTER 200 is returned)
     # =========================================================================
 
+    @staticmethod
     async def process_event_async(
-        self,
         db_event_id: int,
         event_type: str,
         payload: dict[str, Any],
@@ -140,34 +141,40 @@ class RazorpayWebhookService:
         Process the webhook event asynchronously.
         Called as a FastAPI BackgroundTask — Razorpay has already received 200.
 
+        Uses a dedicated DB session; the request-scoped session is closed before
+        this task runs.
+
         Any exception here does NOT affect the 200 response already sent.
         On unhandled failure, logs CRITICAL and marks event as 'failed'.
         """
-        try:
-            if event_type == "payment.captured":
-                await self._handle_payment_captured(db_event_id, payload)
-            elif event_type == "payment.failed":
-                await self._handle_payment_failed(db_event_id, payload)
-            elif event_type == "refund.created":
-                await self._handle_refund_created(db_event_id, payload)
-            else:
-                # Unknown event type — mark as processed, log for monitoring
-                logger.info(
-                    "Unhandled Razorpay webhook event_type='%s' db_event_id=%d",
-                    event_type,
-                    db_event_id,
-                )
-                await self._mark_event_status(db_event_id, "processed")
+        from app.db.session import async_session_maker
 
-        except Exception as exc:
-            logger.critical(
-                "RAZORPAY WEBHOOK PROCESSING FAILED db_event_id=%d event_type='%s': %s",
-                db_event_id,
-                event_type,
-                exc,
-                exc_info=True,
-            )
-            await self._mark_event_status(db_event_id, "failed", error=str(exc))
+        async with async_session_maker() as session:
+            svc = RazorpayWebhookService(session)
+            try:
+                if event_type == "payment.captured":
+                    await svc._handle_payment_captured(db_event_id, payload)
+                elif event_type == "payment.failed":
+                    await svc._handle_payment_failed(db_event_id, payload)
+                elif event_type == "refund.created":
+                    await svc._handle_refund_created(db_event_id, payload)
+                else:
+                    logger.info(
+                        "Unhandled Razorpay webhook event_type='%s' db_event_id=%d",
+                        event_type,
+                        db_event_id,
+                    )
+                    await svc._mark_event_status(db_event_id, "processed")
+
+            except Exception as exc:
+                logger.critical(
+                    "RAZORPAY WEBHOOK PROCESSING FAILED db_event_id=%d event_type='%s': %s",
+                    db_event_id,
+                    event_type,
+                    exc,
+                    exc_info=True,
+                )
+                await svc._mark_event_status(db_event_id, "failed", error=str(exc))
 
     # =========================================================================
     # Event handlers

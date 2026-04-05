@@ -51,7 +51,7 @@ logger = get_logger(__name__)
 # ======================================================================
 
 async def _load_school_config_from_db(
-    school_id: str,
+    school_id: int,
     db: AsyncSession,
 ) -> dict[str, Any]:
     """
@@ -74,9 +74,9 @@ async def _load_school_config_from_db(
     # ---------- School base info ----------
     school_row = await db.execute(
         text("""
-            SELECT id, name, slug, plan_tier, is_suspended, is_active
+            SELECT school_id, name, is_active, is_suspended, configuration
             FROM schools
-            WHERE id = :school_id
+            WHERE school_id = :school_id
             LIMIT 1
         """),
         {"school_id": school_id},
@@ -85,10 +85,11 @@ async def _load_school_config_from_db(
     if not school:
         raise SchoolNotFoundError(school_id=str(school_id))
 
+    configuration = school["configuration"] or {}
     config: dict[str, Any] = {
-        "school_id": str(school["id"]),
+        "school_id": school["school_id"],
         "school_name": school["name"],
-        "plan_tier": school["plan_tier"],
+        "plan_tier": configuration.get("plan_tier"),
         "is_suspended": bool(school["is_suspended"]),
         "is_active": bool(school["is_active"]),
         "modules": {},
@@ -119,7 +120,7 @@ async def _load_school_config_from_db(
 # ======================================================================
 
 async def _get_school_config(
-    school_id: str,
+    school_id: int,
     redis: RedisClient,
     db: AsyncSession,
 ) -> dict[str, Any]:
@@ -193,7 +194,7 @@ def require_module(module_slug: str) -> Callable:
         redis: RedisClient = Depends(get_redis),
         db: AsyncSession = Depends(get_db),
     ) -> dict[str, Any]:
-        school_id = user["school_id"]
+        school_id = int(user["school_id"])
 
         # Load school config (cache-first)
         school_config = await _get_school_config(school_id, redis, db)

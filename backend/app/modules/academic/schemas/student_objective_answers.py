@@ -10,12 +10,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class StudentObjectiveAnswerCreate(BaseModel):
     """Single answer submission"""
+    model_config = ConfigDict(extra="forbid")
+
     student_id: int = Field(..., description="Student ID")
     exam_id: int = Field(..., description="Exam ID")
     question_id: int = Field(..., description="Question ID")
     selected_option_id: str | None = Field(
-        default=None, 
-        max_length=50, 
+        default=None,
+        max_length=50,
         description="Selected option (auto-evaluated server-side)"
     )
     # is_correct and marks_obtained are calculated server-side - no need to include
@@ -38,9 +40,11 @@ class StudentObjectiveAnswerResponse(BaseModel):
 
 class StudentObjectiveAnswerSingle(BaseModel):
     """Single answer in bulk submission"""
+    model_config = ConfigDict(extra="forbid")
+
     question_id: int = Field(..., description="Question ID")
     selected_option_id: str | None = Field(
-        default=None, 
+        default=None,
         max_length=50,
         description="Selected option (auto-evaluated server-side)"
     )
@@ -48,9 +52,11 @@ class StudentObjectiveAnswerSingle(BaseModel):
 
 class StudentObjectiveAnswerBulkCreate(BaseModel):
     """Bulk answer submission"""
+    model_config = ConfigDict(extra="forbid")
+
     answers: list[StudentObjectiveAnswerSingle] = Field(
-        ..., 
-        min_length=1, 
+        ...,
+        min_length=1,
         max_length=500,
         description="List of answers to submit"
     )

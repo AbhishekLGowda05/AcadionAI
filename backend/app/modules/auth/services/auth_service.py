@@ -285,8 +285,6 @@ class AuthService:
         self, user_id: str, new_password: str,
     ) -> None:
         """Update a user's password via Supabase Admin API."""
-        import httpx as _httpx
-
         url = f"{settings.SUPABASE_URL}/auth/v1/admin/users/{user_id}"
         headers = {
             "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
@@ -296,8 +294,7 @@ class AuthService:
         payload = {"password": new_password}
 
         try:
-            async with _httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.patch(url, json=payload, headers=headers)
+            resp = await self.http_client.patch(url, json=payload, headers=headers)
 
             if resp.status_code not in (200, 201):
                 raise ExternalServiceError(
@@ -415,7 +412,7 @@ class AuthService:
         # Step 3 — Profile validation
         from uuid import UUID as _UUID
 
-        profile = await self.profile_repo.get_profile(
+        profile = await self.profile_repo.get_profile_with_roles(
             _UUID(supabase_user_id), request.school_id,
         )
         if profile is None:
@@ -448,8 +445,8 @@ class AuthService:
             await self.db.commit()
             raise AuthenticationError("Invalid credentials.")
 
-        # Step 4 — Role fetch
-        user_roles = await self.role_repo.get_user_roles(_UUID(supabase_user_id))
+        # Step 4 — Role (eager-loaded on profile)
+        user_roles = profile.user_roles
         role_name = user_roles[0].role.role_name if user_roles else "unknown"
 
         # Step 5 — Success: log attempt + audit
@@ -635,7 +632,9 @@ class AuthService:
         otp_code = f"{secrets.randbelow(1000000):06d}"
 
         # Store in Redis
-        await self.otp_store.store_otp(identifier, otp_code)
+        stored = await self.otp_store.store_otp(identifier, otp_code)
+        if not stored:
+            raise ExternalServiceError("Redis")
 
         # Send SMS (failure is silent to the client)
         sms_result = await self.sms_client.send_otp(profile.phone_number, otp_code)
@@ -810,18 +809,27 @@ class AuthService:
         target_user_id = str(request.target_user_id)
         admin_school_id = current_user["school_id"]
 
-        # Security check: fetch profile without school filter first
+        # Role guard: JWT claim must be admin
+        if current_user.get("role") != "admin":
+            raise InsufficientPermissionsError(
+                details={"reason": "Only administrators can reset another user's password"},
+            )
+
+        # Role guard: verify admin role against DB (not just JWT claim)
+        caller_roles = await self.role_repo.get_user_roles(_UUID(current_user["user_id"]))
+        caller_role_names = {ur.role.role_name for ur in caller_roles}
+        if "admin" not in caller_role_names:
+            raise InsufficientPermissionsError(
+                details={"reason": "Only administrators can reset another user's password"},
+            )
+
         target_profile = await self.profile_repo.get_profile(
-            _UUID(target_user_id), school_id=None,
+            _UUID(target_user_id), school_id=admin_school_id,
         )
         if target_profile is None:
             raise ResourceNotFoundError(
                 resource_type="User",
                 resource_id=target_user_id,
-            )
-        if target_profile.school_id != admin_school_id:
-            raise InsufficientPermissionsError(
-                details={"reason": "Cannot reset password for a user in a different school"},
             )
 
         # Block resetting password for deactivated users

@@ -196,6 +196,8 @@ def auth_service(
     mock_http: AsyncMock,
 ) -> AuthService:
     """AuthService with all external deps mocked."""
+    from app.modules.auth.tests.conftest import make_role, make_user_role
+
     otp = OTPStore(mock_redis)
     service = AuthService(
         db=mock_db,
@@ -212,6 +214,13 @@ def auth_service(
     service.audit_repo.count_failed_attempts = AsyncMock(return_value=0)
     service.audit_repo.log_login_attempt = AsyncMock()
     service.audit_repo.log_action = AsyncMock()
+    service.role_repo.get_role_by_name = AsyncMock(
+        return_value=make_role(role_id=1, role_name="admin")
+    )
+    service.role_repo.assign_role = AsyncMock()
+    service.role_repo.get_user_roles = AsyncMock(
+        return_value=[make_user_role(role_name="admin")]
+    )
     return service
 
 
@@ -484,10 +493,10 @@ class TestAuthService:
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
         profile = _make_profile()
-        auth_service.profile_repo.get_profile.return_value = profile
         role_mock = MagicMock()
         role_mock.role.role_name = "teacher"
-        auth_service.role_repo.get_user_roles.return_value = [role_mock]
+        profile.user_roles = [role_mock]
+        auth_service.profile_repo.get_profile_with_roles.return_value = profile
 
         request = LoginRequest(username=_USERNAME, password="TestP@ss123", school_id=_SCHOOL_ID)
         response = await auth_service.login(request, ip_address="1.2.3.4", request_id="rid")
@@ -507,10 +516,10 @@ class TestAuthService:
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
         profile = _make_profile()
-        auth_service.profile_repo.get_profile.return_value = profile
         role_mock = MagicMock()
         role_mock.role.role_name = "teacher"
-        auth_service.role_repo.get_user_roles.return_value = [role_mock]
+        profile.user_roles = [role_mock]
+        auth_service.profile_repo.get_profile_with_roles.return_value = profile
 
         request = LoginRequest(username=_USERNAME, password="TestP@ss123", school_id=_SCHOOL_ID)
         response = await auth_service.login(request, ip_address="1.2.3.4", request_id="rid")
@@ -528,10 +537,10 @@ class TestAuthService:
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
         profile = _make_profile()
-        auth_service.profile_repo.get_profile.return_value = profile
         role_mock = MagicMock()
         role_mock.role.role_name = "admin"
-        auth_service.role_repo.get_user_roles.return_value = [role_mock]
+        profile.user_roles = [role_mock]
+        auth_service.profile_repo.get_profile_with_roles.return_value = profile
 
         request = LoginRequest(username=_USERNAME, password="TestP@ss123", school_id=_SCHOOL_ID)
         await auth_service.login(request, ip_address="1.2.3.4", request_id="rid")
@@ -603,7 +612,7 @@ class TestAuthService:
             status_code=200,
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
-        auth_service.profile_repo.get_profile.return_value = None
+        auth_service.profile_repo.get_profile_with_roles.return_value = None
         request = LoginRequest(username=_USERNAME, password="TestP@ss123", school_id=_SCHOOL_ID)
         with pytest.raises(AuthenticationError):
             await auth_service.login(request, ip_address="1.2.3.4", request_id="rid")
@@ -621,7 +630,7 @@ class TestAuthService:
             status_code=200,
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
-        auth_service.profile_repo.get_profile.return_value = _make_profile(is_active=False)
+        auth_service.profile_repo.get_profile_with_roles.return_value = _make_profile(is_active=False)
         request = LoginRequest(username=_USERNAME, password="TestP@ss123", school_id=_SCHOOL_ID)
         with pytest.raises(AuthenticationError):
             await auth_service.login(request, ip_address="1.2.3.4", request_id="rid")
@@ -641,7 +650,7 @@ class TestAuthService:
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
         # Profile exists but belongs to school 999, not _SCHOOL_ID
-        auth_service.profile_repo.get_profile.return_value = _make_profile(school_id=999)
+        auth_service.profile_repo.get_profile_with_roles.return_value = _make_profile(school_id=999)
         request = LoginRequest(username=_USERNAME, password="TestP@ss123", school_id=_SCHOOL_ID)
         with pytest.raises(AuthenticationError):
             await auth_service.login(request, ip_address="1.2.3.4", request_id="rid")
@@ -1921,8 +1930,9 @@ class TestLoginEdgeCases:
             status_code=200,
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
-        auth_service.profile_repo.get_profile.return_value = _make_profile()
-        auth_service.role_repo.get_user_roles.return_value = []  # no roles
+        p = _make_profile()
+        p.user_roles = []
+        auth_service.profile_repo.get_profile_with_roles.return_value = p
 
         request = LoginRequest(username=_USERNAME, password="TestP@ss123", school_id=_SCHOOL_ID)
         response = await auth_service.login(request, ip_address="1.2.3.4", request_id="rid")
@@ -1937,10 +1947,11 @@ class TestLoginEdgeCases:
             status_code=200,
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
-        auth_service.profile_repo.get_profile.return_value = _make_profile()
+        p = _make_profile()
         role_mock = MagicMock()
         role_mock.role.role_name = "admin"
-        auth_service.role_repo.get_user_roles.return_value = [role_mock]
+        p.user_roles = [role_mock]
+        auth_service.profile_repo.get_profile_with_roles.return_value = p
         # 4 email failures, 0 IP failures — under both thresholds
         auth_service.audit_repo.count_failed_attempts.side_effect = [4, 0]
 
@@ -1957,10 +1968,11 @@ class TestLoginEdgeCases:
             status_code=200,
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
-        auth_service.profile_repo.get_profile.return_value = _make_profile()
+        p = _make_profile()
         role_mock = MagicMock()
         role_mock.role.role_name = "admin"
-        auth_service.role_repo.get_user_roles.return_value = [role_mock]
+        p.user_roles = [role_mock]
+        auth_service.profile_repo.get_profile_with_roles.return_value = p
         # 0 email, 19 IP — under threshold
         auth_service.audit_repo.count_failed_attempts.side_effect = [0, 19]
 
@@ -2944,10 +2956,11 @@ class TestSecurityInvariants:
             status_code=200,
             json=lambda: _make_supabase_sign_in_response(user_id=_USER_ID),
         )
-        auth_service.profile_repo.get_profile.return_value = _make_profile()
+        p = _make_profile()
         role_mock = MagicMock()
         role_mock.role.role_name = "admin"
-        auth_service.role_repo.get_user_roles.return_value = [role_mock]
+        p.user_roles = [role_mock]
+        auth_service.profile_repo.get_profile_with_roles.return_value = p
 
         request = LoginRequest(username=_USERNAME, password="TestP@ss123", school_id=_SCHOOL_ID)
         await auth_service.login(request, ip_address="1.2.3.4", request_id="rid")

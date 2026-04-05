@@ -157,7 +157,36 @@ STARTUP_CACHE_WARMUP_BATCH = 50                # Schools to pre-load per batch
 # ======================================================================
 
 # How often (in days) the encryption keys should be automatically rotated
-KEY_ROTATION_INTERVAL_DAYS = 30 
+KEY_ROTATION_INTERVAL_DAYS = 30
 
 # How many days before expiry should we warn admins?
 KEY_EXPIRY_WARNING_DAYS = 7
+
+# ======================================================================
+# Canonical Role Registry  ← SINGLE SOURCE OF TRUTH
+# ======================================================================
+# All roles recognised by the application.  Every layer that checks or
+# assigns roles (JWT claims, Redis overrides, middleware, dependencies,
+# and routers) MUST use these exact strings.  Adding a new role requires
+# only updating this set — no other file should hard-code role names.
+#
+# Role semantics (highest → lowest privilege):
+#   super_admin  — platform-level operator (multi-tenant SaaS staff)
+#   admin        — school principal / head administrator
+#   accountant   — finance staff (fee collection, invoicing)
+#   teacher      — classroom teacher
+#   staff        — non-teaching school staff
+#   student      — enrolled student (read-only parent/student portal)
+#
+# Finance routers use "admin" and "accountant".
+# HR routers use "admin" and "super_admin".
+# Student management uses "admin", "teacher", "staff", "super_admin".
+
+ALLOWED_ROLES: frozenset[str] = frozenset({
+    "super_admin",
+    "admin",
+    "accountant",
+    "teacher",
+    "staff",
+    "student",
+})

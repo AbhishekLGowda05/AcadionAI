@@ -639,6 +639,7 @@ class TestStudentAchievementRepository:
         result = await self.repo.check_parent_student_access(
             parent_user_id="00000000-0000-0000-0000-000000000088",
             student_id=1,
+            school_id=1,
         )
         assert result is True
 
@@ -649,5 +650,6 @@ class TestStudentAchievementRepository:
         result = await self.repo.check_parent_student_access(
             parent_user_id="00000000-0000-0000-0000-000000000088",
             student_id=1,
+            school_id=1,
         )
         assert result is False

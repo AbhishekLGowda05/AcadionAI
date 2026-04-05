@@ -84,6 +84,8 @@ class BaseSchema(BaseModel):
         use_enum_values=True,
         # Strip whitespace from all str inputs automatically
         str_strip_whitespace=True,
+        # Reject unknown fields on input to prevent mass-assignment
+        extra="forbid",
         # Custom JSON serialisers
         json_encoders={
             # Decimal → str prevents float precision loss (e.g. "1234.56")

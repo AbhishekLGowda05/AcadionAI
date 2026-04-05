@@ -7,7 +7,13 @@ from __future__ import annotations
 import datetime as dt
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+
+_BoundedItem = Annotated[str, StringConstraints(max_length=500)]
+_BoundedUrl = Annotated[str, StringConstraints(max_length=2048)]
 
 
 class TeachingPlanCreate(BaseModel):
@@ -19,13 +25,13 @@ class TeachingPlanCreate(BaseModel):
     topic: str | None = Field(default=None, max_length=255)
     planned_date: dt.date | None = Field(default=None)
     actual_date: dt.date | None = Field(default=None)
-    duration_minutes: int | None = Field(default=None, ge=1)
-    learning_objectives: list[str] | None = Field(default=None)
-    teaching_methods: list[str] | None = Field(default=None)
-    resources_required: list[str] | None = Field(default=None)
-    status: str = Field(default="planned")
+    duration_minutes: int | None = Field(default=None, ge=1, le=480)
+    learning_objectives: list[_BoundedItem] | None = Field(default=None, max_length=50)
+    teaching_methods: list[_BoundedItem] | None = Field(default=None, max_length=50)
+    resources_required: list[_BoundedItem] | None = Field(default=None, max_length=50)
+    status: str = Field(default="planned", max_length=50)
     completion_percentage: int = Field(default=0, ge=0, le=100)
-    attachment_urls: list[str] | None = Field(default=None)
+    attachment_urls: list[_BoundedUrl] | None = Field(default=None, max_length=20)
 
 
 class TeachingPlanUpdate(BaseModel):
@@ -33,16 +39,16 @@ class TeachingPlanUpdate(BaseModel):
     topic: str | None = Field(default=None, max_length=255)
     planned_date: dt.date | None = Field(default=None)
     actual_date: dt.date | None = Field(default=None)
-    duration_minutes: int | None = Field(default=None, ge=1)
-    learning_objectives: list[str] | None = Field(default=None)
-    teaching_methods: list[str] | None = Field(default=None)
-    resources_required: list[str] | None = Field(default=None)
-    status: str | None = Field(default=None)
+    duration_minutes: int | None = Field(default=None, ge=1, le=480)
+    learning_objectives: list[_BoundedItem] | None = Field(default=None, max_length=50)
+    teaching_methods: list[_BoundedItem] | None = Field(default=None, max_length=50)
+    resources_required: list[_BoundedItem] | None = Field(default=None, max_length=50)
+    status: str | None = Field(default=None, max_length=50)
     completion_percentage: int | None = Field(default=None, ge=0, le=100)
-    supervisor_review_status: str | None = Field(default=None)
-    supervisor_comments: str | None = Field(default=None)
+    supervisor_review_status: str | None = Field(default=None, max_length=50)
+    supervisor_comments: str | None = Field(default=None, max_length=2000)
     supervisor_id: UUID | None = Field(default=None)
-    attachment_urls: list[str] | None = Field(default=None)
+    attachment_urls: list[_BoundedUrl] | None = Field(default=None, max_length=20)
 
 
 class TeachingPlanResponse(BaseModel):

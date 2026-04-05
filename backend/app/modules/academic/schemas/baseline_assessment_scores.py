@@ -11,20 +11,25 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class BaselineAssessmentScoreCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     baseline_id: int = Field(...)
     student_id: int = Field(...)
-    skill_area: str = Field(..., max_length=255)
+    skill_area: str = Field(..., min_length=1, max_length=255)
     score: Decimal | None = Field(default=None, ge=0)
     proficiency_level: str | None = Field(
         default=None,
+        max_length=20,
         description="below | basic | proficient | advanced",
     )
 
 
 class BaselineAssessmentScoreUpdate(BaseModel):
-    skill_area: str | None = Field(default=None, max_length=255)
+    model_config = ConfigDict(extra="forbid")
+
+    skill_area: str | None = Field(default=None, min_length=1, max_length=255)
     score: Decimal | None = Field(default=None, ge=0)
-    proficiency_level: str | None = Field(default=None)
+    proficiency_level: str | None = Field(default=None, max_length=20)
 
 
 class BaselineAssessmentScoreResponse(BaseModel):
@@ -41,13 +46,17 @@ class BaselineAssessmentScoreResponse(BaseModel):
 
 
 class BaselineScoreBulkEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     student_id: int = Field(...)
-    skill_area: str = Field(..., max_length=255)
+    skill_area: str = Field(..., min_length=1, max_length=255)
     score: Decimal | None = Field(default=None, ge=0)
-    proficiency_level: str | None = Field(default=None)
+    proficiency_level: str | None = Field(default=None, max_length=20)
 
 
 class BaselineScoreBulkCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     scores: list[BaselineScoreBulkEntry] = Field(
         ..., min_length=1, max_length=500,
     )

@@ -326,6 +326,7 @@ class InvoiceRepository(BaseRepository[Invoice]):
     async def get_by_idempotency_key(
         self,
         idempotency_key: str,
+        school_id: int,
     ) -> Invoice | None:
         """
         Look up an invoice by its idempotency key.
@@ -341,7 +342,10 @@ class InvoiceRepository(BaseRepository[Invoice]):
         """
         stmt = (
             select(Invoice)
-            .where(Invoice.idempotency_key == idempotency_key)
+            .where(
+                Invoice.idempotency_key == idempotency_key,
+                Invoice.school_id == school_id,
+            )
         )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()

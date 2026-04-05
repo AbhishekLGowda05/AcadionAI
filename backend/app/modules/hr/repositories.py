@@ -257,6 +257,7 @@ class TeacherRepository(BaseRepository[Teacher]):
             select(TeacherSubject)
             .join(Teacher, TeacherSubject.teacher_id == Teacher.teacher_id)
             .where(Teacher.school_id == school_id)
+            .where(Teacher.is_deleted.is_(False))
             .where(TeacherSubject.teacher_id == teacher_id)
         )
         result = await self.session.execute(stmt)
@@ -286,12 +287,21 @@ class TeacherRepository(BaseRepository[Teacher]):
                 details={"reason": "Teacher not found in this school"},
             )
 
-        # Clear existing primary if setting a new primary
+        # Clear existing primary if setting a new primary (school-scoped via JOIN)
         if is_primary:
+            school_scoped_ids = (
+                select(TeacherSubject.id)
+                .join(Teacher, TeacherSubject.teacher_id == Teacher.teacher_id)
+                .where(
+                    Teacher.school_id == school_id,
+                    TeacherSubject.teacher_id == teacher_id,
+                    TeacherSubject.is_primary.is_(True),
+                )
+                .scalar_subquery()
+            )
             clear_stmt = (
                 update(TeacherSubject)
-                .where(TeacherSubject.teacher_id == teacher_id)
-                .where(TeacherSubject.is_primary.is_(True))
+                .where(TeacherSubject.id.in_(school_scoped_ids))
                 .values(is_primary=False)
             )
             await self.session.execute(clear_stmt)
@@ -328,6 +338,7 @@ class TeacherRepository(BaseRepository[Teacher]):
             select(TeacherSubject)
             .join(Teacher, TeacherSubject.teacher_id == Teacher.teacher_id)
             .where(Teacher.school_id == school_id)
+            .where(Teacher.is_deleted.is_(False))
             .where(TeacherSubject.teacher_id == teacher_id)
             .where(TeacherSubject.id == subject_assignment_id)
         )
@@ -355,6 +366,7 @@ class TeacherRepository(BaseRepository[Teacher]):
             select(TeacherSubject)
             .join(Teacher, TeacherSubject.teacher_id == Teacher.teacher_id)
             .where(Teacher.school_id == school_id)
+            .where(Teacher.is_deleted.is_(False))
             .where(TeacherSubject.id == teacher_subject_id)
         )
         result = await self.session.execute(stmt)
@@ -362,13 +374,22 @@ class TeacherRepository(BaseRepository[Teacher]):
         if instance is None:
             return None
 
-        # Clear existing primary if setting this as primary
+        # Clear existing primary if setting this as primary (school-scoped via JOIN)
         if updates.get("is_primary") is True:
+            school_scoped_ids = (
+                select(TeacherSubject.id)
+                .join(Teacher, TeacherSubject.teacher_id == Teacher.teacher_id)
+                .where(
+                    Teacher.school_id == school_id,
+                    TeacherSubject.teacher_id == instance.teacher_id,
+                    TeacherSubject.id != teacher_subject_id,
+                    TeacherSubject.is_primary.is_(True),
+                )
+                .scalar_subquery()
+            )
             clear_stmt = (
                 update(TeacherSubject)
-                .where(TeacherSubject.teacher_id == instance.teacher_id)
-                .where(TeacherSubject.id != teacher_subject_id)
-                .where(TeacherSubject.is_primary.is_(True))
+                .where(TeacherSubject.id.in_(school_scoped_ids))
                 .values(is_primary=False)
             )
             await self.session.execute(clear_stmt)

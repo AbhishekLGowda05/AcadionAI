@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.db.session import async_session_maker
-from app.infrastructure.redis_client import RedisClient
+from app.infrastructure.redis_client import RedisClient, get_raw_redis
 
 logger = get_logger(__name__)
 
@@ -54,7 +54,7 @@ async def reset_monthly_quotas() -> None:
     logger.info("Starting monthly AI quota reset job...")
     start_time = dt.datetime.now(dt.timezone.utc)
 
-    redis = RedisClient()
+    redis = RedisClient(get_raw_redis())
     reset_count = 0
     error_count = 0
 

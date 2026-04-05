@@ -30,6 +30,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from fastapi import Request, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
@@ -140,26 +141,27 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
                 exc,
                 exc_info=True,
             )
-            # Fail open (allow request) — log error for investigation
-            logger.warning(
-                "Continuing without school config due to error (school_id=%s)",
-                school_id,
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "detail": "Service temporarily unavailable. Unable to load school configuration.",
+                    "error": "school_config_load_failure",
+                },
             )
-            return await call_next(request)
 
         # ---- Step 4: Validate school status ----
         if not school_config.get("is_active"):
             logger.warning("School is inactive: school_id=%s", school_id)
-            raise SchoolSuspendedError(
-                school_id=school_id,
-                reason="School account is inactive",
+            return JSONResponse(
+                status_code=403,
+                content={"error": "SCHOOL_SUSPENDED", "message": "School account is inactive. Please contact support."},
             )
 
         if school_config.get("is_suspended"):
             logger.warning("School is suspended: school_id=%s", school_id)
-            raise SchoolSuspendedError(
-                school_id=school_id,
-                reason="School account is suspended due to policy violation or payment issue",
+            return JSONResponse(
+                status_code=403,
+                content={"error": "SCHOOL_SUSPENDED", "message": "School account has been suspended. Please contact support."},
             )
 
         # ---- Step 5: Attach school config to request.state ----
@@ -217,7 +219,7 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
 
         # ---- Populate cache (best-effort) ----
         if redis:
-            cached = await self.redis.set_json(
+            cached = await redis.set_json(
                 cache_key, config, ttl=CACHE_TTL_SCHOOL_CONFIG
             )
             if cached:

@@ -1138,6 +1138,7 @@ class StudentService:
             has_access = await self.achievement_repo.check_parent_student_access(
                 parent_user_id=current_user["user_id"],
                 student_id=student_id,
+                school_id=school_id,
             )
             if not has_access:
                 raise HTTPException(

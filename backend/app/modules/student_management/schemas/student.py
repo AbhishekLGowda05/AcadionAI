@@ -185,20 +185,24 @@ class StudentCreate(BaseModel):
     )
     allergies: str | None = Field(
         default=None,
+        max_length=1000,
         description="Known allergies — free-text for medical reference",
     )
     medical_conditions: str | None = Field(
         default=None,
+        max_length=1000,
         description="Chronic or notable medical conditions",
     )
     special_needs: str | None = Field(
         default=None,
+        max_length=1000,
         description="Special educational or physical needs",
     )
 
     # Administrative
     notes: str | None = Field(
         default=None,
+        max_length=2000,
         description="Admin notes about this student",
     )
 
@@ -278,20 +282,24 @@ class StudentUpdate(BaseModel):
     )
     allergies: str | None = Field(
         default=None,
+        max_length=1000,
         description="Known allergies — free-text for medical reference",
     )
     medical_conditions: str | None = Field(
         default=None,
+        max_length=1000,
         description="Chronic or notable medical conditions",
     )
     special_needs: str | None = Field(
         default=None,
+        max_length=1000,
         description="Special educational or physical needs",
     )
 
     # Administrative
     notes: str | None = Field(
         default=None,
+        max_length=2000,
         description="Admin notes about this student",
     )
 
@@ -487,7 +495,7 @@ class AchievementCreate(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     title: str = Field(..., min_length=1, max_length=200)
-    description: str | None = Field(default=None)
+    description: str | None = Field(default=None, max_length=2000)
     achievement_type: str | None = Field(default=None)
     date_awarded: dt.date | None = Field(default=None)
     academic_year_id: int = Field(

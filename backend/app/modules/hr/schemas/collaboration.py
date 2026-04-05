@@ -11,7 +11,7 @@ import datetime
 import uuid
 from typing import Annotated
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 
 def _parse_date(v: object) -> datetime.date | object:
@@ -28,6 +28,7 @@ def _parse_uuid(v: object) -> uuid.UUID | object:
 
 FlexibleDate = Annotated[datetime.date, BeforeValidator(_parse_date)]
 FlexibleUUID = Annotated[uuid.UUID, BeforeValidator(_parse_uuid)]
+BoundedUrl = Annotated[str, StringConstraints(max_length=2048)]
 
 
 # ── Shared pagination wrapper ─────────────────────────────────────────
@@ -55,14 +56,14 @@ class StaffWallPostCreate(BaseModel):
         None,
         description="Post type: announcement, update, achievement, question",
     )
-    content: str = Field(..., min_length=1, description="Post body text")
-    image_urls: list[str] | None = Field(None, description="Attached image URLs")
-    document_urls: list[str] | None = Field(None, description="Attached document URLs")
+    content: str = Field(..., min_length=1, max_length=10000, description="Post body text")
+    image_urls: list[BoundedUrl] | None = Field(None, max_length=20, description="Attached image URLs")
+    document_urls: list[BoundedUrl] | None = Field(None, max_length=20, description="Attached document URLs")
     visibility: str = Field(
         "all", description="Visibility scope: all, teachers, admins, department",
     )
     target_department: str | None = Field(
-        None, description="Required when visibility is 'department'",
+        None, max_length=100, description="Required when visibility is 'department'",
     )
     is_pinned: bool = Field(False, description="Whether the post is pinned to the top")
 
@@ -97,14 +98,14 @@ class StaffWallPostUpdate(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    content: str | None = Field(None, description="Post body text")
-    image_urls: list[str] | None = Field(None, description="Attached image URLs")
-    document_urls: list[str] | None = Field(None, description="Attached document URLs")
+    content: str | None = Field(None, max_length=10000, description="Post body text")
+    image_urls: list[BoundedUrl] | None = Field(None, max_length=20, description="Attached image URLs")
+    document_urls: list[BoundedUrl] | None = Field(None, max_length=20, description="Attached document URLs")
     visibility: str | None = Field(
         None, description="Visibility scope: all, teachers, admins, department",
     )
     target_department: str | None = Field(
-        None, description="Required when visibility is 'department'",
+        None, max_length=100, description="Required when visibility is 'department'",
     )
     is_pinned: bool | None = Field(
         None, description="Whether the post is pinned to the top",
@@ -192,7 +193,7 @@ class StaffWallCommentCreate(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    comment_text: str = Field(..., min_length=1, description="Comment body text")
+    comment_text: str = Field(..., min_length=1, max_length=5000, description="Comment body text")
 
 
 # ======================================================================
@@ -220,15 +221,15 @@ class StaffTaskCreate(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    title: str = Field(..., min_length=1, description="Task title")
-    description: str | None = Field(None, description="Detailed task description")
+    title: str = Field(..., min_length=1, max_length=255, description="Task title")
+    description: str | None = Field(None, max_length=5000, description="Detailed task description")
     assigned_to: FlexibleUUID = Field(..., description="Staff member to assign the task to")
     priority: str = Field(
         "medium", description="Priority: low, medium, high, urgent",
     )
     due_date: FlexibleDate | None = Field(None, description="Task due date")
-    attachment_urls: list[str] | None = Field(
-        None, description="URLs of attached files",
+    attachment_urls: list[BoundedUrl] | None = Field(
+        None, max_length=20, description="URLs of attached files",
     )
 
     @field_validator("priority")
@@ -245,14 +246,14 @@ class StaffTaskUpdate(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    title: str | None = Field(None, description="Task title")
-    description: str | None = Field(None, description="Detailed task description")
+    title: str | None = Field(None, max_length=255, description="Task title")
+    description: str | None = Field(None, max_length=5000, description="Detailed task description")
     priority: str | None = Field(
         None, description="Priority: low, medium, high, urgent",
     )
     due_date: FlexibleDate | None = Field(None, description="Task due date")
-    attachment_urls: list[str] | None = Field(
-        None, description="URLs of attached files",
+    attachment_urls: list[BoundedUrl] | None = Field(
+        None, max_length=20, description="URLs of attached files",
     )
 
     @field_validator("priority")
@@ -347,7 +348,7 @@ class InventoryAssignRequest(BaseModel):
         None, description="FK to inventory_items (cross-module)",
     )
     inventory_serial_number: str | None = Field(
-        None, description="Serial number of the inventory item",
+        None, max_length=100, description="Serial number of the inventory item",
     )
     assigned_date: FlexibleDate | None = Field(
         None, description="Assignment date (defaults to today in service)",

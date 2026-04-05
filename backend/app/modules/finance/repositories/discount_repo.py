@@ -280,6 +280,7 @@ class StudentFeeDiscountRepository(BaseRepository[StudentFeeDiscount]):
                 StudentFeeDiscount.school_id == school_id,
                 StudentFeeDiscount.academic_year_id == academic_year_id,
                 StudentFeeDiscount.is_active.is_(True),
+                Discount.school_id == school_id,
                 Discount.scope == "component",
                 Discount.component_id == component_id,
                 Discount.is_active.is_(True),
@@ -330,6 +331,7 @@ class StudentFeeDiscountRepository(BaseRepository[StudentFeeDiscount]):
                 StudentFeeDiscount.school_id == school_id,
                 StudentFeeDiscount.academic_year_id == academic_year_id,
                 StudentFeeDiscount.is_active.is_(True),
+                Discount.school_id == school_id,
                 Discount.scope == "template",
                 Discount.is_active.is_(True),
                 or_(

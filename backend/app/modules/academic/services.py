@@ -341,7 +341,7 @@ class StreamSubjectService:
                 resource_type="Stream",
                 resource_id=str(stream_id),
             )
-        return await self.repo.list_by_stream(stream_id)
+        return await self.repo.list_by_stream(stream_id, school_id)
 
     async def create_mapping(
         self, school_id: int, data: dict[str, Any],
@@ -399,7 +399,7 @@ class StreamSubjectService:
                 resource_id=str(stream_id),
             )
 
-        deleted = await self.repo.delete_mapping(stream_id, subject_id)
+        deleted = await self.repo.delete_mapping(stream_id, subject_id, school_id)
         if not deleted:
             raise ResourceNotFoundError(
                 resource_type="StreamSubject",

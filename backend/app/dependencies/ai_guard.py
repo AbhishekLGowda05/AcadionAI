@@ -76,11 +76,22 @@ async def _check_rate_limit(
     """
     rate_limit_key = f"school:{school_id}:ai_rate_limit_count"
 
-    # Atomically increment — returns the NEW count after increment
-    current_count = await redis.incr(rate_limit_key)
+    try:
+        raw_client = redis._client
+        async with raw_client.pipeline(transaction=False) as pipe:
+            pipe.incr(rate_limit_key)
+            pipe.expire(rate_limit_key, CACHE_TTL_RATE_LIMIT_BUCKET, nx=True)
+            results = await pipe.execute()
+        current_count: int | None = results[0]
+    except Exception as exc:
+        logger.warning(
+            "Rate limit check skipped — Redis unavailable (school_id=%s): %s",
+            school_id,
+            exc,
+        )
+        return
 
     if current_count is None:
-        # Redis is down — fail open (allow the request but log a warning)
         logger.warning(
             "Rate limit check skipped — Redis unavailable (school_id=%s)",
             school_id,
@@ -88,8 +99,6 @@ async def _check_rate_limit(
         return
 
     if current_count == 1:
-        # First request in this window — set the TTL
-        await redis.expire(rate_limit_key, CACHE_TTL_RATE_LIMIT_BUCKET)
         logger.debug(
             "Rate limit window started for school_id=%s (ttl=%ds)",
             school_id,

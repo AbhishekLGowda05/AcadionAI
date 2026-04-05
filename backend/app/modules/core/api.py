@@ -38,6 +38,7 @@ from app.infrastructure import encryption_service, storage_client
 from app.infrastructure.redis_client import RedisClient, get_redis
 from app.modules.core.schemas import (
     # School
+    AadhaarUpdateRequest,
     ActivityFeedItem,
     DashboardKPIResponse,
     OnboardingStatusResponse,
@@ -67,6 +68,7 @@ from app.modules.core.schemas import (
     UserRoleResponse,
     # Modules
     ModuleResponse,
+    SchoolModuleDisable,
     SchoolModuleEnable,
     SchoolModuleResponse,
     SchoolModuleUpdate,
@@ -886,7 +888,7 @@ async def deactivate_and_revoke(
 )
 async def update_aadhaar(
     user_id: UUID,
-    body: dict[str, str],
+    body: AadhaarUpdateRequest,
     request: Request,
     user: dict[str, Any] = _any_authenticated,
     db: AsyncSession = Depends(get_db),
@@ -914,7 +916,7 @@ async def update_aadhaar(
     service = ProfileService(db, redis, encryption_service, storage_client)
     return await service.update_aadhaar(
         user_id=user_id,
-        aadhaar_number=body["aadhaar"],
+        aadhaar_number=body.aadhaar,
         current_user=user,
         ip_address=ip,
         request_id=rid,
@@ -1172,7 +1174,7 @@ async def enable_module(
     tags=["Core — Modules"],
 )
 async def disable_module(
-    body: dict[str, int],
+    body: SchoolModuleDisable,
     request: Request,
     user: dict[str, Any] = _admin,
     db: AsyncSession = Depends(get_db),
@@ -1184,7 +1186,7 @@ async def disable_module(
     Marks the module subscription as disabled for the school.
     """
     service = ModuleService(db, redis)
-    await service.disable_module(body["module_id"], user)
+    await service.disable_module(body.module_id, user)
     return {"success": True}
 
 
@@ -1220,17 +1222,14 @@ async def get_module_status(
 ) -> dict[str, Any]:
     """Check whether a module is enabled for the current school."""
     service = ModuleService(db, redis)
-    try:
-        sm = await service.list_school_modules(user, enabled_only=False)
-        for module in sm:
-            if module.module_id == module_id:
-                return {
-                    "enabled": module.enabled,
-                    "plan": module.plan,
-                    "expires_at": module.expires_at,
-                }
-    except Exception:
-        pass
+    sm = await service.list_school_modules(user, enabled_only=False)
+    for module in sm:
+        if module.module_id == module_id:
+            return {
+                "enabled": module.enabled,
+                "plan": module.plan,
+                "expires_at": module.expires_at,
+            }
     return {"enabled": False, "plan": None, "expires_at": None}
 
 

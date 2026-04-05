@@ -37,9 +37,9 @@ class EmploymentStatusCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status_name: str = Field(
-        ..., min_length=1, description="Name of the employment status, e.g. 'Full-time'"
+        ..., min_length=1, max_length=100, description="Name of the employment status, e.g. 'Full-time'"
     )
-    description: str | None = Field(None, description="Optional description of the status")
+    description: str | None = Field(None, max_length=500, description="Optional description of the status")
     is_active: bool = Field(True, description="Whether this status is currently usable")
 
 
@@ -48,8 +48,8 @@ class EmploymentStatusUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    status_name: str | None = Field(None, description="Name of the employment status")
-    description: str | None = Field(None, description="Optional description of the status")
+    status_name: str | None = Field(None, max_length=100, description="Name of the employment status")
+    description: str | None = Field(None, max_length=500, description="Optional description of the status")
     is_active: bool | None = Field(None, description="Whether this status is currently usable")
 
 
@@ -76,73 +76,57 @@ class TeacherCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     user_id: uuid.UUID = Field(..., description="Links to an existing user profile")
-    employee_id: str | None = Field(None, description="Optional employee ID / payroll code")
+    employee_id: str | None = Field(None, max_length=50, description="Optional employee ID / payroll code")
     hire_date: datetime.date | None = Field(None, description="Date the teacher was hired")
     employment_status_id: int | None = Field(
         None, description="FK to employment_statuses"
     )
-    department: str | None = Field(None, description="e.g. 'Science', 'Admin'")
-    designation: str | None = Field(None, description="e.g. 'Senior Teacher', 'HOD'")
+    department: str | None = Field(None, max_length=100, description="e.g. 'Science', 'Admin'")
+    designation: str | None = Field(None, max_length=100, description="e.g. 'Senior Teacher', 'HOD'")
     subject_specialization: str | None = Field(
-        None, description="Primary subject specialization"
+        None, max_length=255, description="Primary subject specialization"
     )
     years_of_experience: int | None = Field(
-        None, description="Total years of teaching experience"
+        None, ge=0, le=60, description="Total years of teaching experience"
     )
     qualifications: list[dict] = Field(
-        default_factory=list, description="List of qualification objects (JSONB)"
+        default_factory=list, max_length=50, description="List of qualification objects (JSONB)"
     )
     certifications: list[dict] = Field(
-        default_factory=list, description="List of certification objects (JSONB)"
+        default_factory=list, max_length=50, description="List of certification objects (JSONB)"
     )
     is_certified: bool = Field(False, description="Whether the teacher holds certification")
-    bio: str | None = Field(None, description="Short biography / about text")
-
-    @field_validator("years_of_experience")
-    @classmethod
-    def years_must_be_non_negative(cls, v: int | None) -> int | None:
-        if v is not None and v < 0:
-            raise ValueError("years_of_experience must be >= 0")
-        return v
-
+    bio: str | None = Field(None, max_length=2000, description="Short biography / about text")
 
 class TeacherUpdate(BaseModel):
     """Partially update a teacher record. user_id cannot be changed."""
 
     model_config = ConfigDict(extra="forbid")
 
-    employee_id: str | None = Field(None, description="Optional employee ID / payroll code")
+    employee_id: str | None = Field(None, max_length=50, description="Optional employee ID / payroll code")
     hire_date: datetime.date | None = Field(None, description="Date the teacher was hired")
     employment_status_id: int | None = Field(
         None, description="FK to employment_statuses"
     )
-    department: str | None = Field(None, description="e.g. 'Science', 'Admin'")
-    designation: str | None = Field(None, description="e.g. 'Senior Teacher', 'HOD'")
+    department: str | None = Field(None, max_length=100, description="e.g. 'Science', 'Admin'")
+    designation: str | None = Field(None, max_length=100, description="e.g. 'Senior Teacher', 'HOD'")
     subject_specialization: str | None = Field(
-        None, description="Primary subject specialization"
+        None, max_length=255, description="Primary subject specialization"
     )
     years_of_experience: int | None = Field(
-        None, description="Total years of teaching experience"
+        None, ge=0, le=60, description="Total years of teaching experience"
     )
     qualifications: list[dict] | None = Field(
-        None, description="List of qualification objects (JSONB)"
+        None, max_length=50, description="List of qualification objects (JSONB)"
     )
     certifications: list[dict] | None = Field(
-        None, description="List of certification objects (JSONB)"
+        None, max_length=50, description="List of certification objects (JSONB)"
     )
     is_certified: bool | None = Field(
         None, description="Whether the teacher holds certification"
     )
-    bio: str | None = Field(None, description="Short biography / about text")
+    bio: str | None = Field(None, max_length=2000, description="Short biography / about text")
     is_active: bool | None = Field(None, description="Soft-active flag")
-
-    @field_validator("years_of_experience")
-    @classmethod
-    def years_must_be_non_negative(cls, v: int | None) -> int | None:
-        if v is not None and v < 0:
-            raise ValueError("years_of_experience must be >= 0")
-        return v
-
 
 class TeacherSummary(BaseModel):
     """Lightweight teacher representation for list endpoints."""
@@ -213,7 +197,7 @@ class TeacherSubjectCreate(BaseModel):
         0, description="Years teaching this specific subject"
     )
     certification_number: str | None = Field(
-        None, description="Subject-specific certification number"
+        None, max_length=100, description="Subject-specific certification number"
     )
 
     @field_validator("proficiency_level")
@@ -229,6 +213,8 @@ class TeacherSubjectCreate(BaseModel):
     def years_non_negative(cls, v: int) -> int:
         if v < 0:
             raise ValueError("years_teaching_subject must be >= 0")
+        if v > 60:
+            raise ValueError("years_teaching_subject cannot exceed 60")
         return v
 
 
@@ -248,7 +234,7 @@ class TeacherSubjectUpdate(BaseModel):
         None, description="Years teaching this specific subject"
     )
     certification_number: str | None = Field(
-        None, description="Subject-specific certification number"
+        None, max_length=100, description="Subject-specific certification number"
     )
 
     @field_validator("proficiency_level")
@@ -265,6 +251,8 @@ class TeacherSubjectUpdate(BaseModel):
     def years_non_negative(cls, v: int | None) -> int | None:
         if v is not None and v < 0:
             raise ValueError("years_teaching_subject must be >= 0")
+        if v is not None and v > 60:
+            raise ValueError("years_teaching_subject cannot exceed 60")
         return v
 
 

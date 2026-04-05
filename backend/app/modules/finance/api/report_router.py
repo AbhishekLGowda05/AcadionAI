@@ -14,7 +14,7 @@ All list endpoints accept:
   - export_format: 'json' | 'xlsx' | 'csv'
 
 Roles:
-  - GET reports: school_admin, accountant (read-only)
+  - GET reports: admin, accountant (read-only)
   - No write endpoints in this router
 """
 
@@ -28,27 +28,18 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
-import datetime as dt
 from app.dependencies.pagination import get_pagination_params
 from app.db.session import get_db
-from app.dependencies.auth import get_current_user, require_role
-from app.dependencies.module_guard import require_module
+from app.dependencies import get_current_user, require_module, require_role
 from app.modules.finance.services.report_service import ReportService
 from app.modules.finance.services.tally_export_service import TallyExportService
-from app.modules.finance.services.tally_sync_service import TallySyncService
-from app.modules.finance.schemas.base import BaseSchema
-
-from app.modules.finance.services.tally_sync_service import TallySyncService
-from app.modules.finance.services.financial_year_service import FinancialYearService
 
 router = APIRouter(prefix="/reports", tags=["Finance — Reports"])
 
 DB: TypeAlias = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser: TypeAlias = Annotated[dict, Depends(get_current_user)]
 _module = Depends(require_module("finance"))
-_reader = Depends(require_role(["school_admin", "accountant"]))
-_accountant = Depends(require_role("school_admin", "accountant"))
+_reader = Depends(require_role("admin", "accountant"))
 
 
 def _rsvc(db: DB) -> ReportService:
@@ -62,8 +53,6 @@ def _tsvc(db: DB) -> TallyExportService:
 def _sid(cu: CurrentUser) -> int:
     return cu["school_id"]
 
-def _svc(db: DB) -> TallySyncService:
-    return TallySyncService(db)
 
 def _export_response(
     data: bytes, filename: str, media_type: str
@@ -544,8 +533,8 @@ async def fee_details_report(
 
 @router.get(
     "/tally-export",
-    response_model=None,
     dependencies=[_module, _reader],
+    response_model=None,
     summary="Tally Export — xlsx/csv for manual Tally import",
 )
 async def tally_export(
@@ -556,32 +545,6 @@ async def tally_export(
     date_to: date_type | None = Query(None),
     voucher_type: str | None = Query(None, description="receipt | payment | contra | journal"),
     export_format: str = Query("xlsx", regex="^(json|xlsx|csv)$"),
-    tally_only_new: bool = Query(
-            False,
-            description=(
-                "If True, only export rows not yet synced to Tally "
-                "(tally_sync_batch_id IS NULL). "
-                "After export, marks included rows as synced."
-            ),
-        ),
-    track_sync: bool = Query(
-            True,
-            description=(
-                "If True (default), create a TallySyncBatch record and "
-                "mark included payments/vouchers as synced after export. "
-                "Set False to re-download a previous export without marking."
-            ),
-        ),
-    financial_year: int | None = Query(
-        None,
-        description=(
-            "If provided, filter transactions to only include those in "
-            "this financial year (e.g. 2025 = April 2025 to March 2026). "
-            "Uses school.financial_year_start_month (default April). "
-            "Overrides date_from/date_to if set."
-        ),
-    ),
-    db: DB = Depends(get_db),
 ) -> dict | StreamingResponse:
     """
     Generates Tally-compatible export.
@@ -590,22 +553,6 @@ async def tally_export(
     - export_format='xlsx'  → Excel file download
     - export_format='csv'   → CSV file download (UTF-8 with BOM)
     """
-    school_id = _sid(current_user)
-    today = dt.date.today()
-
-    if financial_year is not None:
-        fy_svc = FinancialYearService(db)
-        fy_start_month = await fy_svc.get_financial_year_start_month(school_id)
-        date_from, date_to = fy_svc.get_financial_year_date_range(
-            fy_start_year=financial_year,
-            fy_start_month=fy_start_month,
-        )
-    
-    # Resolve fallback date range for sync tracking
-    # (TallySyncService needs explicit dates — no open-ended exports)
-    effective_date_from = date_from or dt.date(today.year, 4, 1)  # April 1 of current year
-    effective_date_to = date_to or today
-
     result = await svc.generate_tally_export(
         school_id=_sid(current_user),
         academic_year_id=academic_year_id,
@@ -614,23 +561,6 @@ async def tally_export(
         voucher_type=voucher_type,
         export_format=export_format,
     )
-
-    # ── Gap 18: track sync batch ──────────────────────────────────────────
-    extra_headers: dict[str, str] = {}
-    if track_sync and export_format in ("xlsx", "csv"):
-        sync_svc = TallySyncService(db)
-        sync_result = await sync_svc.run_export_and_track(
-            school_id=school_id,
-            academic_year_id=academic_year_id,
-            export_from=effective_date_from,
-            export_to=effective_date_to,
-            export_format=export_format,
-            exported_by=str(current_user["user_id"]),
-            only_new=tally_only_new,
-        )
-        extra_headers["X-Tally-Batch-Id"] = str(sync_result["batch_id"])
-        extra_headers["X-Tally-Rows-Synced"] = str(sync_result["total_rows"])
-
 
     if export_format == "xlsx" and result.get("xlsx_bytes"):
         return _export_response(
@@ -645,24 +575,12 @@ async def tally_export(
             result["filename"],
             "text/csv; charset=utf-8",
         )
-    
-    # ── Build StreamingResponse (existing pattern) ────────────────────────
-    if export_format == "json":
-        return result  # existing JSON response
 
-    filename = f"tally_export_{today.isoformat()}.{export_format}"
-    return StreamingResponse(
-        result,
-        media_type=(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            if export_format == "xlsx"
-            else "text/csv; charset=utf-8-sig"
-        ),
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            **extra_headers,
-        },
-    )
+    # json format — return summary + rows
+    return {
+        "summary": result["summary"],
+        "rows": result["rows"],
+    }
 
 
 # ===========================================================================
@@ -728,35 +646,3 @@ def _rows_to_csv(rows: list[dict]) -> bytes:
     writer.writeheader()
     writer.writerows(rows)
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
-
-
-class TallySyncBatchResponse(BaseSchema):
-    id: int
-    school_id: int
-    academic_year_id: int
-    export_from: dt.date
-    export_to: dt.date
-    payment_count: int
-    voucher_count: int
-    total_rows: int
-    export_format: str
-    exported_at: dt.datetime
-    r2_file_key: str | None = None
- 
- 
-@router.get(
-    "/reports/tally-export/batches",
-    response_model=list[TallySyncBatchResponse],
-    dependencies=[_module, _accountant],
-    summary="List previous Tally export batches for this school.",
-)
-async def list_tally_batches(
-    academic_year_id: int | None = Query(None),
-    current_user: CurrentUser = Depends(get_current_user),
-    svc: Annotated[TallySyncService, Depends(_svc)] = Depends(_svc),
-) -> list[TallySyncBatchResponse]:
-    batches = await svc.list_batches(
-        school_id=_sid(current_user),
-        academic_year_id=academic_year_id,
-    )
-    return [TallySyncBatchResponse.model_validate(b) for b in batches]

@@ -28,13 +28,19 @@ Convention:
 from __future__ import annotations
 
 import datetime as dt  # noqa: TCH003  — needed at runtime by FastAPI Query()
-import logging
 from typing import Annotated, Any
 from uuid import UUID  # noqa: TCH003  — needed at runtime by FastAPI Query()
 
-from fastapi import APIRouter, Depends, Path, Query, Response, status
+from fastapi import APIRouter, Body, Depends, Path, Query, Response, status
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.dependencies import get_current_user, get_db, get_pagination_params
+from app.dependencies import (
+    get_current_user,
+    get_db,
+    get_pagination_params,
+    require_module,
+    require_role,
+)
 from app.modules.student_management.schemas import (
     # Enums
     AcademicStatus,
@@ -66,6 +72,8 @@ from app.modules.student_management.schemas import (
     AchievementCreate,
     AchievementResponse,
     AchievementVerifyResponse,
+    JsonObjectResponse,
+    ParentLinkedStudentItem,
 )
 from app.modules.student_management.services import (
     StudentBulkService,
@@ -77,10 +85,28 @@ from app.modules.student_management.services import (
     StudentService,
 )
 
-logger = logging.getLogger(__name__)
+
+class JwtUserClaims(BaseModel):
+    """Validated JWT-derived identity (not exposed in API responses)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    user_id: str
+    email: str = ""
+    school_id: str | int | None = None
+    role: str
+    is_active: bool = True
+    exp: int | None = None
+
+
+async def get_validated_current_user(
+    user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
+    return JwtUserClaims.model_validate(user).model_dump()
+
 
 # ── Type aliases for dependency injection ────────────────────────────────────
-CurrentUser = Annotated[dict[str, Any], Depends(get_current_user)]
+CurrentUser = Annotated[dict[str, Any], Depends(get_validated_current_user)]
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 Pagination = Annotated[dict[str, int], Depends(get_pagination_params)]
 
@@ -88,9 +114,33 @@ Pagination = Annotated[dict[str, int], Depends(get_pagination_params)]
 StudentId = Annotated[int, Path(description="Student primary key", ge=1)]
 ContactId = Annotated[int, Path(description="Guardian contact primary key", ge=1)]
 DocumentId = Annotated[int, Path(description="Document primary key", ge=1)]
+AchievementId = Annotated[int, Path(description="Achievement primary key", ge=1)]
+
+BulkEnrollBody = Annotated[
+    list[StudentCreate],
+    Body(
+        ...,
+        min_length=1,
+        max_length=500,
+        description="JSON array of student enrollment payloads (same fields as POST /students).",
+    ),
+]
 
 # ── Router ──────────────────────────────────────────────────────────────────
-router = APIRouter(prefix="/students", tags=["Student Management"])
+router = APIRouter(
+    prefix="/students",
+    tags=["Student Management"],
+    dependencies=[Depends(require_module("student_management"))],
+)
+
+_bulk_staff_roles = Depends(
+    require_role(["admin", "teacher", "staff", "super_admin"]),
+)
+
+bulk_router = APIRouter(
+    prefix="/bulk",
+    dependencies=[_bulk_staff_roles],
+)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -133,6 +183,7 @@ async def search_students(
     pagination: Pagination,
     search: str | None = Query(
         default=None,
+        max_length=100,
         description="Search term — matches name or admission number (case-insensitive)",
     ),
     class_id: int | None = Query(
@@ -180,6 +231,7 @@ async def get_student(
 
 @router.get(
     "/{student_id}/dashboard",
+    response_model=JsonObjectResponse,
     summary="Student dashboard summary",
     description=(
         "One-screen aggregated view of a student: profile, class, "
@@ -190,9 +242,10 @@ async def get_student_dashboard(
     student_id: StudentId,
     db: DbSession,
     user: CurrentUser,
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentService(db)
-    return await svc.get_student_dashboard(student_id, user)
+    result = await svc.get_student_dashboard(student_id, user)
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.patch(
@@ -251,6 +304,7 @@ async def deactivate_student(
     user: CurrentUser,
     reason: str | None = Query(
         default=None,
+        max_length=1000,
         description="Business reason for deactivation",
     ),
 ) -> StudentResponse:
@@ -273,6 +327,7 @@ async def reactivate_student(
     user: CurrentUser,
     reason: str | None = Query(
         default=None,
+        max_length=1000,
         description="Reason for reactivation",
     ),
 ) -> StudentResponse:
@@ -296,6 +351,7 @@ async def correct_admission_metadata(
     user: CurrentUser,
     admission_number: str | None = Query(
         default=None,
+        max_length=50,
         description="Corrected admission number",
     ),
     enrollment_date: dt.date | None = Query(
@@ -310,6 +366,7 @@ async def correct_admission_metadata(
     ),
     notes: str | None = Query(
         default=None,
+        max_length=1000,
         description="Reason for the correction",
     ),
 ) -> StudentResponse:
@@ -373,10 +430,12 @@ async def transfer_section(
     ),
     reason: str = Query(
         default="section_transfer",
+        max_length=200,
         description="Reason for section transfer",
     ),
     notes: str | None = Query(
         default=None,
+        max_length=1000,
         description="Admin notes about the transfer",
     ),
 ) -> ClassHistoryResponse:
@@ -407,6 +466,7 @@ async def graduate_student(
     user: CurrentUser,
     notes: str | None = Query(
         default=None,
+        max_length=1000,
         description="Graduation notes",
     ),
 ) -> StudentResponse:
@@ -626,6 +686,7 @@ async def get_emergency_contacts(
 
 @router.get(
     "/{student_id}/guardians/{contact_id}/pickup-authorization",
+    response_model=JsonObjectResponse,
     summary="Validate pickup authorization",
     description=(
         "Check whether a specific guardian is authorized to pick up "
@@ -638,16 +699,17 @@ async def validate_pickup_authorization(
     contact_id: ContactId,
     db: DbSession,
     user: CurrentUser,
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentGuardianService(db)
-    return await svc.validate_pickup_authorization(
+    result = await svc.validate_pickup_authorization(
         student_id, contact_id, user,
     )
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.get(
     "/parent/{parent_profile_id}/children",
-    response_model=list[dict[str, Any]],
+    response_model=list[ParentLinkedStudentItem],
     summary="Get students for a parent",
     description=(
         "Retrieve all students linked to a parent's portal account. "
@@ -658,9 +720,10 @@ async def get_students_for_parent(
     parent_profile_id: UUID,
     db: DbSession,
     user: CurrentUser,
-) -> list[dict[str, Any]]:
+) -> list[ParentLinkedStudentItem]:
     svc = StudentGuardianService(db)
-    return await svc.get_students_for_parent(parent_profile_id, user)
+    rows = await svc.get_students_for_parent(parent_profile_id, user)
+    return [ParentLinkedStudentItem.model_validate(r) for r in rows]
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -716,6 +779,7 @@ async def list_documents(
 
 @router.get(
     "/{student_id}/documents/compliance",
+    response_model=JsonObjectResponse,
     summary="Check document compliance",
     description=(
         "Check which required documents (Aadhaar, birth certificate, "
@@ -726,9 +790,10 @@ async def check_document_compliance(
     student_id: StudentId,
     db: DbSession,
     user: CurrentUser,
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentDocumentService(db)
-    return await svc.check_compliance(student_id, user)
+    result = await svc.check_compliance(student_id, user)
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.get(
@@ -820,6 +885,7 @@ async def get_measurements(
 
 @router.get(
     "/reports/class-strength",
+    response_model=JsonObjectResponse,
     summary="Class strength report",
     description=(
         "Per-class active student counts across the school. Used by the "
@@ -829,13 +895,15 @@ async def get_measurements(
 async def class_strength_report(
     db: DbSession,
     user: CurrentUser,
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentReportingService(db)
-    return await svc.class_strength_report(user)
+    result = await svc.class_strength_report(user)
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.get(
     "/reports/gender-ratio",
+    response_model=JsonObjectResponse,
     summary="Gender ratio report",
     description=(
         "Gender distribution across the school or within a specific "
@@ -849,13 +917,15 @@ async def gender_ratio_report(
         default=None,
         description="Optional class filter",
     ),
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentReportingService(db)
-    return await svc.gender_ratio_report(user, class_id=class_id)
+    result = await svc.gender_ratio_report(user, class_id=class_id)
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.get(
     "/reports/document-compliance",
+    response_model=JsonObjectResponse,
     summary="Document compliance report",
     description=(
         "Identify students missing required documents (Aadhaar, birth "
@@ -869,13 +939,15 @@ async def document_compliance_report(
         default=None,
         description="Optional class filter",
     ),
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentReportingService(db)
-    return await svc.document_compliance_report(user, class_id=class_id)
+    result = await svc.document_compliance_report(user, class_id=class_id)
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.get(
     "/reports/medical-alerts",
+    response_model=JsonObjectResponse,
     summary="Medical alerts report",
     description=(
         "Students with medical conditions, allergies, or special needs. "
@@ -890,13 +962,15 @@ async def medical_alert_report(
         default=None,
         description="Optional class filter",
     ),
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentReportingService(db)
-    return await svc.medical_alert_report(user, class_id=class_id)
+    result = await svc.medical_alert_report(user, class_id=class_id)
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.get(
     "/reports/academic-status-distribution",
+    response_model=JsonObjectResponse,
     summary="Academic status distribution",
     description=(
         "Distribution of academic statuses (active, inactive, "
@@ -906,13 +980,15 @@ async def medical_alert_report(
 async def academic_status_distribution(
     db: DbSession,
     user: CurrentUser,
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentReportingService(db)
-    return await svc.academic_status_distribution(user)
+    result = await svc.academic_status_distribution(user)
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.get(
     "/reports/admission-trends",
+    response_model=JsonObjectResponse,
     summary="Admission trends",
     description=(
         "Monthly admission counts for trend analysis. Defaults to "
@@ -926,13 +1002,15 @@ async def admission_trends(
         default=None,
         description="Filter by year (e.g. 2025, 2026)",
     ),
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentReportingService(db)
-    return await svc.admission_trends(user, year=year)
+    result = await svc.admission_trends(user, year=year)
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.get(
     "/reports/dashboard-kpis",
+    response_model=JsonObjectResponse,
     summary="School dashboard KPIs",
     description=(
         "Aggregated KPIs for the principal's dashboard: total active "
@@ -942,9 +1020,10 @@ async def admission_trends(
 async def dashboard_kpis(
     db: DbSession,
     user: CurrentUser,
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentReportingService(db)
-    return await svc.dashboard_kpis(user)
+    result = await svc.dashboard_kpis(user)
+    return JsonObjectResponse.model_validate(result)
 
 
 @router.get(
@@ -977,6 +1056,7 @@ async def pending_verification_dashboard(
 
 @router.get(
     "/reports/size-distribution",
+    response_model=JsonObjectResponse,
     summary="Uniform size distribution",
     description=(
         "Aggregate uniform size distribution across students for "
@@ -990,9 +1070,10 @@ async def size_distribution_report(
         default=None,
         description="Optional class filter",
     ),
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentMeasurementService(db)
-    return await svc.get_size_distribution(user, class_id=class_id)
+    result = await svc.get_size_distribution(user, class_id=class_id)
+    return JsonObjectResponse.model_validate(result)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1001,8 +1082,9 @@ async def size_distribution_report(
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-@router.post(
-    "/bulk/enroll",
+@bulk_router.post(
+    "/enroll",
+    response_model=JsonObjectResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Bulk enroll students",
     description=(
@@ -1012,16 +1094,19 @@ async def size_distribution_report(
     ),
 )
 async def bulk_enroll(
-    students_data: list[dict[str, Any]],
+    students_data: BulkEnrollBody,
     db: DbSession,
     user: CurrentUser,
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentBulkService(db)
-    return await svc.bulk_enroll(students_data, user)
+    rows = [row.model_dump(mode="json") for row in students_data]
+    result = await svc.bulk_enroll(rows, user)
+    return JsonObjectResponse.model_validate(result)
 
 
-@router.post(
-    "/bulk/promotion/preview",
+@bulk_router.post(
+    "/promotion/preview",
+    response_model=JsonObjectResponse,
     summary="Preview class promotion",
     description=(
         "Dry-run preview of a bulk promotion. Returns the list of "
@@ -1043,15 +1128,17 @@ async def preview_promotion(
         ...,
         description="Target academic year",
     ),
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentBulkService(db)
-    return await svc.preview_promotion(
+    result = await svc.preview_promotion(
         from_class_id, to_class_id, academic_year_id, user,
     )
+    return JsonObjectResponse.model_validate(result)
 
 
-@router.post(
-    "/bulk/promotion/execute",
+@bulk_router.post(
+    "/promotion/execute",
+    response_model=JsonObjectResponse,
     summary="Execute class promotion",
     description=(
         "Promote students from one class to another. Fully transactional: "
@@ -1074,20 +1161,26 @@ async def execute_promotion(
         ...,
         description="Target academic year",
     ),
-    student_ids: list[int] | None = None,
-) -> dict[str, Any]:
+    student_ids: list[int] | None = Query(
+        default=None,
+        max_length=500,
+        description="Optional subset of student IDs to promote",
+    ),
+) -> JsonObjectResponse:
     svc = StudentBulkService(db)
-    return await svc.execute_promotion(
+    result = await svc.execute_promotion(
         from_class_id,
         to_class_id,
         academic_year_id,
         user,
         student_ids=student_ids,
     )
+    return JsonObjectResponse.model_validate(result)
 
 
-@router.post(
-    "/bulk/deactivate",
+@bulk_router.post(
+    "/deactivate",
+    response_model=JsonObjectResponse,
     summary="Bulk deactivate students",
     description=(
         "Batch-deactivate students (withdrawal, transfer). Sets "
@@ -1099,19 +1192,23 @@ async def bulk_deactivate(
     user: CurrentUser,
     student_ids: list[int] = Query(
         ...,
-        description="List of student IDs to deactivate",
+        max_length=500,
+        description="List of student IDs to deactivate (max 500)",
     ),
     reason: str = Query(
         ...,
+        max_length=1000,
         description="Business reason for batch deactivation",
     ),
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentBulkService(db)
-    return await svc.bulk_deactivate(student_ids, reason, user)
+    result = await svc.bulk_deactivate(student_ids, reason, user)
+    return JsonObjectResponse.model_validate(result)
 
 
-@router.get(
-    "/bulk/duplicates",
+@bulk_router.get(
+    "/duplicates",
+    response_model=JsonObjectResponse,
     summary="Detect duplicate students",
     description=(
         "Scan for potential duplicate students by admission number. "
@@ -1121,9 +1218,13 @@ async def bulk_deactivate(
 async def detect_duplicates(
     db: DbSession,
     user: CurrentUser,
-) -> dict[str, Any]:
+) -> JsonObjectResponse:
     svc = StudentBulkService(db)
-    return await svc.detect_duplicates(user)
+    result = await svc.detect_duplicates(user)
+    return JsonObjectResponse.model_validate(result)
+
+
+router.include_router(bulk_router)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -1195,7 +1296,7 @@ async def award_achievement(
 )
 async def verify_achievement(
     student_id: StudentId,  # noqa: ARG001 — kept for URL consistency
-    achievement_id: int,
+    achievement_id: AchievementId,
     db: DbSession,
     user: CurrentUser,
 ) -> AchievementVerifyResponse:

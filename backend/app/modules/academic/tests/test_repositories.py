@@ -506,7 +506,7 @@ class TestStreamSubjectRepository:
         await repo.create_mapping(
             {"stream_id": stream.id, "subject_id": subject.subject_id},
         )
-        fetched = await repo.get_mapping(stream.id, subject.subject_id)
+        fetched = await repo.get_mapping(stream.id, subject.subject_id, school_a.school_id)
         assert fetched is not None
 
     @pytest.mark.asyncio
@@ -527,7 +527,7 @@ class TestStreamSubjectRepository:
         await repo.create_mapping(
             {"stream_id": stream.id, "subject_id": sub2.subject_id},
         )
-        mappings = await repo.list_by_stream(stream.id)
+        mappings = await repo.list_by_stream(stream.id, school_a.school_id)
         assert len(mappings) == 2
 
     @pytest.mark.asyncio
@@ -544,9 +544,9 @@ class TestStreamSubjectRepository:
         await repo.create_mapping(
             {"stream_id": stream.id, "subject_id": subject.subject_id},
         )
-        deleted = await repo.delete_mapping(stream.id, subject.subject_id)
+        deleted = await repo.delete_mapping(stream.id, subject.subject_id, school_a.school_id)
         assert deleted is True
-        assert await repo.get_mapping(stream.id, subject.subject_id) is None
+        assert await repo.get_mapping(stream.id, subject.subject_id, school_a.school_id) is None
 
     @pytest.mark.asyncio
     async def test_duplicate_mapping_rejected(
@@ -578,11 +578,11 @@ class TestStreamSubjectRepository:
         stream = await make_stream(school_id=school_a.school_id, code="SCI")
         subject = await make_subject(school_id=school_a.school_id, short_code="PHY")
         repo = StreamSubjectRepository(db_session)
-        assert await repo.exists_mapping(stream.id, subject.subject_id) is False
+        assert await repo.exists_mapping(stream.id, subject.subject_id, school_a.school_id) is False
         await repo.create_mapping(
             {"stream_id": stream.id, "subject_id": subject.subject_id},
         )
-        assert await repo.exists_mapping(stream.id, subject.subject_id) is True
+        assert await repo.exists_mapping(stream.id, subject.subject_id, school_a.school_id) is True
 
 
 # ======================================================================

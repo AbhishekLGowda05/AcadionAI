@@ -59,8 +59,8 @@ class School(Base):
     website : str | None
         School website URL.
     configuration : dict
-        Arbitrary JSON configuration blob.  Suspension state is stored
-        here (``suspended``, ``suspended_reason``, ``suspended_at``).
+        Arbitrary JSON configuration blob.  Suspension audit keys
+        (``suspended_reason``, ``suspended_at``) are stored here.
     razorpay_key_id_encrypted : bytes | None
         AES-encrypted Razorpay key ID.
     razorpay_key_secret_encrypted : bytes | None
@@ -160,6 +160,12 @@ class School(Base):
         nullable=True,
         server_default="true",
         comment="Whether the school is currently operational",
+    )
+    is_suspended: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default="false",
+        comment="Single source of truth for suspension state — column exists in DB",
     )
 
     # ------------------------------------------------------------------

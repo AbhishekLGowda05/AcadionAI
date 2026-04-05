@@ -17,7 +17,6 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Annotated, TypeAlias
-from app.modules.finance.schemas.base import BaseSchema
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,8 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import ResourceNotFoundError
 from app.dependencies.pagination import get_pagination_params
 from app.db.session import get_db
-from app.dependencies.auth import get_current_user, require_role
-from app.dependencies.module_guard import require_module
+from app.dependencies import get_current_user, require_module, require_role
 from app.modules.finance.exceptions import (
     InvoiceTerminalError,
     NegativeInvoiceTotalError,
@@ -45,46 +43,22 @@ from app.modules.finance.schemas.invoice import (
     InvoiceResponse,
 )
 from app.modules.finance.services.invoice_generation_service import InvoiceGenerationService
-from app.modules.finance.schemas.waiver import (
-        FeeWaiverRequest,
-        FeeWaiverResponse,
-        InvoiceWaiverRecord,
-    )
-from app.modules.finance.services.fee_waiver_service import FeeWaiverService
-from app.modules.finance.schemas.gst_invoice import GSTTaxInvoiceResponse
-from app.modules.finance.services.gst_invoice_service import GSTInvoiceService
-from app.modules.finance.schemas.invoice import (
-        BulkSkippedStudent,
-    )
-from app.modules.finance.services.admission_invoice_service import (
-    AdmissionInvoiceService,
-)
- 
 
 router = APIRouter(prefix="/invoices", tags=["Finance — Invoices"])
 
 DB: TypeAlias = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser: TypeAlias = Annotated[dict, Depends(get_current_user)]
 _module = Depends(require_module("finance"))
-_admin_or_accountant = Depends(require_role(["school_admin", "accountant"]))
-_admin = Depends(require_role(["school_admin"]))
-_accountant = Depends(require_role(["school_admin", "accountant"]))
+_admin_or_accountant = Depends(require_role("admin", "accountant"))
+_admin = Depends(require_role("admin"))
 
 
 def _svc(db: DB) -> InvoiceGenerationService:
     return InvoiceGenerationService(db)
 
-def _waiver_svc(db: DB) -> FeeWaiverService:
-    return FeeWaiverService(db)
 
 def _sid(cu: CurrentUser) -> int:
     return cu["school_id"]
-
-def _gst_svc(db: DB) -> GSTInvoiceService:
-        return GSTInvoiceService(db)
-
-def _admission_svc(db: DB) -> AdmissionInvoiceService:
-        return AdmissionInvoiceService(db)
 
 
 # ===========================================================================
@@ -296,155 +270,6 @@ async def get_invoice_by_number(
         raise HTTPException(status_code=404, detail=f"Invoice '{invoice_number}' not found.")
     return InvoiceResponse.model_validate(invoice)
 
- 
-
-import datetime as dt
-# ── Response schemas for these endpoints ─────────────────────────────────────
- 
-class AdmissionInvoiceRequest(BaseSchema):
-    student_id: int
-    fee_term_id: int
- 
- 
-class AdmissionInvoiceResponse(BaseSchema):
-    invoice_id: int
-    invoice_number: str
-    total_amount: Decimal
-    balance_due: Decimal
-    already_existed: bool
-    student_id: int
-    fee_term_id: int
-    admission_date: dt.date | None = None
-    term_start_date: dt.date | None = None
- 
- 
-class AdmissionValidationResponse(BaseSchema):
-    """Result of GET /invoices/validate-admission"""
-    is_mid_year: bool
-    admission_date: dt.date | None = None
-    term_start_date: dt.date | None = None
-    days_after_term_start: int | None = None
-    recommendation: str
- 
- 
-# ════════════════════════════════════════════════════════════════════════════
-# POST /invoices/generate-admission
-# ════════════════════════════════════════════════════════════════════════════
- 
-@router.post(
-    "/generate-admission",
-    response_model=AdmissionInvoiceResponse,
-    status_code=status.HTTP_201_CREATED,
-    dependencies=[_module, _accountant],
-    summary=(
-        "Generate an invoice for a mid-year admission student. "
-        "Includes ALL template components regardless of applicable_terms, "
-        "because this is the student's first billing term."
-    ),
-    description=(
-        "Use this instead of POST /invoices/generate when a student "
-        "joined mid-year and needs an invoice that includes all components "
-        "(including annual ones normally scoped to Term 1). "
-        "Idempotent — returns existing invoice if already generated. "
-        "Does NOT skip based on admission_date (unlike bulk generation). "
-        "Use GET /invoices/validate-admission to check if a student "
-        "qualifies as a mid-year admission before calling this endpoint."
-    ),
-)
-async def generate_admission_invoice(
-    body: AdmissionInvoiceRequest,
-    current_user: CurrentUser,
-    svc: Annotated[AdmissionInvoiceService, Depends(_svc)],
-) -> AdmissionInvoiceResponse:
-    try:
-        result = await svc.generate_admission_invoice(
-            school_id=_sid(current_user),
-            student_id=body.student_id,
-            fee_term_id=body.fee_term_id,
-            requested_by=str(current_user["user_id"]),
-        )
-    except ResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
- 
-    return AdmissionInvoiceResponse(**result)
- 
- 
-# ════════════════════════════════════════════════════════════════════════════
-# GET /invoices/validate-admission
-# ════════════════════════════════════════════════════════════════════════════
- 
-@router.get(
-    "/validate-admission",
-    response_model=AdmissionValidationResponse,
-    dependencies=[_module, _accountant],
-    summary=(
-        "Check if a student qualifies as a mid-year admission for a given term. "
-        "Returns a recommendation on which generation endpoint to use."
-    ),
-)
-async def validate_admission(
-    student_id: int,
-    fee_term_id: int,
-    current_user: CurrentUser,
-    svc: Annotated[AdmissionInvoiceService, Depends(_svc)],
-) -> AdmissionValidationResponse:
-    result = await svc.validate_mid_year_student(
-        school_id=_sid(current_user),
-        student_id=student_id,
-        fee_term_id=fee_term_id,
-    )
-    return AdmissionValidationResponse(**result)
- 
-# ════════════════════════════════════════════════════════════════════════════
-# GET /invoices/{invoice_id}/tax-invoice
-# ════════════════════════════════════════════════════════════════════════════
- 
-@router.get(
-    "/{invoice_id}/tax-invoice",
-    response_model=GSTTaxInvoiceResponse,
-    status_code=status.HTTP_200_OK,
-    dependencies=[_module, _accountant],
-    summary=(
-        "Get GST-compliant Tax Invoice data for an invoice. "
-        "Returns GSTIN, PAN, HSN/SAC codes, and CGST/SGST/IGST split per line."
-    ),
-    description=(
-        "Read-only. Assembles the full Tax Invoice structure required for "
-        "GST-registered schools. When is_gst_applicable=False (school has no GSTIN), "
-        "the response still returns a valid structure but the frontend should "
-        "render it as a plain fee receipt instead of a Tax Invoice. "
-        "GSTIN and PAN are sourced from schools.configuration JSONB. "
-        "HSN/SAC codes and GST type per line are snapshots from the time "
-        "the invoice was generated — they do not change if fee_components "
-        "are updated later."
-    ),
-)
-async def get_tax_invoice(
-    invoice_id: int,
-    current_user: CurrentUser,
-    svc: Annotated[GSTInvoiceService, Depends(_gst_svc)],
-) -> GSTTaxInvoiceResponse:
-    try:
-        data = await svc.get_tax_invoice(
-            invoice_id=invoice_id,
-            school_id=_sid(current_user),
-        )
-    except ResourceNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
- 
-    return GSTTaxInvoiceResponse(
-        invoice_id=data["invoice_id"],
-        school_id=data["school_id"],
-        is_gst_applicable=data["is_gst_applicable"],
-        gst_type_used=data["gst_type_used"],
-        school_gst_info=data["school_gst_info"],
-        invoice_header=data["invoice_header"],
-        line_items=data["line_items"],
-        totals=data["totals"],
-    )
- 
 
 @router.get(
     "/{invoice_id}",
@@ -499,192 +324,3 @@ async def cancel_invoice(
     except InvoiceTerminalError as e:
         raise HTTPException(status_code=409, detail=str(e))
     return InvoiceResponse.model_validate(invoice)
-
- 
-# ════════════════════════════════════════════════════════════════════════════
-# POST /invoices/{invoice_id}/waive — Apply emergency waiver
-# ════════════════════════════════════════════════════════════════════════════
- 
-@router.post(
-    "/invoices/{invoice_id}/waive",
-    response_model=FeeWaiverResponse,
-    status_code=status.HTTP_200_OK,
-    dependencies=[_module, _admin],
-    summary=(
-        "Apply an emergency fee waiver to an outstanding invoice. "
-        "Permanently reduces invoice.total_amount by waiver_amount."
-    ),
-    description=(
-        "Admin-only. Distinct from discounts (which apply at generation time). "
-        "Creates an audit record (invoice_waivers) with the approver, reason, "
-        "and a snapshot of the invoice state before the waiver. "
-        "If the waiver reduces balance_due to 0, the invoice status becomes 'paid'. "
-        "Terminal invoices (paid/cancelled) cannot receive a waiver. "
-        "Draft invoices must be issued first."
-    ),
-)
-async def apply_waiver(
-    invoice_id: int,
-    body: FeeWaiverRequest,
-    current_user: CurrentUser,
-    svc: Annotated[FeeWaiverService, Depends(_svc)],
-) -> FeeWaiverResponse:
-    school_id = _sid(current_user)
- 
-    try:
-        waiver, invoice = await svc.apply_waiver(
-            school_id=school_id,
-            invoice_id=invoice_id,
-            waiver_amount=body.waiver_amount,
-            waiver_reason=body.waiver_reason,
-            approved_by=body.approved_by,
-            created_by=str(current_user["user_id"]),
-        )
-    except ResourceNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except InvoiceTerminalError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        )
- 
-    return FeeWaiverResponse(
-        waiver_id=waiver.id,
-        invoice_id=invoice_id,
-        waiver_amount=waiver.waiver_amount,
-        waiver_reason=waiver.waiver_reason,
-        approved_by=str(body.approved_by),
-        created_at=waiver.created_at,
-        invoice_total_before=waiver.invoice_total_before,
-        invoice_balance_before=waiver.invoice_balance_before,
-        new_total_amount=Decimal(str(invoice.total_amount)),
-        new_balance_due=Decimal(str(invoice.balance_due or "0")),
-        new_invoice_status=invoice.status,
-    )
- 
- 
-# ════════════════════════════════════════════════════════════════════════════
-# GET /invoices/{invoice_id}/waivers — List waivers for an invoice
-# ════════════════════════════════════════════════════════════════════════════
- 
-@router.get(
-    "/invoices/{invoice_id}/waivers",
-    response_model=list[InvoiceWaiverRecord],
-    dependencies=[_module, _accountant],
-    summary="List all waivers applied to a specific invoice.",
-)
-async def list_invoice_waivers(
-    invoice_id: int,
-    current_user: CurrentUser,
-    svc: Annotated[FeeWaiverService, Depends(_svc)],
-) -> list[InvoiceWaiverRecord]:
-    waivers = await svc.list_waivers_for_invoice(
-        invoice_id=invoice_id,
-        school_id=_sid(current_user),
-    )
-    return [InvoiceWaiverRecord.model_validate(w) for w in waivers]
- 
- 
-# ════════════════════════════════════════════════════════════════════════════
-# GET /waivers — School-level waiver report
-# ════════════════════════════════════════════════════════════════════════════
- 
-@router.get(
-    "/waivers",
-    response_model=PaginatedResponse[InvoiceWaiverRecord],
-    dependencies=[_module, _accountant],
-    summary=(
-        "List all fee waivers granted in a school. "
-        "Used by concession report and principal audit."
-    ),
-)
-async def list_school_waivers(
-    current_user: CurrentUser,
-    svc: Annotated[FeeWaiverService, Depends(_svc)],
-    academic_year_id: int | None = Query(None),
-    pagination: dict = Depends(get_pagination_params),
-) -> PaginatedResponse[InvoiceWaiverRecord]:
-    waivers = await svc.list_waivers_for_school(
-        school_id=_sid(current_user),
-        academic_year_id=academic_year_id,
-        offset=pagination["offset"],
-        limit=pagination["limit"],
-    )
-    return PaginatedResponse(
-        total=len(waivers),
-        limit=pagination["limit"],
-        offset=pagination["offset"],
-        items=[InvoiceWaiverRecord.model_validate(w) for w in waivers],
-    )
-
-
-"""
-Gap 16 Router Patch — POST /invoices/generate-annual
-"""
-from pydantic import Field
-from app.modules.finance.services.annual_invoice_service import AnnualInvoiceService
-
-router = APIRouter(prefix="/invoices", tags=["Finance — Invoices"])
-
-DB: TypeAlias = Annotated[AsyncSession, Depends(get_db)]
-CurrentUser: TypeAlias = Annotated[dict, Depends(get_current_user)]
-
-
-
-
-class AnnualInvoiceRequest(BaseSchema):
-    """Body for POST /invoices/generate-annual"""
-    student_id: int
-    academic_year_id: int
-
-
-class AnnualInvoiceResponse(BaseSchema):
-    invoice_id: int
-    invoice_number: str
-    total_amount: Decimal
-    balance_due: Decimal
-    already_existed: bool
-    student_id: int
-    academic_year_id: int
-    terms_included: list[int] = Field(
-        default_factory=list,
-        description="IDs of all fee_terms included in this annual invoice.",
-    )
-
-
-@router.post(
-    "/generate-annual",
-    response_model=AnnualInvoiceResponse,
-    status_code=status.HTTP_201_CREATED,
-    dependencies=[_module, _accountant],
-    summary=(
-        "Generate a single composite annual invoice covering ALL fee terms. "
-        "Requires payment_mode='annual_upfront' in school policy."
-    ),
-    description=(
-        "Creates ONE invoice aggregating all template components for the year. "
-        "applicable_terms restrictions are ignored — every component is charged once. "
-        "fee_term_id=NULL on the invoice (covers all terms). "
-        "Idempotent — returns existing invoice if already generated. "
-        "Raises 422 if payment_mode is not 'annual_upfront'."
-    ),
-)
-async def generate_annual_invoice(
-    body: AnnualInvoiceRequest,
-    current_user: CurrentUser,
-    svc: Annotated[AnnualInvoiceService, Depends(_svc)],
-) -> AnnualInvoiceResponse:
-    try:
-        result = await svc.generate_annual_invoice(
-            school_id=_sid(current_user),
-            student_id=body.student_id,
-            academic_year_id=body.academic_year_id,
-            requested_by=str(current_user["user_id"]),
-        )
-    except ResourceNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-
-    return AnnualInvoiceResponse(**result)

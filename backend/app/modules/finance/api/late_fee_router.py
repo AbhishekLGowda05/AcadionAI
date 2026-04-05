@@ -25,8 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ResourceNotFoundError
 from app.db.session import get_db
-from app.dependencies.auth import get_current_user, require_role
-from app.dependencies.module_guard import require_module
+from app.dependencies import get_current_user, require_module, require_role
 from app.dependencies.pagination import get_pagination_params
 from app.modules.finance.schemas.base import PaginatedResponse
 from app.modules.finance.schemas.late_fee import (
@@ -45,8 +44,8 @@ CurrentUser: TypeAlias = Annotated[dict, Depends(get_current_user)]
 DB: TypeAlias = Annotated[AsyncSession, Depends(get_db)]
 
 _module = Depends(require_module("finance"))
-_admin_or_accountant = Depends(require_role(["school_admin", "accountant"]))
-_admin = Depends(require_role(["school_admin"]))
+_admin_or_accountant = Depends(require_role("admin", "accountant"))
+_admin = Depends(require_role("admin"))
 
 
 def _svc(db: DB) -> LateFeeService:
@@ -161,7 +160,7 @@ async def waive_late_fee(
     """
     LateFeeWaiveRequest has one field: waiver_reason: str (min 10 chars, mandatory).
     The invoice total_amount is NOT changed.
-    Only school_admin can waive — accountant cannot waive without admin approval.
+    Only admin can waive — accountant cannot waive without admin approval.
     """
     school_id = _sid(current_user)
     user_id = str(current_user["user_id"])

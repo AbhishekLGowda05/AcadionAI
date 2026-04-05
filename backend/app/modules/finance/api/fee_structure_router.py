@@ -20,8 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import DuplicateResourceError, ResourceNotFoundError
 from app.dependencies.pagination import get_pagination_params
 from app.db.session import get_db
-from app.dependencies.auth import get_current_user, require_role
-from app.dependencies.module_guard import require_module
+from app.dependencies import get_current_user, require_module, require_role
 from app.modules.finance.exceptions import (
     AnnualComponentMissingTermsError,
     ComponentTypeMismatchError,
@@ -52,16 +51,13 @@ from app.modules.finance.schemas.fee_structure import (
 )
 from app.modules.finance.services.fee_structure_service import FeeStructureService
 
-from app.modules.finance.schemas.fee_clone import FeeCloneRequest, FeeCloneResult
-from app.modules.finance.services.fee_clone_service import FeeCloneService
-
 router = APIRouter(prefix="/fee-structure", tags=["Finance — Fee Structure"])
 
 DB: TypeAlias = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser: TypeAlias = Annotated[dict, Depends(get_current_user)]
 _module = Depends(require_module("finance"))
-_admin_or_accountant = Depends(require_role(["school_admin", "accountant"]))
-_admin = Depends(require_role(["school_admin"]))
+_admin_or_accountant = Depends(require_role("admin", "accountant"))
+_admin = Depends(require_role("admin"))
 
 
 # Router-local schema (no equivalent in schemas file)
@@ -73,11 +69,6 @@ class TemplateComponentReorderRequest(BaseModel):
 def _svc(db: DB) -> FeeStructureService:
     return FeeStructureService(db)
 
-def _clone_svc(db: DB) -> FeeCloneService:
-    return FeeCloneService(db)
-
-def _sid(cu: CurrentUser) -> int:
-    return cu["school_id"]
 
 def _school_id(current_user: CurrentUser) -> int:
     return current_user["school_id"]
@@ -182,8 +173,8 @@ async def update_fee_component(
 
 @router.delete(
     "/fee-components/{component_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[_module, _admin],
     summary="Deactivate a fee component",
 )
@@ -368,8 +359,8 @@ async def update_fee_template(
 
 @router.delete(
     "/fee-templates/{template_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[_module, _admin],
     summary="Deactivate a fee template",
 )
@@ -439,8 +430,8 @@ async def update_template_component(
 
 @router.delete(
     "/fee-templates/{template_id}/components/{line_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[_module, _admin],
     summary="Remove a component line from a template",
 )
@@ -458,8 +449,8 @@ async def remove_template_component(
 
 @router.post(
     "/fee-templates/{template_id}/components/reorder",
-    status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[_module, _admin],
     summary="Reorder component lines in a template",
 )
@@ -567,8 +558,8 @@ async def update_class_fee_assignment(
 
 @router.delete(
     "/class-fee-assignments/{assignment_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
+    status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[_module, _admin],
     summary="Deactivate a class fee assignment",
 )
@@ -659,43 +650,3 @@ async def update_fee_payment_policy(
     except PolicyLockedError as e:
         raise HTTPException(status_code=409, detail=str(e))
     return FeePaymentPolicyResponse.model_validate(policy)
-
- 
-@router.post(
-    "/clone-year",
-    response_model=FeeCloneResult,
-    status_code=status.HTTP_200_OK,
-    dependencies=[_module, _admin],
-    summary=(
-        "Clone the entire fee structure (templates, components, terms, class assignments) "
-        "from one academic year to another with an optional price increase."
-    ),
-    description=(
-        "Admin-only. Copies all active fee templates, their component amounts "
-        "(multiplied by price_increase_pct), fee terms (with dates offset to the "
-        "new year), and class-to-template assignments. "
-        "Fee components are shared across years and are NOT cloned. "
-        "FeePaymentPolicy is NOT cloned — create it fresh for the new year. "
-        "Existing templates/terms in the target year are skipped (idempotent)."
-    ),
-)
-async def clone_fee_year(
-    body: FeeCloneRequest,
-    current_user: CurrentUser,
-    svc: Annotated[FeeCloneService, Depends(_clone_svc)],
-) -> FeeCloneResult:
-    try:
-        result = await svc.clone_year(
-            school_id=_sid(current_user),
-            source_year_id=body.source_academic_year_id,
-            target_year_id=body.target_academic_year_id,
-            price_increase_pct=body.price_increase_pct,
-        )
-    except ResourceNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        )
- 
-    return result

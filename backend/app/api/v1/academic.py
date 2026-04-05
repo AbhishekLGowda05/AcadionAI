@@ -12,11 +12,11 @@ Comprehensive REST API for all academic structure management including:
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Body, Depends, Query, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import get_current_user, get_db
-from app.core.exceptions import ResourceNotFoundError
+from app.dependencies import get_current_user, get_db, require_module
 from app.modules.academic.schemas import (
     # Phase 1
     StreamCreate,
@@ -156,17 +156,39 @@ from app.modules.academic.services import (
     StudentReportCardService,
 )
 
-router = APIRouter(prefix="/academic", tags=["Academic"])
 
-# Type aliases
+class JwtUserClaims(BaseModel):
+    """Validated JWT-derived identity (not exposed in API responses)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    user_id: str
+    email: str = ""
+    school_id: str | int | None = None
+    role: str
+    is_active: bool = True
+    exp: int | None = None
+
+
+async def get_jwt_user_claims(
+    user: dict[str, Any] = Depends(get_current_user),
+) -> JwtUserClaims:
+    return JwtUserClaims.model_validate(user)
+
+
+router = APIRouter(
+    prefix="/academic",
+    tags=["Academic"],
+    dependencies=[Depends(require_module("academic"))],
+)
 
 
 # ===========================================================================
 # Helper to extract school_id from current user
 # ===========================================================================
-def get_school_id(user: dict) -> int:
+def get_school_id(user: JwtUserClaims) -> str | int | None:
     """Extract school_id from JWT payload."""
-    return user["school_id"]
+    return user.school_id
 
 
 # ===========================================================================
@@ -183,7 +205,7 @@ def get_school_id(user: dict) -> int:
 async def create_stream(
     data: StreamCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StreamResponse:
     svc = StreamService(db)
     stream = await svc.create_stream(get_school_id(user), data.model_dump())
@@ -197,7 +219,7 @@ async def create_stream(
 )
 async def list_streams(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     is_active: bool | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -217,7 +239,7 @@ async def list_streams(
 async def get_stream(
     stream_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StreamResponse:
     svc = StreamService(db)
     stream = await svc.get_stream(stream_id, get_school_id(user))
@@ -233,7 +255,7 @@ async def update_stream(
     stream_id: int,
     data: StreamUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StreamResponse:
     svc = StreamService(db)
     stream = await svc.update_stream(
@@ -252,7 +274,7 @@ async def update_stream(
 async def delete_stream(
     stream_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = StreamService(db)
     await svc.delete_stream(stream_id, get_school_id(user))
@@ -272,7 +294,7 @@ async def delete_stream(
 async def create_subject(
     data: SubjectCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> SubjectResponse:
     svc = SubjectService(db)
     subject = await svc.create_subject(get_school_id(user), data.model_dump())
@@ -286,10 +308,10 @@ async def create_subject(
 )
 async def list_subjects(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     is_active: bool | None = Query(None),
     is_compulsory: bool | None = Query(None),
-    category: str | None = Query(None),
+    category: str | None = Query(None, max_length=100),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> list[SubjectResponse]:
@@ -314,7 +336,7 @@ async def list_subjects(
 async def bulk_create_subjects(
     data: SubjectBulkCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[SubjectResponse]:
     svc = SubjectService(db)
     subjects = await svc.bulk_create_subjects(
@@ -332,7 +354,7 @@ async def bulk_create_subjects(
 async def list_classes_for_subject(
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[SubjectClassResponse]:
     svc = SubjectService(db)
     rows = await svc.list_classes_for_subject(subject_id, get_school_id(user))
@@ -347,7 +369,7 @@ async def list_classes_for_subject(
 async def get_subject(
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> SubjectResponse:
     svc = SubjectService(db)
     subject = await svc.get_subject(subject_id, get_school_id(user))
@@ -363,7 +385,7 @@ async def update_subject(
     subject_id: int,
     data: SubjectUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> SubjectResponse:
     svc = SubjectService(db)
     subject = await svc.update_subject(
@@ -382,7 +404,7 @@ async def update_subject(
 async def delete_subject(
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = SubjectService(db)
     await svc.delete_subject(subject_id, get_school_id(user))
@@ -401,7 +423,7 @@ async def delete_subject(
 async def list_stream_subjects(
     stream_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[StreamSubjectResponse]:
     svc = StreamSubjectService(db)
     mappings = await svc.list_by_stream(stream_id, get_school_id(user))
@@ -417,7 +439,7 @@ async def list_stream_subjects(
 async def create_stream_subject(
     data: StreamSubjectCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StreamSubjectResponse:
     svc = StreamSubjectService(db)
     mapping = await svc.create_mapping(get_school_id(user), data.model_dump())
@@ -435,7 +457,7 @@ async def delete_stream_subject(
     stream_id: int,
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = StreamSubjectService(db)
     await svc.delete_mapping(stream_id, subject_id, get_school_id(user))
@@ -455,7 +477,7 @@ async def delete_stream_subject(
 async def create_class(
     data: ClassCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassResponse:
     svc = ClassService(db)
     cls = await svc.create_class(get_school_id(user), data.model_dump())
@@ -469,7 +491,7 @@ async def create_class(
 )
 async def list_classes(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     grade_level: int | None = Query(None),
     stream_id: int | None = Query(None),
@@ -499,7 +521,7 @@ async def list_classes(
 async def bulk_create_classes(
     data: ClassBulkCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[ClassResponse]:
     svc = ClassService(db)
     classes = await svc.bulk_create_classes(
@@ -517,7 +539,7 @@ async def bulk_create_classes(
 async def get_class(
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassResponse:
     svc = ClassService(db)
     cls = await svc.get_class(class_id, get_school_id(user))
@@ -533,7 +555,7 @@ async def update_class(
     class_id: int,
     data: ClassUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassResponse:
     svc = ClassService(db)
     cls = await svc.update_class(
@@ -552,7 +574,7 @@ async def update_class(
 async def delete_class(
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ClassService(db)
     await svc.delete_class(class_id, get_school_id(user))
@@ -566,7 +588,7 @@ async def delete_class(
 async def list_students_in_class(
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> list[ClassStudentResponse]:
@@ -585,7 +607,7 @@ async def list_students_in_class(
 async def get_class_summary(
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassSummaryResponse:
     svc = ClassService(db)
     data = await svc.get_class_summary(class_id, get_school_id(user))
@@ -601,7 +623,7 @@ async def assign_class_teacher(
     class_id: int,
     body: AssignClassTeacherRequest,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassResponse:
     svc = ClassService(db)
     cls = await svc.assign_class_teacher(
@@ -623,7 +645,7 @@ async def assign_class_teacher(
 async def list_class_subjects(
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[ClassSubjectResponse]:
     svc = ClassSubjectService(db)
     mappings = await svc.list_by_class(class_id, get_school_id(user))
@@ -639,7 +661,7 @@ async def list_class_subjects(
 async def create_class_subject(
     data: ClassSubjectCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassSubjectResponse:
     svc = ClassSubjectService(db)
     mapping = await svc.create_class_subject(get_school_id(user), data.model_dump())
@@ -655,7 +677,7 @@ async def update_class_subject(
     class_subject_id: int,
     data: ClassSubjectUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassSubjectResponse:
     svc = ClassSubjectService(db)
     mapping = await svc.update_class_subject(
@@ -674,7 +696,7 @@ async def update_class_subject(
 async def delete_class_subject(
     class_subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ClassSubjectService(db)
     await svc.delete_class_subject(class_subject_id, get_school_id(user))
@@ -694,7 +716,7 @@ async def delete_class_subject(
 async def create_period(
     data: ClassPeriodCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassPeriodResponse:
     svc = ClassPeriodService(db)
     period = await svc.create_period(get_school_id(user), data.model_dump())
@@ -708,9 +730,9 @@ async def create_period(
 )
 async def list_periods(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
-    period_type: str | None = Query(None),
+    period_type: str | None = Query(None, max_length=50),
     is_active: bool | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -735,7 +757,7 @@ async def list_periods(
 async def get_period(
     period_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassPeriodResponse:
     svc = ClassPeriodService(db)
     period = await svc.get_period(period_id, get_school_id(user))
@@ -751,7 +773,7 @@ async def update_period(
     period_id: int,
     data: ClassPeriodUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassPeriodResponse:
     svc = ClassPeriodService(db)
     period = await svc.update_period(
@@ -770,7 +792,7 @@ async def update_period(
 async def delete_period(
     period_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ClassPeriodService(db)
     await svc.delete_period(period_id, get_school_id(user))
@@ -790,7 +812,7 @@ async def delete_period(
 async def create_curriculum(
     data: CurriculumStructureCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CurriculumStructureResponse:
     svc = CurriculumStructureService(db)
     curriculum = await svc.create_curriculum(get_school_id(user), data.model_dump())
@@ -804,7 +826,7 @@ async def create_curriculum(
 )
 async def list_curricula(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     grade_level: int | None = Query(None),
     subject_id: int | None = Query(None),
@@ -833,7 +855,7 @@ async def list_curricula(
 async def get_curriculum(
     curriculum_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CurriculumStructureResponse:
     svc = CurriculumStructureService(db)
     curriculum = await svc.get_curriculum(curriculum_id, get_school_id(user))
@@ -849,7 +871,7 @@ async def update_curriculum(
     curriculum_id: int,
     data: CurriculumStructureUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CurriculumStructureResponse:
     svc = CurriculumStructureService(db)
     curriculum = await svc.update_curriculum(
@@ -866,7 +888,7 @@ async def update_curriculum(
 async def delete_curriculum(
     curriculum_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = CurriculumStructureService(db)
     await svc.delete_curriculum(curriculum_id, get_school_id(user))
@@ -886,7 +908,7 @@ async def delete_curriculum(
 async def create_teaching_plan_template(
     data: TeachingPlanTemplateCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> TeachingPlanTemplateResponse:
     svc = TeachingPlanTemplateService(db)
     template = await svc.create_template(get_school_id(user), data.model_dump())
@@ -900,7 +922,7 @@ async def create_teaching_plan_template(
 )
 async def list_teaching_plan_templates(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     subject_id: int | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -920,7 +942,7 @@ async def list_teaching_plan_templates(
 async def get_teaching_plan_template(
     template_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> TeachingPlanTemplateResponse:
     svc = TeachingPlanTemplateService(db)
     template = await svc.get_template(template_id, get_school_id(user))
@@ -936,7 +958,7 @@ async def update_teaching_plan_template(
     template_id: int,
     data: TeachingPlanTemplateUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> TeachingPlanTemplateResponse:
     svc = TeachingPlanTemplateService(db)
     template = await svc.update_template(
@@ -953,7 +975,7 @@ async def update_teaching_plan_template(
 async def delete_teaching_plan_template(
     template_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = TeachingPlanTemplateService(db)
     await svc.delete_template(template_id, get_school_id(user))
@@ -973,7 +995,7 @@ async def delete_teaching_plan_template(
 async def create_teaching_plan(
     data: TeachingPlanCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> TeachingPlanResponse:
     svc = TeachingPlanService(db)
     plan = await svc.create_plan(get_school_id(user), data.model_dump())
@@ -987,12 +1009,12 @@ async def create_teaching_plan(
 )
 async def list_teaching_plans(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     teacher_id: int | None = Query(None),
     academic_year_id: int | None = Query(None),
     subject_id: int | None = Query(None),
     class_id: int | None = Query(None),
-    status: str | None = Query(None),
+    status: str | None = Query(None, max_length=50),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> list[TeachingPlanResponse]:
@@ -1018,7 +1040,7 @@ async def list_teaching_plans(
 async def get_teaching_plan(
     plan_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> TeachingPlanResponse:
     svc = TeachingPlanService(db)
     plan = await svc.get_plan(plan_id, get_school_id(user))
@@ -1034,7 +1056,7 @@ async def update_teaching_plan(
     plan_id: int,
     data: TeachingPlanUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> TeachingPlanResponse:
     svc = TeachingPlanService(db)
     plan = await svc.update_plan(
@@ -1051,7 +1073,7 @@ async def update_teaching_plan(
 async def delete_teaching_plan(
     plan_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = TeachingPlanService(db)
     await svc.delete_plan(plan_id, get_school_id(user))
@@ -1071,7 +1093,7 @@ async def delete_teaching_plan(
 async def create_syllabus_coverage(
     data: SyllabusCoverageCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> SyllabusCoverageResponse:
     svc = SyllabusCoverageService(db)
     coverage = await svc.create_coverage(get_school_id(user), data.model_dump())
@@ -1086,10 +1108,10 @@ async def create_syllabus_coverage(
 async def list_syllabus_coverage_by_curriculum(
     curriculum_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     class_id: int | None = Query(None),
     teacher_id: int | None = Query(None),
-    status: str | None = Query(None),
+    status: str | None = Query(None, max_length=50),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> list[SyllabusCoverageResponse]:
@@ -1114,8 +1136,8 @@ async def list_syllabus_coverage_by_curriculum(
 async def list_syllabus_coverage_by_class(
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
-    status: str | None = Query(None),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
+    status: str | None = Query(None, max_length=50),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> list[SyllabusCoverageResponse]:
@@ -1138,7 +1160,7 @@ async def list_syllabus_coverage_by_class(
 async def get_syllabus_coverage(
     coverage_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> SyllabusCoverageResponse:
     svc = SyllabusCoverageService(db)
     coverage = await svc.get_coverage(coverage_id, get_school_id(user))
@@ -1154,7 +1176,7 @@ async def update_syllabus_coverage(
     coverage_id: int,
     data: SyllabusCoverageUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> SyllabusCoverageResponse:
     svc = SyllabusCoverageService(db)
     coverage = await svc.update_coverage(
@@ -1171,7 +1193,7 @@ async def update_syllabus_coverage(
 async def delete_syllabus_coverage(
     coverage_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = SyllabusCoverageService(db)
     await svc.delete_coverage(coverage_id, get_school_id(user))
@@ -1185,7 +1207,7 @@ async def get_coverage_summary(
     curriculum_id: int,
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> dict:
     svc = SyllabusCoverageService(db)
     return await svc.get_coverage_summary(curriculum_id, get_school_id(user), class_id)
@@ -1205,7 +1227,7 @@ async def get_coverage_summary(
 async def create_exam_type(
     data: ExamTypeCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ExamTypeResponse:
     svc = ExamTypeService(db)
     exam_type = await svc.create_exam_type(get_school_id(user), data.model_dump())
@@ -1219,7 +1241,7 @@ async def create_exam_type(
 )
 async def list_exam_types(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> list[ExamTypeResponse]:
@@ -1238,7 +1260,7 @@ async def list_exam_types(
 async def get_exam_type(
     exam_type_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ExamTypeResponse:
     svc = ExamTypeService(db)
     exam_type = await svc.get_exam_type(exam_type_id, get_school_id(user))
@@ -1254,7 +1276,7 @@ async def update_exam_type(
     exam_type_id: int,
     data: ExamTypeUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ExamTypeResponse:
     svc = ExamTypeService(db)
     exam_type = await svc.update_exam_type(
@@ -1271,7 +1293,7 @@ async def update_exam_type(
 async def delete_exam_type(
     exam_type_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ExamTypeService(db)
     await svc.delete_exam_type(exam_type_id, get_school_id(user))
@@ -1291,8 +1313,8 @@ async def delete_exam_type(
 async def create_exam(
     data: ExamCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
-    class_ids: list[int] | None = Query(None),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
+    class_ids: list[int] | None = Query(None, max_length=200),
 ) -> ExamResponse:
     svc = ExamService(db)
     exam = await svc.create_exam(
@@ -1308,7 +1330,7 @@ async def create_exam(
 )
 async def list_exams(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     exam_type_id: int | None = Query(None),
     is_active: bool | None = Query(None),
@@ -1337,7 +1359,7 @@ async def list_exams(
 async def list_exams_by_class(
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -1361,7 +1383,7 @@ async def list_exams_by_class(
 async def get_exams_kpi(
     academic_year_id: int = Query(...),
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ExamKPIResponse:
     svc = ExamService(db)
     data = await svc.get_exams_kpi(get_school_id(user), academic_year_id)
@@ -1376,7 +1398,7 @@ async def get_exams_kpi(
 async def get_exam(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ExamResponse:
     svc = ExamService(db)
     exam = await svc.get_exam(exam_id, get_school_id(user))
@@ -1392,7 +1414,7 @@ async def update_exam(
     exam_id: int,
     data: ExamUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ExamResponse:
     svc = ExamService(db)
     exam = await svc.update_exam(
@@ -1409,7 +1431,7 @@ async def update_exam(
 async def publish_exam(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ExamResponse:
     svc = ExamService(db)
     exam = await svc.publish_exam(exam_id, get_school_id(user))
@@ -1424,7 +1446,7 @@ async def publish_exam(
 async def delete_exam(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ExamService(db)
     await svc.delete_exam(exam_id, get_school_id(user))
@@ -1443,7 +1465,7 @@ async def delete_exam(
 async def list_exam_classes(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[ExamClassMappingResponse]:
     svc = ExamClassMappingService(db)
     mappings = await svc.list_by_exam(exam_id, get_school_id(user))
@@ -1459,7 +1481,7 @@ async def list_exam_classes(
 async def add_exam_class_mapping(
     data: ExamClassMappingCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ExamClassMappingResponse:
     svc = ExamClassMappingService(db)
     mapping = await svc.add_mapping(get_school_id(user), data.model_dump())
@@ -1475,7 +1497,7 @@ async def remove_exam_class_mapping(
     exam_id: int,
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ExamClassMappingService(db)
     await svc.remove_mapping(exam_id, class_id, get_school_id(user))
@@ -1495,7 +1517,7 @@ async def remove_exam_class_mapping(
 async def create_mark(
     data: MarkCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> MarkResponse:
     svc = MarkService(db)
     mark = await svc.create_mark(get_school_id(user), data.model_dump())
@@ -1510,7 +1532,7 @@ async def create_mark(
 async def get_marks_kpi(
     academic_year_id: int = Query(...),
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> MarksKPIResponse:
     svc = MarkService(db)
     data = await svc.get_marks_kpi(get_school_id(user), academic_year_id)
@@ -1525,7 +1547,7 @@ async def get_marks_kpi(
 async def get_mark(
     mark_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> MarkResponse:
     svc = MarkService(db)
     mark = await svc.get_mark(mark_id, get_school_id(user))
@@ -1541,7 +1563,7 @@ async def list_marks_by_student_exam(
     student_id: int,
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[MarkResponse]:
     svc = MarkService(db)
     marks = await svc.list_by_student_exam(student_id, exam_id, get_school_id(user))
@@ -1557,7 +1579,7 @@ async def list_marks_by_exam_subject(
     exam_id: int,
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> list[MarkResponse]:
@@ -1577,7 +1599,7 @@ async def update_mark(
     mark_id: int,
     data: MarkUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> MarkResponse:
     svc = MarkService(db)
     mark = await svc.update_mark(
@@ -1594,7 +1616,7 @@ async def update_mark(
 async def delete_mark(
     mark_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = MarkService(db)
     await svc.delete_mark(mark_id, get_school_id(user))
@@ -1605,9 +1627,9 @@ async def delete_mark(
     summary="Bulk insert/update marks",
 )
 async def bulk_upsert_marks(
-    data: list[MarkBulkEntry],
+    data: Annotated[list[MarkBulkEntry], Body(max_length=500)],
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> dict:
     svc = MarkService(db)
     count = await svc.bulk_upsert_marks(
@@ -1625,7 +1647,7 @@ async def get_subject_statistics(
     exam_id: int,
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> SubjectStatisticsResponse:
     svc = MarkService(db)
     stats = await svc.get_subject_statistics(get_school_id(user), exam_id, subject_id)
@@ -1640,7 +1662,7 @@ async def get_subject_statistics(
 async def auto_assign_grade(
     mark_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
 ) -> MarkResponse:
     svc = MarkService(db)
@@ -1659,7 +1681,7 @@ async def get_marks_entry_status(
     exam_id: int,
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> MarksStatusResponse:
     svc = MarkService(db)
     data = await svc.get_marks_entry_status(exam_id, class_id, get_school_id(user))
@@ -1675,7 +1697,7 @@ async def get_class_ranklist(
     exam_id: int,
     class_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[RanklistEntryResponse]:
     svc = MarkService(db)
     rows = await svc.compute_class_ranklist(exam_id, class_id, get_school_id(user))
@@ -1691,7 +1713,7 @@ async def get_class_exam_performance(
     class_id: int,
     academic_year_id: int = Query(...),
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ClassPerformanceBarResponse:
     svc = MarkService(db)
     items = await svc.get_class_exam_performance(
@@ -1711,7 +1733,7 @@ async def get_student_subject_progression(
     student_id: int,
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StudentProgressionResponse:
     svc = MarkService(db)
     items = await svc.get_student_subject_progression(
@@ -1731,7 +1753,7 @@ async def get_class_subject_trend(
     class_id: int,
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> SubjectTrendResponse:
     svc = MarkService(db)
     items = await svc.get_class_subject_trend(
@@ -1751,7 +1773,7 @@ async def get_student_exam_marks(
     student_id: int,
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[StudentExamMarksResponse]:
     svc = MarkService(db)
     rows = await svc.get_student_exam_marks(
@@ -1774,7 +1796,7 @@ async def get_student_exam_marks(
 async def create_grading_scale(
     data: GradingScaleCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> GradingScaleResponse:
     svc = GradingScaleService(db)
     scale = await svc.create_scale(get_school_id(user), data.model_dump())
@@ -1788,7 +1810,7 @@ async def create_grading_scale(
 )
 async def list_grading_scales(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     is_active: bool | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
@@ -1813,7 +1835,7 @@ async def list_grading_scales(
 async def get_grading_scale(
     scale_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> GradingScaleResponse:
     svc = GradingScaleService(db)
     scale = await svc.get_scale(scale_id, get_school_id(user))
@@ -1829,7 +1851,7 @@ async def update_grading_scale(
     scale_id: int,
     data: GradingScaleUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> GradingScaleResponse:
     svc = GradingScaleService(db)
     scale = await svc.update_scale(
@@ -1846,7 +1868,7 @@ async def update_grading_scale(
 async def delete_grading_scale(
     scale_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = GradingScaleService(db)
     await svc.delete_scale(scale_id, get_school_id(user))
@@ -1866,7 +1888,7 @@ async def delete_grading_scale(
 async def create_grade_definition(
     data: GradeDefinitionCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> GradeDefinitionResponse:
     svc = GradeDefinitionService(db)
     definition = await svc.create_definition(get_school_id(user), data.model_dump())
@@ -1880,7 +1902,7 @@ async def create_grade_definition(
 )
 async def list_grade_definitions(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -1903,7 +1925,7 @@ async def list_grade_definitions(
 async def get_grade_definition(
     definition_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> GradeDefinitionResponse:
     svc = GradeDefinitionService(db)
     definition = await svc.get_definition(definition_id, get_school_id(user))
@@ -1919,7 +1941,7 @@ async def update_grade_definition(
     definition_id: int,
     data: GradeDefinitionUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> GradeDefinitionResponse:
     svc = GradeDefinitionService(db)
     definition = await svc.update_definition(
@@ -1936,7 +1958,7 @@ async def update_grade_definition(
 async def delete_grade_definition(
     definition_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = GradeDefinitionService(db)
     await svc.delete_definition(definition_id, get_school_id(user))
@@ -1948,9 +1970,9 @@ async def delete_grade_definition(
     summary="Resolve grade for a percentage",
 )
 async def resolve_grade(
-    percentage: float,
+    percentage: float = Query(..., ge=0.0, le=100.0),
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
 ) -> GradeDefinitionResponse:
     svc = GradeDefinitionService(db)
@@ -1974,7 +1996,7 @@ async def resolve_grade(
 async def create_question(
     data: QuestionBankCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> QuestionBankResponse:
     svc = QuestionBankService(db)
     question = await svc.create_question(get_school_id(user), data.model_dump())
@@ -1988,11 +2010,11 @@ async def create_question(
 )
 async def list_questions(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     subject_id: int | None = Query(None),
-    complexity_level: str | None = Query(None),
-    question_type: str | None = Query(None),
-    topic_tag: str | None = Query(None),
+    complexity_level: str | None = Query(None, max_length=50),
+    question_type: str | None = Query(None, max_length=50),
+    topic_tag: str | None = Query(None, max_length=100),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> list[QuestionBankResponse]:
@@ -2017,7 +2039,7 @@ async def list_questions(
 async def get_question(
     question_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> QuestionBankResponse:
     svc = QuestionBankService(db)
     question = await svc.get_question(question_id, get_school_id(user))
@@ -2033,7 +2055,7 @@ async def update_question(
     question_id: int,
     data: QuestionBankUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> QuestionBankResponse:
     svc = QuestionBankService(db)
     question = await svc.update_question(
@@ -2050,7 +2072,7 @@ async def update_question(
 async def delete_question(
     question_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = QuestionBankService(db)
     await svc.delete_question(question_id, get_school_id(user))
@@ -2065,7 +2087,7 @@ async def delete_question(
 async def bulk_create_questions(
     data: QuestionBankBulkCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[QuestionBankResponse]:
     svc = QuestionBankService(db)
     questions = await svc.bulk_create_questions(
@@ -2088,7 +2110,7 @@ async def bulk_create_questions(
 async def create_objective_exam(
     data: ObjectiveExamCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamResponse:
     svc = ObjectiveExamService(db)
     exam = await svc.create_exam(
@@ -2105,7 +2127,7 @@ async def create_objective_exam(
 )
 async def list_objective_exams(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     is_published: bool | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
@@ -2130,7 +2152,7 @@ async def list_objective_exams(
 async def get_objective_exam(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamResponse:
     svc = ObjectiveExamService(db)
     exam = await svc.get_exam(exam_id, get_school_id(user))
@@ -2145,7 +2167,7 @@ async def get_objective_exam(
 async def get_objective_exam_by_key(
     exam_key: str,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamResponse:
     svc = ObjectiveExamService(db)
     exam = await svc.get_by_exam_key(exam_key)
@@ -2161,7 +2183,7 @@ async def update_objective_exam(
     exam_id: int,
     data: ObjectiveExamUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamResponse:
     svc = ObjectiveExamService(db)
     exam = await svc.update_exam(
@@ -2178,7 +2200,7 @@ async def update_objective_exam(
 async def publish_objective_exam(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamResponse:
     svc = ObjectiveExamService(db)
     exam = await svc.publish_exam(exam_id, get_school_id(user))
@@ -2193,7 +2215,7 @@ async def publish_objective_exam(
 async def delete_objective_exam(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ObjectiveExamService(db)
     await svc.delete_exam(exam_id, get_school_id(user))
@@ -2207,7 +2229,7 @@ async def delete_objective_exam(
 async def list_objective_exam_questions(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     limit: int = Query(200, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> list[ObjectiveExamQuestionResponse]:
@@ -2228,7 +2250,7 @@ async def add_objective_exam_question(
     exam_id: int,
     data: ObjectiveExamQuestionCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamQuestionResponse:
     svc = ObjectiveExamService(db)
     link = await svc.add_question(
@@ -2250,7 +2272,7 @@ async def remove_objective_exam_question(
     exam_id: int,
     question_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ObjectiveExamService(db)
     await svc.remove_question(exam_id, get_school_id(user), question_id)
@@ -2270,7 +2292,7 @@ async def remove_objective_exam_question(
 async def submit_objective_answer(
     data: StudentObjectiveAnswerCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StudentObjectiveAnswerResponse:
     svc = StudentObjectiveAnswerService(db)
     answer = await svc.submit_answer(get_school_id(user), data.model_dump())
@@ -2286,7 +2308,7 @@ async def submit_student_answer(
     exam_id: int,
     payload: StudentObjectiveAnswerCreate,  # ✅ Only accepts question_id and selected_option_id
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StudentObjectiveAnswerResponse:
     """
     Submit a single answer. 
@@ -2310,7 +2332,7 @@ async def list_student_objective_answers(
     student_id: int,
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[StudentObjectiveAnswerResponse]:
     svc = StudentObjectiveAnswerService(db)
     answers = await svc.list_by_student_exam(get_school_id(user), student_id, exam_id)
@@ -2329,7 +2351,7 @@ async def bulk_submit_student_answers(
     exam_id: int,
     payload: StudentObjectiveAnswerBulkCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[StudentObjectiveAnswerResponse]:
     """
     Bulk submit multiple answers for a student in an exam.
@@ -2360,15 +2382,6 @@ async def bulk_submit_student_answers(
         [a.model_dump() for a in payload.answers]
     )
     return [StudentObjectiveAnswerResponse.model_validate(r) for r in results]
-    # except ResourceNotFoundError as e:
-    #     logger.error(f"Resource not found: {e.detail}")
-    #     raise HTTPException(status_code=404, detail=e.detail)
-    # except InvalidDataError as e:
-    #     logger.error(f"Invalid data: {e.detail}")
-    #     raise HTTPException(status_code=400, detail=e.detail)
-    # except Exception as e:
-    #     logger.error(f"Bulk submit error: {str(e)}")
-    #     raise HTTPException(status_code=500, detail="Failed to submit answers")
 
 
 @router.get(
@@ -2381,7 +2394,7 @@ async def get_student_answer_summary(
     student_id: int,
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CorrectnessSummaryResponse:
     """
     Get the correctness summary for a student's exam attempt.
@@ -2415,7 +2428,7 @@ async def get_student_answer_summary(
 async def create_objective_exam_result(
     data: ObjectiveExamResultCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamResultResponse:
     svc = ObjectiveExamResultService(db)
     result = await svc.create_result(get_school_id(user), data.model_dump())
@@ -2430,7 +2443,7 @@ async def create_objective_exam_result(
 async def get_objective_exam_result(
     result_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamResultResponse:
     svc = ObjectiveExamResultService(db)
     result = await svc.get_result(result_id, get_school_id(user))
@@ -2446,7 +2459,7 @@ async def get_student_objective_exam_result(
     exam_id: int,
     student_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamResultResponse:
     svc = ObjectiveExamResultService(db)
     result = await svc.get_student_result(get_school_id(user), exam_id, student_id)
@@ -2461,7 +2474,7 @@ async def get_student_objective_exam_result(
 async def list_objective_exam_results(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> list[ObjectiveExamResultResponse]:
@@ -2480,7 +2493,7 @@ async def list_objective_exam_results(
 async def list_student_objective_exam_results(
     student_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> list[ObjectiveExamResultResponse]:
@@ -2501,7 +2514,7 @@ async def evaluate_student_objective_exam(
     exam_id: int,
     student_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ObjectiveExamResultResponse:
     """
     Evaluate a student's exam by:
@@ -2526,7 +2539,7 @@ async def evaluate_student_objective_exam(
 async def compute_objective_exam_ranks(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> dict:
     svc = ObjectiveExamResultService(db)
     count = await svc.compute_ranks(get_school_id(user), exam_id)
@@ -2541,7 +2554,7 @@ async def compute_objective_exam_ranks(
 async def delete_objective_exam_result(
     result_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ObjectiveExamResultService(db)
     await svc.delete_result(result_id, get_school_id(user))
@@ -2561,7 +2574,7 @@ async def delete_objective_exam_result(
 async def create_baseline_assessment(
     data: BaselineAssessmentCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> BaselineAssessmentResponse:
     svc = BaselineAssessmentService(db)
     assessment = await svc.create_assessment(get_school_id(user), data.model_dump())
@@ -2575,7 +2588,7 @@ async def create_baseline_assessment(
 )
 async def list_baseline_assessments(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     grade_level: int | None = Query(None),
     subject_id: int | None = Query(None),
@@ -2602,7 +2615,7 @@ async def list_baseline_assessments(
 async def get_baseline_assessment(
     assessment_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> BaselineAssessmentResponse:
     svc = BaselineAssessmentService(db)
     assessment = await svc.get_assessment(assessment_id, get_school_id(user))
@@ -2618,7 +2631,7 @@ async def update_baseline_assessment(
     assessment_id: int,
     data: BaselineAssessmentUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> BaselineAssessmentResponse:
     svc = BaselineAssessmentService(db)
     assessment = await svc.update_assessment(
@@ -2635,7 +2648,7 @@ async def update_baseline_assessment(
 async def delete_baseline_assessment(
     assessment_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = BaselineAssessmentService(db)
     await svc.delete_assessment(assessment_id, get_school_id(user))
@@ -2655,7 +2668,7 @@ async def delete_baseline_assessment(
 async def create_baseline_score(
     data: BaselineAssessmentScoreCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> BaselineAssessmentScoreResponse:
     svc = BaselineAssessmentScoreService(db)
     score = await svc.create_score(get_school_id(user), data.model_dump())
@@ -2670,7 +2683,7 @@ async def create_baseline_score(
 async def list_baseline_scores(
     baseline_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     student_id: int | None = Query(None),
     limit: int = Query(200, ge=1, le=500),
     offset: int = Query(0, ge=0),
@@ -2694,7 +2707,7 @@ async def list_baseline_scores(
 async def get_baseline_score(
     score_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> BaselineAssessmentScoreResponse:
     svc = BaselineAssessmentScoreService(db)
     score = await svc.get_score(score_id, get_school_id(user))
@@ -2710,7 +2723,7 @@ async def update_baseline_score(
     score_id: int,
     data: BaselineAssessmentScoreUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> BaselineAssessmentScoreResponse:
     svc = BaselineAssessmentScoreService(db)
     score = await svc.update_score(
@@ -2727,7 +2740,7 @@ async def update_baseline_score(
 async def delete_baseline_score(
     score_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = BaselineAssessmentScoreService(db)
     await svc.delete_score(score_id, get_school_id(user))
@@ -2743,7 +2756,7 @@ async def bulk_create_baseline_scores(
     baseline_id: int,
     data: BaselineScoreBulkCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[BaselineAssessmentScoreResponse]:
     svc = BaselineAssessmentScoreService(db)
     scores = await svc.bulk_create_scores(
@@ -2762,7 +2775,7 @@ async def bulk_create_baseline_scores(
 async def get_baseline_proficiency_distribution(
     baseline_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ProficiencyDistributionResponse:
     svc = BaselineAssessmentScoreService(db)
     distribution = await svc.get_proficiency_distribution(
@@ -2785,7 +2798,7 @@ async def get_baseline_proficiency_distribution(
 async def create_co_scholastic_area(
     data: CoScholasticAreaCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CoScholasticAreaResponse:
     svc = CoScholasticAreaService(db)
     area = await svc.create_area(get_school_id(user), data.model_dump())
@@ -2799,9 +2812,9 @@ async def create_co_scholastic_area(
 )
 async def list_co_scholastic_areas(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
-    area_type: str | None = Query(None),
+    area_type: str | None = Query(None, max_length=50),
     is_active: bool | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -2826,7 +2839,7 @@ async def list_co_scholastic_areas(
 async def get_co_scholastic_area(
     area_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CoScholasticAreaResponse:
     svc = CoScholasticAreaService(db)
     area = await svc.get_area(area_id, get_school_id(user))
@@ -2842,7 +2855,7 @@ async def update_co_scholastic_area(
     area_id: int,
     data: CoScholasticAreaUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CoScholasticAreaResponse:
     svc = CoScholasticAreaService(db)
     area = await svc.update_area(
@@ -2859,7 +2872,7 @@ async def update_co_scholastic_area(
 async def delete_co_scholastic_area(
     area_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = CoScholasticAreaService(db)
     await svc.delete_area(area_id, get_school_id(user))
@@ -2879,7 +2892,7 @@ async def delete_co_scholastic_area(
 async def create_co_scholastic_grade(
     data: CoScholasticGradeCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CoScholasticGradeResponse:
     svc = CoScholasticGradeService(db)
     grade = await svc.create_grade(get_school_id(user), data.model_dump())
@@ -2894,7 +2907,7 @@ async def create_co_scholastic_grade(
 async def list_student_co_scholastic_grades(
     student_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     exam_id: int | None = Query(None),
     limit: int = Query(100, ge=1, le=500),
@@ -2920,7 +2933,7 @@ async def list_student_co_scholastic_grades(
 async def list_exam_co_scholastic_grades(
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     area_id: int | None = Query(None),
     limit: int = Query(200, ge=1, le=500),
     offset: int = Query(0, ge=0),
@@ -2944,7 +2957,7 @@ async def list_exam_co_scholastic_grades(
 async def get_co_scholastic_grade(
     grade_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CoScholasticGradeResponse:
     svc = CoScholasticGradeService(db)
     grade = await svc.get_grade(grade_id, get_school_id(user))
@@ -2960,7 +2973,7 @@ async def update_co_scholastic_grade(
     grade_id: int,
     data: CoScholasticGradeUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> CoScholasticGradeResponse:
     svc = CoScholasticGradeService(db)
     grade = await svc.update_grade(
@@ -2977,7 +2990,7 @@ async def update_co_scholastic_grade(
 async def delete_co_scholastic_grade(
     grade_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = CoScholasticGradeService(db)
     await svc.delete_grade(grade_id, get_school_id(user))
@@ -2991,7 +3004,7 @@ async def delete_co_scholastic_grade(
 async def bulk_create_co_scholastic_grades(
     data: CoScholasticGradeBulkCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> list[CoScholasticGradeResponse]:
 
     svc = CoScholasticGradeService(db)
@@ -3018,7 +3031,7 @@ async def bulk_create_co_scholastic_grades(
 async def create_report_card_template(
     data: ReportCardTemplateCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ReportCardTemplateResponse:
     svc = ReportCardTemplateService(db)
     template = await svc.create_template(get_school_id(user), data.model_dump())
@@ -3032,7 +3045,7 @@ async def create_report_card_template(
 )
 async def list_report_card_templates(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     is_active: bool | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -3051,7 +3064,7 @@ async def list_report_card_templates(
 )
 async def get_default_report_card_template(
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ReportCardTemplateResponse:
     svc = ReportCardTemplateService(db)
     template = await svc.get_default_template(get_school_id(user))
@@ -3066,7 +3079,7 @@ async def get_default_report_card_template(
 async def get_report_card_template(
     template_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ReportCardTemplateResponse:
     svc = ReportCardTemplateService(db)
     template = await svc.get_template(template_id, get_school_id(user))
@@ -3082,7 +3095,7 @@ async def update_report_card_template(
     template_id: int,
     data: ReportCardTemplateUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ReportCardTemplateResponse:
     svc = ReportCardTemplateService(db)
     template = await svc.update_template(
@@ -3099,7 +3112,7 @@ async def update_report_card_template(
 async def set_default_report_card_template(
     template_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> ReportCardTemplateResponse:
     svc = ReportCardTemplateService(db)
     template = await svc.set_default(template_id, get_school_id(user))
@@ -3114,7 +3127,7 @@ async def set_default_report_card_template(
 async def delete_report_card_template(
     template_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = ReportCardTemplateService(db)
     await svc.delete_template(template_id, get_school_id(user))
@@ -3134,7 +3147,7 @@ async def delete_report_card_template(
 async def create_report_card(
     data: StudentReportCardCreate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StudentReportCardResponse:
     svc = StudentReportCardService(db)
     report = await svc.create_report(get_school_id(user), data.model_dump())
@@ -3149,7 +3162,7 @@ async def create_report_card(
 async def get_report_card(
     report_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StudentReportCardResponse:
     svc = StudentReportCardService(db)
     report = await svc.get_report(report_id, get_school_id(user))
@@ -3165,7 +3178,7 @@ async def get_student_exam_report_card(
     student_id: int,
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StudentReportCardResponse:
     svc = StudentReportCardService(db)
     report = await svc.get_by_student_exam(get_school_id(user), student_id, exam_id)
@@ -3180,7 +3193,7 @@ async def get_student_exam_report_card(
 async def list_student_report_cards(
     student_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     academic_year_id: int | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -3205,7 +3218,7 @@ async def list_class_exam_report_cards(
     class_id: int,
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
     is_published: bool | None = Query(None),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
@@ -3231,7 +3244,7 @@ async def update_report_card(
     report_id: int,
     data: StudentReportCardUpdate,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> StudentReportCardResponse:
     svc = StudentReportCardService(db)
     report = await svc.update_report(
@@ -3249,7 +3262,7 @@ async def publish_report_cards_batch(
     exam_id: int,
     data: PublishBatchRequest,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> dict:
     svc = StudentReportCardService(db)
     count = await svc.publish_batch(
@@ -3266,7 +3279,7 @@ async def compute_report_card_ranks(
     class_id: int,
     exam_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> dict:
     svc = StudentReportCardService(db)
     count = await svc.compute_ranks(get_school_id(user), class_id, exam_id)
@@ -3281,7 +3294,7 @@ async def compute_report_card_ranks(
 async def delete_report_card(
     report_id: int,
     db: AsyncSession = Depends(get_db),
-    user: dict[str, Any] = Depends(get_current_user),
+    user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> None:
     svc = StudentReportCardService(db)
     await svc.delete_report(report_id, get_school_id(user))

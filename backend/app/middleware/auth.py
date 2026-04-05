@@ -5,9 +5,10 @@ Runs on EVERY request (except health check and webhook endpoints).
 
 Responsibilities:
 - Extract Bearer token from Authorization header
-- Verify JWT signature using Supabase public key (RS256)
+- Verify JWT signature using Supabase public key (ES256 via JWKS, or HS256 legacy)
 - Decode claims: sub (user_id), school_id, role, email, exp
 - Reject expired or malformed tokens with 401
+- Validate role against the canonical ALLOWED_ROLES set
 - Attach verified claims to request.state for downstream use
 
 CRITICAL: school_id is ALWAYS extracted from the verified JWT.
@@ -16,7 +17,7 @@ Never trust school_id from request body, query params, or headers.
 Exempted paths:
 - /health
 - /docs, /redoc, /openapi.json (API documentation)
-- /webhooks/* (webhook endpoints use HMAC signature verification)
+- /api/v1/finance/webhooks/* (webhook endpoints use HMAC signature verification)
 - /auth/* (login, signup, password reset)
 
 Performance: ~1-2 ms per request (JWT verification is fast).
@@ -31,6 +32,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp
 
+from app.core.constants import ALLOWED_ROLES
 from app.core.exceptions import (
     AuthenticationError,
     InvalidTokenError,
@@ -55,7 +57,7 @@ PUBLIC_PATHS = {
 # Path prefixes that bypass authentication
 PUBLIC_PATH_PREFIXES = (
     "/api/v1/auth/",  # Login, signup, password reset
-    "/webhooks/",  # Webhook handlers (use HMAC verification)
+    "/api/v1/finance/webhooks/",  # Webhook handlers (use HMAC verification)
     "/static/",  # Static files (if any)
 )
 
@@ -108,6 +110,9 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
         """
         path = request.url.path
 
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         if path in BYPASS_PATHS or path.startswith("/static"):
             return await call_next(request)
     
@@ -142,7 +147,7 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
 
         # ---- Step 4: Verify JWT signature and expiry ----
         try:
-            payload = verify_supabase_jwt(token)
+            payload = await verify_supabase_jwt(token)
         except TokenExpiredError:
             logger.warning("Expired JWT token presented")
             return JSONResponse(
@@ -167,7 +172,20 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
             )
 
         # ---- Step 5: Extract user claims ----
-        user = extract_user_claims(payload)
+        try:
+            user = extract_user_claims(payload)
+        except InvalidTokenError:
+            logger.warning("JWT claims extraction failed — missing or invalid claims")
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Token contains invalid claims", "error_code": "INVALID_TOKEN"},
+            )
+        except Exception as exc:
+            logger.error("Unexpected error extracting JWT claims: %s", exc, exc_info=True)
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Token verification failed", "error_code": "INVALID_TOKEN"},
+            )
 
         # ---- Step 6: Validate critical claims are present ----
         if not user.get("user_id"):
@@ -185,6 +203,19 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
             return JSONResponse(
                 status_code=401,
                 content={"detail": "Token is missing school association", "error_code": "MISSING_SCHOOL_ID"},
+            )
+
+        # ---- Step 6b: Validate role against canonical ALLOWED_ROLES ----
+        user_role = user.get("role", "")
+        if user_role not in ALLOWED_ROLES:
+            logger.warning(
+                "JWT contains non-canonical role '%s' for user_id=%s — rejecting",
+                user_role,
+                user.get("user_id"),
+            )
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Token contains an invalid role", "error_code": "INVALID_ROLE"},
             )
 
         # ---- Step 7: Attach claims to request.state ----

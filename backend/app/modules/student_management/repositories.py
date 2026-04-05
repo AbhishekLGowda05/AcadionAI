@@ -28,7 +28,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Row, func, select, text, update
+from sqlalchemy import Row, func, select, update
 from sqlalchemy.orm import selectinload
 
 from app.db.base_repository import BaseRepository
@@ -76,7 +76,8 @@ class StudentRepository(BaseRepository[Student]):
 
     def _school_query(self, school_id: int):
         """Base SELECT with tenant filter applied."""
-        return select(Student).where(Student.school_id == school_id)
+        stmt = self._base_query()
+        return self._apply_school_filter(stmt, school_id)
 
     # ------------------------------------------------------------------
     # Domain-specific reads
@@ -247,7 +248,6 @@ class StudentRepository(BaseRepository[Student]):
             )
             .join(Profile, Student.user_id == Profile.user_id)
             .where(
-                Student.school_id == school_id,
                 (
                     Profile.first_name.ilike(pattern)
                     | Profile.last_name.ilike(pattern)
@@ -258,6 +258,7 @@ class StudentRepository(BaseRepository[Student]):
             .limit(limit)
             .offset(offset)
         )
+        stmt = self._apply_school_filter(stmt, school_id)
         result = await self.session.execute(stmt)
         return list(result.all())
 
@@ -285,11 +286,11 @@ class StudentRepository(BaseRepository[Student]):
             select(func.count())
             .select_from(Student)
             .where(
-                Student.school_id == school_id,
                 Student.current_class_id == class_id,
                 Student.is_active.is_(is_active),
             )
         )
+        stmt = self._apply_school_filter(stmt, school_id)
         result = await self.session.execute(stmt)
         return result.scalar() or 0
 
@@ -309,11 +310,11 @@ class StudentRepository(BaseRepository[Student]):
             select(func.count())
             .select_from(Student)
             .where(
-                Student.school_id == school_id,
                 Student.academic_status == "active",
                 Student.is_active.is_(True),
             )
         )
+        stmt = self._apply_school_filter(stmt, school_id)
         result = await self.session.execute(stmt)
         return result.scalar() or 0
 
@@ -366,10 +367,10 @@ class StudentRepository(BaseRepository[Student]):
             )
             .join(Profile, Student.user_id == Profile.user_id)
             .where(
-                Student.school_id == school_id,
                 Student.is_active.is_(is_active),
             )
         )
+        stmt = self._apply_school_filter(stmt, school_id)
 
         if class_id is not None:
             stmt = stmt.where(Student.current_class_id == class_id)
@@ -430,9 +431,9 @@ class StudentRepository(BaseRepository[Student]):
             .join(Profile, Student.user_id == Profile.user_id)
             .where(
                 Student.student_id == student_id,
-                Student.school_id == school_id,
             )
         )
+        stmt = self._apply_school_filter(stmt, school_id)
         result = await self.session.execute(stmt)
         return result.one_or_none()
 
@@ -456,10 +457,10 @@ class StudentRepository(BaseRepository[Student]):
             .select_from(Student)
             .where(
                 Student.user_id == user_id,
-                Student.school_id == school_id,
             )
             .limit(1)
         )
+        stmt = self._apply_school_filter(stmt, school_id)
         result = await self.session.execute(stmt)
         return (result.scalar() or 0) > 0
 
@@ -505,7 +506,6 @@ class StudentRepository(BaseRepository[Student]):
         """
         # Build shared WHERE conditions
         conditions = [
-            Student.school_id == school_id,
             Student.is_active.is_(is_active),
         ]
         if class_id is not None:
@@ -527,6 +527,7 @@ class StudentRepository(BaseRepository[Student]):
             .join(Profile, Student.user_id == Profile.user_id)
             .where(*conditions)
         )
+        count_stmt = self._apply_school_filter(count_stmt, school_id)
         total = (await self.session.execute(count_stmt)).scalar() or 0
 
         # Data query with explicit column selection
@@ -555,6 +556,7 @@ class StudentRepository(BaseRepository[Student]):
             .limit(limit)
             .offset(offset)
         )
+        data_stmt = self._apply_school_filter(data_stmt, school_id)
         rows = list((await self.session.execute(data_stmt)).all())
         return rows, total
 
@@ -729,12 +731,10 @@ class StudentRepository(BaseRepository[Student]):
             :class:`Student` with ``contacts`` and ``documents``
             pre-loaded, or ``None``.
         """
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
         stmt = (
-            select(Student)
-            .where(
-                Student.student_id == student_id,
-                Student.school_id == school_id,
-            )
+            stmt.where(Student.student_id == student_id)
             .options(
                 selectinload(Student.contacts),
                 selectinload(Student.documents),
@@ -764,12 +764,12 @@ class StudentRepository(BaseRepository[Student]):
                 func.count().label("student_count"),
             )
             .where(
-                Student.school_id == school_id,
                 Student.is_active.is_(is_active),
             )
             .group_by(Student.current_class_id)
             .order_by(Student.current_class_id.asc())
         )
+        stmt = self._apply_school_filter(stmt, school_id)
         result = await self.session.execute(stmt)
         return list(result.all())
 
@@ -806,12 +806,10 @@ class StudentAchievementRepository(BaseRepository[StudentAchievement]):
         offset: int = 0,
     ) -> list[StudentAchievement]:
         """Return paginated achievements for a student, newest first."""
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
         stmt = (
-            select(StudentAchievement)
-            .where(
-                StudentAchievement.school_id == school_id,
-                StudentAchievement.student_id == student_id,
-            )
+            stmt.where(StudentAchievement.student_id == student_id)
             .order_by(StudentAchievement.date_awarded.desc())
             .limit(limit)
             .offset(offset)
@@ -844,10 +842,9 @@ class StudentAchievementRepository(BaseRepository[StudentAchievement]):
         school_id: int,
     ) -> StudentAchievement | None:
         """Fetch a single achievement scoped to the tenant."""
-        stmt = select(StudentAchievement).where(
-            StudentAchievement.id == achievement_id,
-            StudentAchievement.school_id == school_id,
-        )
+        stmt = self._base_query()
+        stmt = self._apply_school_filter(stmt, school_id)
+        stmt = stmt.where(StudentAchievement.id == achievement_id)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
@@ -855,22 +852,25 @@ class StudentAchievementRepository(BaseRepository[StudentAchievement]):
         self,
         parent_user_id: str,
         student_id: int,
+        school_id: int,
     ) -> bool:
         """
         Return True if *parent_user_id* is listed as a contact for
-        *student_id* in ``student_contacts``.
+        *student_id* in ``student_contacts`` within *school_id*.
 
-        Uses raw SQL to avoid importing the StudentContact model
-        (keeps the repo self-contained).
+        Joins ``students`` so ``student_id`` cannot be resolved across tenants.
         """
-        stmt = text(
-            "SELECT 1 FROM student_contacts "
-            "WHERE profile_user_id = :uid AND student_id = :sid "
-            "LIMIT 1"
+        stmt = (
+            select(StudentContact.id)
+            .join(Student, StudentContact.student_id == Student.student_id)
+            .where(
+                StudentContact.profile_user_id == parent_user_id,
+                StudentContact.student_id == student_id,
+                Student.school_id == school_id,
+            )
+            .limit(1)
         )
-        result = await self.session.execute(
-            stmt, {"uid": parent_user_id, "sid": student_id}
-        )
+        result = await self.session.execute(stmt)
         return result.scalar_one_or_none() is not None
 
 
@@ -1175,9 +1175,8 @@ class StudentDocumentRepository(BaseRepository[StudentDocument]):
 
     def _school_query(self, school_id: int):
         """Base SELECT with tenant filter applied."""
-        return select(StudentDocument).where(
-            StudentDocument.school_id == school_id,
-        )
+        stmt = self._base_query()
+        return self._apply_school_filter(stmt, school_id)
 
     # ------------------------------------------------------------------
     # Domain-specific reads
@@ -1331,11 +1330,11 @@ class StudentDocumentRepository(BaseRepository[StudentDocument]):
                 func.count().label("cnt"),
             )
             .where(
-                StudentDocument.school_id == school_id,
                 StudentDocument.student_id == student_id,
             )
             .group_by(StudentDocument.document_type)
         )
+        stmt = self._apply_school_filter(stmt, school_id)
         result = await self.session.execute(stmt)
         return {row.document_type: row.cnt for row in result.all()}
 
@@ -1410,7 +1409,8 @@ class ClassHistoryRepository(BaseRepository[ClassHistory]):
 
     def _school_query(self, school_id: int):
         """Base SELECT with tenant filter applied."""
-        return select(ClassHistory).where(ClassHistory.school_id == school_id)
+        stmt = self._base_query()
+        return self._apply_school_filter(stmt, school_id)
 
     # ------------------------------------------------------------------
     # Domain-specific reads
@@ -1608,9 +1608,8 @@ class StudentMeasurementRepository(BaseRepository[StudentMeasurement]):
 
     def _school_query(self, school_id: int):
         """Base SELECT with tenant filter applied."""
-        return select(StudentMeasurement).where(
-            StudentMeasurement.school_id == school_id,
-        )
+        stmt = self._base_query()
+        return self._apply_school_filter(stmt, school_id)
 
     # ------------------------------------------------------------------
     # Domain-specific reads
@@ -1711,9 +1710,9 @@ class StudentMeasurementRepository(BaseRepository[StudentMeasurement]):
             .select_from(StudentMeasurement)
             .where(
                 StudentMeasurement.student_id == student_id,
-                StudentMeasurement.school_id == school_id,
             )
             .limit(1)
         )
+        stmt = self._apply_school_filter(stmt, school_id)
         result = await self.session.execute(stmt)
         return (result.scalar() or 0) > 0

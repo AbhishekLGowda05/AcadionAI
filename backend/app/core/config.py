@@ -72,10 +72,10 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------
     # Database Connection Pool
     # ------------------------------------------------------------------
-    DB_POOL_SIZE: int = Field(default=5, description="Persistent connections in the pool")
-    DB_MAX_OVERFLOW: int = Field(default=10, description="Extra temporary connections under load")
-    DB_POOL_TIMEOUT: int = Field(default=30, description="Seconds to wait for a free connection")
-    DB_POOL_RECYCLE: int = Field(default=300, description="Recycle connections every N seconds (5 min)")
+    DB_POOL_SIZE: int = Field(default=20, description="Persistent connections in the pool")
+    DB_MAX_OVERFLOW: int = Field(default=30, description="Extra temporary connections under load")
+    DB_POOL_TIMEOUT: int = Field(default=60, description="Seconds to wait for a free connection")
+    DB_POOL_RECYCLE: int = Field(default=1800, description="Recycle connections every N seconds (30 min)")
 
     # ------------------------------------------------------------------
     # Upstash Redis

@@ -24,7 +24,7 @@ from app.core.logging import (
     set_request_context,
     setup_logging,
 )
-from app.core.security import decode_jwt_unverified, generate_request_id
+from app.core.security import generate_request_id
 
 import app.db.model_registry
 
@@ -63,17 +63,19 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 # ✅ NEW: Authentication, School Context, and Rate Limiter Middleware
 # ---------------------------------------------------------------------------
+from app.middleware.body_size_limit import BodySizeLimitMiddleware
 from app.middleware.rate_limiter import RateLimiterMiddleware
 from app.middleware.school_context import SchoolContextMiddleware
 from app.middleware.auth import AuthenticationMiddleware
 
 # IMPORTANT: Register in REVERSE order (middleware execute in reverse order of registration)
-# Execution order will be: Auth → School Context → Rate Limiter
-app.add_middleware(RateLimiterMiddleware)      # Executes 3rd (innermost)
-app.add_middleware(SchoolContextMiddleware)    # Executes 2nd
-app.add_middleware(AuthenticationMiddleware)   # Executes 1st (outermost)
+# Execution order will be: Body size → Auth → School Context → Rate Limiter
+app.add_middleware(RateLimiterMiddleware)      # Executes 4th (innermost)
+app.add_middleware(SchoolContextMiddleware)    # Executes 3rd
+app.add_middleware(AuthenticationMiddleware)   # Executes 2nd
+app.add_middleware(BodySizeLimitMiddleware)    # Executes 1st (outermost)
 
-logger.info("Middleware stack registered: Auth → School Context → Rate Limiter")
+logger.info("Middleware stack registered: Body size → Auth → School Context → Rate Limiter")
 
 # ---------------------------------------------------------------------------
 # Request Logging & Context Middleware (Your existing implementation)
@@ -83,9 +85,8 @@ async def logging_and_context_middleware(request: Request, call_next):  # noqa: 
     """
     Runs on EVERY request:
     1. Generate / extract request ID
-    2. Decode JWT (lightweight, no verification) for logging context
-    3. Log request with timing
-    4. Add response headers
+    2. Log request with timing
+    3. Add response headers
 
     NOTE: This runs AFTER the AuthenticationMiddleware, so request.state
     will already have user_id and school_id from verified JWT if on a protected route.
@@ -95,19 +96,8 @@ async def logging_and_context_middleware(request: Request, call_next):  # noqa: 
     request_id = request.headers.get("X-Request-ID") or generate_request_id()
     start = time.monotonic()
 
-    # Use values from request.state if already set by AuthenticationMiddleware
     school_id = getattr(request.state, "school_id", "")
     user_id = getattr(request.state, "user_id", "")
-
-    # Fallback: Lightweight JWT decode for logging context on public routes
-    if not user_id:
-        auth_header = request.headers.get("authorization", "")
-        if auth_header.lower().startswith("bearer "):
-            token = auth_header[7:]
-            claims = decode_jwt_unverified(token)
-            user_id = claims.get("sub", "")
-            app_meta = claims.get("app_metadata", {})
-            school_id = app_meta.get("school_id", "")
 
     set_request_context(school_id=school_id, user_id=user_id, request_id=request_id)
 

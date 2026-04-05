@@ -20,12 +20,18 @@ from __future__ import annotations
 
 import datetime as dt
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, field_validator, model_validator
 
 from app.modules.finance.enums import FeeDiscountScope, FeeOverrideType
 from app.modules.finance.schemas.base import BaseSchema
+
+
+MoneyAmount = Annotated[
+    Decimal,
+    Field(ge=Decimal("0.00"), max_digits=12, decimal_places=2),
+]
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -56,16 +62,16 @@ class DiscountCreate(BaseSchema):
     description: str | None                = Field(None, max_length=500)
     type: Literal["percentage", "flat"]    = Field(...,
                                                    description="'percentage' = % of base. 'flat' = fixed ₹ amount.")
-    value: Decimal                         = Field(..., gt=Decimal("0"),
+    value: Decimal                         = Field(..., gt=Decimal("0"), max_digits=12, decimal_places=2,
                                                    description="> 0. Percentage: max 100. Flat: any positive ₹ value.")
     scope: FeeDiscountScope                = Field(FeeDiscountScope.TEMPLATE)
     component_id: int | None               = Field(None,
                                                    description="Required when scope='component'. Must be NULL when scope='template'.")
-    applicable_months: list[int] | None    = Field(None,
+    applicable_months: list[int] | None    = Field(None, max_length=12,
                                                    description="Month numbers 1–12. NULL = all year. e.g. [4,5,6,7] = Apr–Jul.")
-    applicable_terms: list[int] | None     = Field(None,
+    applicable_terms: list[int] | None     = Field(None, max_length=100,
                                                    description="fee_term IDs. NULL = all terms.")
-    max_discount_amount: Decimal | None = Field(None, ge=Decimal("0.00"),
+    max_discount_amount: MoneyAmount | None = Field(None,
                                                     description="Hard ₹ cap on computed discount. NULL = no cap.")
 
     @field_validator("applicable_months")
@@ -76,15 +82,6 @@ class DiscountCreate(BaseSchema):
             if invalid:
                 raise ValueError(f"Invalid month numbers: {invalid}. Must be 1–12.")
             return sorted(set(v))
-        return v
-
-    @field_validator("value", "max_discount_amount")
-    @classmethod
-    def validate_money_precision(cls, v: Decimal | None) -> Decimal | None:
-        if v is None:
-            return v
-        if v.as_tuple().exponent < -2:
-            raise ValueError("Amount supports at most 2 decimal places")
         return v
 
     @model_validator(mode="after")
@@ -105,21 +102,12 @@ class DiscountUpdate(BaseSchema):
     FeeStructureService raises DiscountLockedError on violation.
     """
     name: str | None                       = Field(None, min_length=1, max_length=100)
-    description: str | None                = None
-    value: Decimal | None                  = Field(None, gt=Decimal("0"))
-    applicable_months: list[int] | None    = None
-    applicable_terms: list[int] | None     = None
-    max_discount_amount: Decimal | None = Field(None, ge=Decimal("0.00"))
+    description: str | None                = Field(None, max_length=500)
+    value: MoneyAmount | None              = Field(None, gt=Decimal("0"))
+    applicable_months: list[int] | None    = Field(None, max_length=12)
+    applicable_terms: list[int] | None     = Field(None, max_length=100)
+    max_discount_amount: MoneyAmount | None = None
     is_active: bool | None                 = None
-
-    @field_validator("value", "max_discount_amount")
-    @classmethod
-    def validate_money_precision(cls, v: Decimal | None) -> Decimal | None:
-        if v is None:
-            return v
-        if v.as_tuple().exponent < -2:
-            raise ValueError("Amount supports at most 2 decimal places")
-        return v
 
 
 class DiscountResponse(BaseSchema):
@@ -210,9 +198,8 @@ class StudentFeeOverrideCreate(BaseSchema):
     academic_year_id: int
     component_id: int
     override_type: FeeOverrideType
-    override_amount: Decimal | None = Field(
+    override_amount: MoneyAmount | None = Field(
         None,
-        ge=Decimal("0.00"),
         description="Required when type='amount_override'. 0.00 = ₹0 (full waiver). "
                     "NULL when type='remove'.",
     )
@@ -226,8 +213,6 @@ class StudentFeeOverrideCreate(BaseSchema):
             raise ValueError("override_amount must be NULL when override_type='remove'")
         if self.override_type == FeeOverrideType.AMOUNT_OVERRIDE and self.override_amount is None:
             raise ValueError("override_amount is required when override_type='amount_override'")
-        if self.override_amount is not None and self.override_amount.as_tuple().exponent < -2:
-            raise ValueError("override_amount supports at most 2 decimal places")
         if self.effective_from and self.effective_to and self.effective_from > self.effective_to:
             raise ValueError("effective_from must be before effective_to")
         return self
@@ -241,7 +226,7 @@ class StudentFeeOverrideUpdate(BaseSchema):
     """
     is_active: bool | None        = None
     effective_to: dt.date | None  = None
-    reason: str | None            = None
+    reason: str | None            = Field(None, max_length=500)
 
 
 class StudentFeeOverrideResponse(BaseSchema):

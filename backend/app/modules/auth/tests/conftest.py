@@ -927,7 +927,7 @@ def auth_service(
     )
     service.role_repo.assign_role = AsyncMock()
     service.role_repo.get_user_roles = AsyncMock(
-        return_value=[make_user_role(role_name="teacher")]
+        return_value=[make_user_role(role_name="admin")]
     )
 
     return service

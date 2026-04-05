@@ -924,12 +924,12 @@ class SchoolService:
         entries = await self.school_repo.get_activity_feed(school_id, limit)
         return [
             {
-                "action_type": e.action_type,
+                "action_type": e.action,
                 "table_name": e.table_name,
                 "record_id": e.record_id,
                 "user_id": str(e.user_id),
                 "action_timestamp": (
-                    e.action_timestamp.isoformat() if e.action_timestamp else None
+                    e.created_at.isoformat() if e.created_at else None
                 ),
             }
             for e in entries
