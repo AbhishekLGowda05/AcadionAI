@@ -1,3 +1,3 @@
-from .router import router
+from .communication_router import router
 
 __all__ = ["router"]

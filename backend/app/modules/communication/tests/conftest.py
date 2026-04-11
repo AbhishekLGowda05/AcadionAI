@@ -70,13 +70,16 @@ import time
 import warnings
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any, Callable
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from dotenv import load_dotenv
 from sqlalchemy import event, inspect, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncEngine,
@@ -88,6 +91,10 @@ from sqlalchemy.ext.asyncio import (
 # ======================================================================
 # 0.  Environment bootstrap — MUST precede all app imports
 # ======================================================================
+
+_env_test = Path(__file__).resolve().parents[5] / ".env.test"
+if _env_test.exists():
+    load_dotenv(_env_test, override=False)
 
 os.environ.setdefault("SUPABASE_URL", "https://test.supabase.co")
 os.environ.setdefault("SUPABASE_ANON_KEY", "test-anon-key")
@@ -118,6 +125,14 @@ _TEST_DB_URL: str = os.environ.get(
     "TEST_DATABASE_URL",
     os.environ["DATABASE_URL"],
 )
+
+
+def _redact_db_url(url: str) -> str:
+    """Hide the password before surfacing connection errors in test output."""
+    try:
+        return make_url(url).render_as_string(hide_password=True)
+    except Exception:
+        return url
 
 # Enable SQLAlchemy echo mode for SQL debugging during development.
 # Set TEST_DEBUG_SQL=1 in the environment to activate.
@@ -243,7 +258,7 @@ async def engine() -> AsyncGenerator[AsyncEngine, None]:
         await _engine.dispose()
         raise RuntimeError(
             f"\n\n[conftest] Cannot connect to the test database.\n"
-            f"  URL      : {_TEST_DB_URL!r}\n"
+            f"  URL      : {_redact_db_url(_TEST_DB_URL)!r}\n"
             f"  Reason   : {exc}\n\n"
             "Ensure PostgreSQL is running and TEST_DATABASE_URL is correct."
         ) from exc
