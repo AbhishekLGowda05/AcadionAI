@@ -97,7 +97,7 @@ class TicketMessageRepository:
         )
 
         if not include_internal:
-            stmt = stmt.where(TicketMessage.is_internal.is_(False))
+            stmt = stmt.where(TicketMessage.message_type != "internal_note")
 
         stmt = stmt.order_by(TicketMessage.created_at.asc())
 

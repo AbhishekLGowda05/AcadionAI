@@ -261,6 +261,7 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
             logger.error("Database session maker not initialized")
             raise SchoolNotFoundError(school_id=str(school_id))
 
+        school_id_int = int(school_id)
         async with AsyncSessionLocal() as db:
             # ---- School base info ----
             school_row = await db.execute(
@@ -270,14 +271,14 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
                     WHERE school_id = :school_id
                     LIMIT 1
                 """),
-                {"school_id": school_id},
+                {"school_id": school_id_int},
             )
             school = school_row.mappings().first()
             if not school:
                 raise SchoolNotFoundError(school_id=str(school_id))
 
             config: dict[str, Any] = {
-                "school_id": str(school["school_id"]),  # ✅ Fixed
+                "school_id": str(school["school_id"]),
                 "school_name": school["name"],
                 "is_suspended": bool(school["is_suspended"]),
                 "is_active": bool(school["is_active"]),
@@ -292,7 +293,7 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
                     JOIN modules m ON m.id = sm.module_id
                     WHERE sm.school_id = :school_id
                 """),
-                {"school_id": school_id},
+                {"school_id": school_id_int},
             )
             for row in modules_result.mappings():
                 config["modules"][row["slug"]] = {

@@ -10,7 +10,6 @@ Changes:
 from __future__ import annotations
 
 import asyncio
-import base64
 import hashlib
 import hmac
 import secrets
@@ -141,18 +140,14 @@ async def verify_supabase_jwt(token: str) -> dict[str, Any]:
 
             expected_iss = settings.SUPABASE_URL.rstrip("/")
             token_iss = payload.get("iss", "").rstrip("/")
-            if token_iss != expected_iss:
+            # Supabase Auth v2 sets iss = "{SUPABASE_URL}/auth/v1"; SUPABASE_URL has no /auth/v1 suffix
+            if token_iss != expected_iss and token_iss != f"{expected_iss}/auth/v1":
                 raise InvalidTokenError(details={"reason": f"Invalid issuer: {token_iss!r}"})
 
         elif alg == "HS256":
-            try:
-                decoded_secret = base64.b64decode(settings.SUPABASE_JWT_SECRET)
-            except Exception:
-                decoded_secret = settings.SUPABASE_JWT_SECRET
-
             payload = jose_jwt.decode(
                 token,
-                decoded_secret,
+                settings.SUPABASE_JWT_SECRET,
                 algorithms=["HS256"],
                 options={"verify_aud": False},
             )
@@ -200,8 +195,7 @@ def extract_user_claims(payload: dict[str, Any]) -> dict[str, Any]:
         raise InvalidTokenError(details={"reason": "JWT missing required claim: role"})
 
     school_id = app_metadata.get("school_id")
-    if school_id is None:
-        raise InvalidTokenError(details={"reason": "JWT missing required claim: app_metadata.school_id"})
+    # school_id may be None for super_admin tokens — callers enforce the invariant
 
     return {
         "user_id": payload.get("sub", ""),
@@ -218,21 +212,15 @@ def validate_jwt_startup_configuration() -> None:
     Fail fast if HS256 verification or required claim extraction cannot work.
     Does not call external services (no JWKS fetch).
     """
-    import base64
     from urllib.parse import urlparse
 
     try:
-        try:
-            decoded_secret = base64.b64decode(settings.SUPABASE_JWT_SECRET)
-        except Exception:
-            decoded_secret = settings.SUPABASE_JWT_SECRET
-
         now = int(time.time())
         claims = {"sub": "jwt-startup-check", "exp": now + 3600}
-        token = jose_jwt.encode(claims, decoded_secret, algorithm="HS256")
+        token = jose_jwt.encode(claims, settings.SUPABASE_JWT_SECRET, algorithm="HS256")
         jose_jwt.decode(
             token,
-            decoded_secret,
+            settings.SUPABASE_JWT_SECRET,
             algorithms=["HS256"],
             options={"verify_aud": False},
         )

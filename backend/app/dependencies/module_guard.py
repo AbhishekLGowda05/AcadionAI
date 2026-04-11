@@ -32,7 +32,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -190,14 +190,16 @@ def require_module(module_slug: str) -> Callable:
     """
 
     async def _module_checker(
+        request: Request,
         user: dict[str, Any] = Depends(get_current_user),
         redis: RedisClient = Depends(get_redis),
         db: AsyncSession = Depends(get_db),
     ) -> dict[str, Any]:
         school_id = int(user["school_id"])
 
-        # Load school config (cache-first)
-        school_config = await _get_school_config(school_id, redis, db)
+        school_config = getattr(request.state, "school_config", None)
+        if school_config is None:
+            school_config = await _get_school_config(school_id, redis, db)
 
         # Check if the school is active and not suspended
         if not school_config.get("is_active"):
@@ -221,7 +223,21 @@ def require_module(module_slug: str) -> Callable:
             )
 
         # Check if the requested module is enabled
-        module_config = school_config.get("modules", {}).get(module_slug)
+        modules_map = school_config.get("modules") or {}
+        module_config = modules_map.get(module_slug)
+        if not module_config or not module_config.get("enabled"):
+            if not modules_map or module_slug not in modules_map:
+                cache_key = f"school:{school_id}:config"
+                await redis.delete(cache_key)
+                school_config = await _load_school_config_from_db(school_id, db)
+                await redis.set_json(
+                    cache_key, school_config, ttl=CACHE_TTL_SCHOOL_CONFIG
+                )
+                request.state.school_config = school_config
+                module_config = (school_config.get("modules") or {}).get(
+                    module_slug
+                )
+
         if not module_config or not module_config.get("enabled"):
             logger.warning(
                 "Module '%s' not enabled for school_id=%s (plan=%s)",
