@@ -32,6 +32,7 @@ from app.db.base import Base
 if TYPE_CHECKING:
     from app.modules.academic.models.class_subjects import ClassSubject
     from app.modules.academic.models.stream import Stream
+    from app.modules.communication.models.announcement import Announcement
     from app.modules.core.models.academic_year import AcademicYear
     from app.modules.core.models.school import School
 
@@ -192,6 +193,13 @@ class Class(Base):
         "ClassSubject",
         lazy="noload",
         back_populates="class_",
+    )
+
+    announcements: Mapped[list["Announcement"]] = relationship(
+        "Announcement",
+        foreign_keys="[Announcement.class_id]",
+        back_populates="class_",
+        lazy="selectin",
     )
 
     # NOTE: teacher relationship deferred until Teacher model exists

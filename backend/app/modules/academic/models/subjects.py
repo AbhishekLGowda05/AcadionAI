@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.modules.communication.models.announcement import Announcement
     from app.modules.core.models.school import School
 
 
@@ -153,6 +154,13 @@ class Subject(Base):
     school: Mapped[School] = relationship(
         "School",
         lazy="noload",
+    )
+
+    announcements: Mapped[list["Announcement"]] = relationship(
+        "Announcement",
+        foreign_keys="[Announcement.subject_id]",
+        back_populates="subject",
+        lazy="selectin",
     )
 
     # ------------------------------------------------------------------

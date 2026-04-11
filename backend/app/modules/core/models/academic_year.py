@@ -21,6 +21,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.modules.communication.models.announcement import Announcement
+    from app.modules.communication.models.ticket import Ticket
+    from app.modules.communication.models.ticket_sequence import TicketNumberSequence
     from app.modules.core.models.school import School
 
 
@@ -121,6 +124,25 @@ class AcademicYear(Base):
         "School",
         back_populates="academic_years",
         lazy="noload",
+    )
+
+    announcements: Mapped[list["Announcement"]] = relationship(
+        "Announcement",
+        foreign_keys="[Announcement.academic_year_id]",
+        back_populates="academic_year",
+        lazy="selectin",
+    )
+    tickets: Mapped[list["Ticket"]] = relationship(
+        "Ticket",
+        foreign_keys="[Ticket.academic_year_id]",
+        back_populates="academic_year",
+        lazy="selectin",
+    )
+    ticket_number_sequences: Mapped[list["TicketNumberSequence"]] = relationship(
+        "TicketNumberSequence",
+        foreign_keys="[TicketNumberSequence.academic_year_id]",
+        back_populates="academic_year",
+        lazy="selectin",
     )
 
     # ------------------------------------------------------------------

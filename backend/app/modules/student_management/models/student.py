@@ -43,6 +43,7 @@ from app.db.base import Base
 from app.core.mixins import SchoolIsolatedMixin, TimestampMixin
 
 if TYPE_CHECKING:
+    from app.modules.communication.models.ticket import Ticket
     from app.modules.student_management.models.student_contact import StudentContact
     from app.modules.student_management.models.student_document import StudentDocument
     from app.modules.student_management.models.student_measurement import StudentMeasurement
@@ -291,6 +292,13 @@ class Student(Base, SchoolIsolatedMixin, TimestampMixin):
         "StudentAchievement",
         back_populates="student",
         lazy="noload",
+    )
+
+    tickets: Mapped[list["Ticket"]] = relationship(
+        "Ticket",
+        foreign_keys="[Ticket.student_id]",
+        back_populates="student",
+        lazy="selectin",
     )
 
     # ------------------------------------------------------------------

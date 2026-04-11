@@ -195,6 +195,13 @@ class Settings(BaseSettings):
     RENDER_EXTERNAL_URL: Optional[str] = Field(default=None, description="Public URL assigned by Render")
     PORT: int = Field(default=8000, description="Server port (Render sets this automatically)")
 
+    FCM_PROJECT_ID: str = Field(default="", description="Firebase project ID")
+    FCM_CREDENTIALS_PATH: str = Field(default="", description="Path to Firebase service account JSON")
+
+    ENABLE_NOTIFICATIONS: bool = Field(
+        default=True,
+        description="When False, push notification sends are skipped (FCM not invoked)",
+    )
     # ==================== Validators ====================
 
     @field_validator("APP_ENV")
@@ -328,6 +335,15 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Configuration validation failed:\n  • " + "\n  • ".join(errors)
             )
+
+    def is_feature_enabled(self, feature_key: str) -> bool:
+        key = (feature_key or "").strip().lower().replace("-", "_")
+        if not key:
+            return False
+        attr = f"ENABLE_{key.upper()}"
+        if hasattr(self, attr):
+            return bool(getattr(self, attr))
+        return False
 
 
 # ------------------------------------------------------------------

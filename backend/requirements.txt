@@ -65,3 +65,7 @@ pytest-xdist==3.5.0
 pytest-mock==3.12.0
 faker==24.0.0
 PyJWT
+
+
+
+firebase-admin

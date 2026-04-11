@@ -24,6 +24,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.modules.communication.models.announcement import Announcement
+    from app.modules.communication.models.message_reaction import MessageReaction
+    from app.modules.communication.models.ticket import Ticket
+    from app.modules.communication.models.ticket_message import TicketMessage
+    from app.modules.communication.models.ticket_participant import TicketParticipant
     from app.modules.core.models.role import UserRole
     from app.modules.core.models.school import School
     from app.modules.core.models.settings import UserPreference
@@ -171,6 +176,61 @@ class Profile(Base):
         back_populates="user",
         uselist=False,
         lazy="noload",
+    )
+
+    created_announcements: Mapped[list["Announcement"]] = relationship(
+        "Announcement",
+        foreign_keys="[Announcement.created_by]",
+        back_populates="creator",
+        lazy="selectin",
+    )
+    approved_announcements: Mapped[list["Announcement"]] = relationship(
+        "Announcement",
+        foreign_keys="[Announcement.approved_by]",
+        back_populates="approver",
+        lazy="selectin",
+    )
+    message_reactions: Mapped[list["MessageReaction"]] = relationship(
+        "MessageReaction",
+        foreign_keys="[MessageReaction.user_id]",
+        back_populates="user",
+        lazy="selectin",
+    )
+    created_tickets: Mapped[list["Ticket"]] = relationship(
+        "Ticket",
+        foreign_keys="[Ticket.created_by]",
+        back_populates="creator",
+        lazy="selectin",
+    )
+    assigned_tickets: Mapped[list["Ticket"]] = relationship(
+        "Ticket",
+        foreign_keys="[Ticket.assigned_to]",
+        back_populates="assignee",
+        lazy="selectin",
+    )
+    resolved_tickets: Mapped[list["Ticket"]] = relationship(
+        "Ticket",
+        foreign_keys="[Ticket.resolved_by]",
+        back_populates="resolver",
+        lazy="selectin",
+    )
+    ticket_messages: Mapped[list["TicketMessage"]] = relationship(
+        "TicketMessage",
+        foreign_keys="[TicketMessage.sender_id]",
+        back_populates="sender",
+        lazy="selectin",
+    )
+    ticket_participations: Mapped[list["TicketParticipant"]] = relationship(
+        "TicketParticipant",
+        foreign_keys="[TicketParticipant.user_id]",
+        back_populates="user",
+        lazy="selectin",
+    )
+    added_ticket_participants: Mapped[list["TicketParticipant"]] = relationship(
+        "TicketParticipant",
+        foreign_keys="[TicketParticipant.added_by]",
+        back_populates="adder",
+        lazy="selectin",
     )
 
     # ------------------------------------------------------------------
