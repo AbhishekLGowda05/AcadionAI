@@ -20,7 +20,9 @@ Non-responsibilities (handled elsewhere):
 from __future__ import annotations
 
 import asyncio
+from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,11 +47,106 @@ from app.modules.communication.services.notification_service import (
     NotificationService,
     schedule_fire_and_forget,
 )
+from app.modules.academic.models.classes import Class
+from app.modules.academic.models.subjects import Subject
+from app.modules.core.models.academic_year import AcademicYear
+from app.modules.core.models.profile import Profile
 
 logger = get_logger(__name__)
 
 _NOTIFICATION_RETRY_DELAY_SEC = 0.25
 _NOTIFICATION_MAX_ATTEMPTS = 3
+
+
+def _pg_integrity_violation_type(exc: IntegrityError) -> str | None:
+    """Return ``'unique'``, ``'foreign_key'``, or None (asyncpg/psycopg2)."""
+    orig = getattr(exc, "orig", None)
+    if orig is None:
+        return None
+    code = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+    if code == "23505":
+        return "unique"
+    if code == "23503":
+        return "foreign_key"
+    name = type(orig).__name__
+    if "UniqueViolation" in name:
+        return "unique"
+    if "ForeignKeyViolation" in name:
+        return "foreign_key"
+    return None
+
+
+async def _validate_creator_in_school(
+    session: AsyncSession,
+    school_id: int,
+    created_by: UUID,
+) -> None:
+    row = await session.execute(
+        select(Profile.user_id).where(
+            Profile.user_id == created_by,
+            Profile.school_id == school_id,
+        ).limit(1)
+    )
+    if row.scalar_one_or_none() is None:
+        raise InvalidDataError(
+            message="No profile for this user in this school.",
+            field_errors={"created_by": "User profile not found for this school."},
+        )
+
+
+async def _validate_scope_reference_ids(
+    session: AsyncSession,
+    school_id: int,
+    *,
+    academic_year_id: int | None,
+    class_id: int | None,
+    subject_id: int | None,
+) -> None:
+    """Validate optional FKs only when non-None; all must belong to ``school_id``."""
+    if academic_year_id is not None:
+        r = await session.execute(
+            select(AcademicYear.id).where(
+                AcademicYear.id == academic_year_id,
+                AcademicYear.school_id == school_id,
+            ).limit(1)
+        )
+        if r.scalar_one_or_none() is None:
+            raise InvalidDataError(
+                message=(
+                    f"academic_year_id {academic_year_id} not found for this school."
+                ),
+                field_errors={
+                    "academic_year_id": "Omit this field or use an academic year id that belongs to your school.",
+                },
+            )
+    if class_id is not None:
+        r = await session.execute(
+            select(Class.class_id).where(
+                Class.class_id == class_id,
+                Class.school_id == school_id,
+            ).limit(1)
+        )
+        if r.scalar_one_or_none() is None:
+            raise InvalidDataError(
+                message=f"class_id {class_id} not found for this school.",
+                field_errors={
+                    "class_id": "Omit this field or use a class id that belongs to your school.",
+                },
+            )
+    if subject_id is not None:
+        r = await session.execute(
+            select(Subject.subject_id).where(
+                Subject.subject_id == subject_id,
+                Subject.school_id == school_id,
+            ).limit(1)
+        )
+        if r.scalar_one_or_none() is None:
+            raise InvalidDataError(
+                message=f"subject_id {subject_id} not found for this school.",
+                field_errors={
+                    "subject_id": "Omit this field or use a subject id that belongs to your school.",
+                },
+            )
 
 
 class AnnouncementService:
@@ -114,22 +211,53 @@ class AnnouncementService:
             )
             raise InvalidDataError(message="title must not be blank.")
 
+        sid = int(school_id)
+        cid = UUID(created_by) if isinstance(created_by, str) else created_by
+
+        await _validate_creator_in_school(self.session, sid, cid)
+        await _validate_scope_reference_ids(
+            self.session,
+            sid,
+            academic_year_id=payload.academic_year_id,
+            class_id=payload.class_id,
+            subject_id=payload.subject_id,
+        )
+
         data = payload.model_dump(exclude_none=True)
-        data["school_id"] = school_id
-        data["created_by"] = created_by
+        data["school_id"] = sid
+        data["created_by"] = cid
 
         try:
             instance = await self.repo.create_announcement(data)
-        except IntegrityError:
+        except IntegrityError as exc:
             await self.session.rollback()
+            vtype = _pg_integrity_violation_type(exc)
             logger.warning(
                 "Announcement create failed: integrity constraint",
-                extra={"school_id": school_id, "created_by": created_by},
+                extra={
+                    "school_id": school_id,
+                    "created_by": created_by,
+                    "violation_type": vtype,
+                    "detail": str(getattr(exc, "orig", None) or exc),
+                },
             )
-            raise DuplicateResourceError(
-                resource_type="Announcement",
-                conflicting_field="title",
-            )
+            if vtype == "unique":
+                raise DuplicateResourceError(
+                    resource_type="Announcement",
+                    conflicting_field="title",
+                ) from exc
+            if vtype == "foreign_key":
+                raise InvalidDataError(
+                    message=(
+                        "Database rejected a foreign key. If optional ids were omitted, "
+                        "contact support; otherwise verify references belong to this school."
+                    ),
+                    details={"original_error": str(getattr(exc, "orig", None) or exc)},
+                ) from exc
+            raise InvalidDataError(
+                message="Could not create announcement due to a database constraint.",
+                details={"original_error": str(getattr(exc, "orig", None) or exc)},
+            ) from exc
 
         await self._commit()
 
@@ -423,6 +551,18 @@ class AnnouncementService:
                 extra={"school_id": school_id, "announcement_id": announcement_id},
             )
             raise InvalidDataError(message="content must not be blank.")
+
+        if any(k in updates for k in ("academic_year_id", "class_id", "subject_id")):
+            new_ay = updates.get("academic_year_id", existing.academic_year_id)
+            new_c = updates.get("class_id", existing.class_id)
+            new_s = updates.get("subject_id", existing.subject_id)
+            await _validate_scope_reference_ids(
+                self.session,
+                int(school_id),
+                academic_year_id=new_ay,
+                class_id=new_c,
+                subject_id=new_s,
+            )
 
         logger.info(
             "Updating announcement",
