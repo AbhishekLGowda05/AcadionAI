@@ -33,9 +33,9 @@ Design principles:
 from __future__ import annotations
 
 import datetime as dt
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-from sqlalchemy import delete, func, select, update, cast
+from sqlalchemy import delete, func, select, text, update, cast
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from sqlalchemy.dialects.postgresql import INET
@@ -60,8 +60,7 @@ from app.modules.core.models import (
     UserRole,
 )
 
-if TYPE_CHECKING:
-    from uuid import UUID
+from uuid import UUID
 
 
 # ======================================================================
@@ -803,31 +802,47 @@ class ProfileRepository(BaseRepository[Profile]):
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def get_auth_email_for_user(self, user_id: UUID) -> str | None:
+        """Return primary email from ``auth.users`` (login identity lives there)."""
+        q = await self.session.execute(
+            text("SELECT email FROM auth.users WHERE id = :uid LIMIT 1"),
+            {"uid": user_id},
+        )
+        row = q.first()
+        return row[0] if row else None
+
     async def get_profile_by_username(
         self, username: str, school_id: int,
     ) -> Profile | None:
         """
-        Look up a profile by username within a school.
+        Look up a profile by internal dummy-email username within a school.
 
-        Used by the Auth module's forgot-password and verify-OTP flows
-        to resolve a user's identity without going through Supabase.
-
-        Args:
-            username: The username to search for.
-            school_id: Tenant isolation key.
-
-        Returns:
-            :class:`Profile` or ``None`` if no matching profile exists.
+        Resolves via ``auth.users.email`` (``{username}.{school_id}@acadion.internal``)
+        joined to ``profiles`` — there is no ``profiles.username`` column.
         """
-        stmt = (
-            select(Profile)
-            .where(
-                Profile.username == username,
-                Profile.school_id == school_id,
-            )
+        dummy_email = f"{username}.{school_id}@acadion.internal"
+        q = await self.session.execute(
+            text(
+                """
+                SELECT p.user_id
+                FROM profiles p
+                INNER JOIN auth.users u ON u.id = p.user_id
+                WHERE p.school_id = :school_id AND u.email = :email
+                LIMIT 1
+                """
+            ),
+            {"school_id": school_id, "email": dummy_email},
         )
-        result = await self.session.execute(stmt)
-        return result.scalar_one_or_none()
+        row = q.first()
+        if row is None:
+            return None
+        uid = row[0]
+        stmt = select(Profile).where(
+            Profile.user_id == uid,
+            Profile.school_id == school_id,
+        )
+        res = await self.session.execute(stmt)
+        return res.scalar_one_or_none()
 
     async def bulk_create_profiles(
         self,

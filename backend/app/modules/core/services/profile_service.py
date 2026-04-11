@@ -784,8 +784,6 @@ class ProfileService:
                 "first_name": first_name,
                 "last_name": last_name,
             }
-            if username is not None:
-                profile_data["username"] = username
             if phone_number is not None:
                 profile_data["phone_number"] = phone_number
             if gender is not None:

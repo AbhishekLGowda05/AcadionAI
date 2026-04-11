@@ -145,35 +145,35 @@ class Announcement(Base, SchoolIsolatedMixin):
     class_: Mapped["Class | None"] = relationship(
         "Class",
         foreign_keys=[class_id],
-        lazy="joined",
+        lazy="select",
         back_populates="announcements",
     )
 
     subject: Mapped["Subject | None"] = relationship(
         "Subject",
         foreign_keys=[subject_id],
-        lazy="joined",
+        lazy="select",
         back_populates="announcements",
     )
 
     academic_year: Mapped["AcademicYear | None"] = relationship(
         "AcademicYear",
         foreign_keys=[academic_year_id],
-        lazy="joined",
+        lazy="select",
         back_populates="announcements",
     )
 
     creator: Mapped["Profile | None"] = relationship(
         "Profile",
         foreign_keys=[created_by],
-        lazy="joined",
+        lazy="select",
         back_populates="created_announcements",
     )
 
     approver: Mapped["Profile | None"] = relationship(
         "Profile",
         foreign_keys=[approved_by],
-        lazy="joined",
+        lazy="select",
         back_populates="approved_announcements",
     )
 

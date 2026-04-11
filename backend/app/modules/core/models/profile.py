@@ -17,7 +17,7 @@ import datetime as dt
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, UniqueConstraint, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, func
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -47,8 +47,6 @@ class Profile(Base):
         Primary key — same as ``auth.users.id``.
     school_id : int | None
         FK → ``schools.school_id``.  NULL for super_admin (platform-level).
-    username : str | None
-        Login handle.  Unique per school (see ``uq_profiles_username_school``).
     first_name, last_name : str | None
         Display name components.
     phone_number : str | None
@@ -92,19 +90,8 @@ class Profile(Base):
     )
 
     # ------------------------------------------------------------------
-    # Table-level constraints
-    # ------------------------------------------------------------------
-    __table_args__ = (
-        UniqueConstraint("username", "school_id", name="uq_profiles_username_school"),
-    )
-
-    # ------------------------------------------------------------------
     # Identity
     # ------------------------------------------------------------------
-    username: Mapped[str | None] = mapped_column(
-        String(50), nullable=True, index=True,
-        comment="Unique login handle per school; combined with school_id for multi-tenant uniqueness",
-    )
     first_name: Mapped[str | None] = mapped_column(String, nullable=True)
     last_name: Mapped[str | None] = mapped_column(String, nullable=True)
     phone_number: Mapped[str | None] = mapped_column(

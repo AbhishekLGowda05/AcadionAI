@@ -550,8 +550,13 @@ class AuthService:
         user_roles = await self.role_repo.get_user_roles(_UUID(user_id))
         role_name = user_roles[0].role.role_name if user_roles else "unknown"
 
-        # Read username directly from the profile — never parse the JWT email
-        username = profile.username or ""
+        auth_email = await self.profile_repo.get_auth_email_for_user(
+            _UUID(str(user_id)),
+        )
+        if auth_email and auth_email.endswith("@acadion.internal"):
+            username = self._extract_username_from_dummy(auth_email)
+        else:
+            username = ""
 
         me_data = MeResponse(
             user_id=str(profile.user_id),
@@ -741,9 +746,9 @@ class AuthService:
         profile = await self.profile_repo.get_profile(_UUID(user_id), school_id)
         if profile is None:
             raise ResourceNotFoundError(resource_type="Profile", resource_id=user_id)
-        if profile.username is None:
+        dummy_email = await self.profile_repo.get_auth_email_for_user(_UUID(user_id))
+        if not dummy_email:
             raise ResourceNotFoundError(resource_type="Profile", resource_id=user_id)
-        dummy_email = self._build_dummy_email(profile.username, school_id)
 
         # Brute-force guard (same thresholds as login)
         failed_by_email = await self.audit_repo.count_failed_attempts(
@@ -901,7 +906,6 @@ class AuthService:
                 user_id=user_uuid,
                 school_id=school_id,
                 profile_data={
-                    "username": request.username,
                     "first_name": request.first_name,
                     "last_name": request.last_name,
                     "phone_number": request.phone_number,
