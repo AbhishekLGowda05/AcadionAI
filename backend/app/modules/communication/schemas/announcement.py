@@ -30,6 +30,7 @@ View counter:
 from __future__ import annotations
 
 import datetime as dt
+from uuid import UUID
 
 from pydantic import Field, field_validator
 
@@ -260,8 +261,8 @@ class AnnouncementResponse(BaseSchema):
     approval_status: str | None = None
 
     # Attribution
-    created_by: str | None = None     # UUID of creator
-    approved_by: str | None = None    # UUID of approver
+    created_by: UUID | None = None     # UUID of creator
+    approved_by: UUID | None = None    # UUID of approver
     published_at: dt.datetime | None = None
 
     # Engagement counters (read-only)

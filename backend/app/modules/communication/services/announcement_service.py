@@ -392,34 +392,38 @@ class AnnouncementService:
         self,
         announcement_id: int,
         school_id: int,
+        increment_view: bool = True,
     ) -> AnnouncementResponse:
         """
-        Fetch a single announcement (read-only: no view counter, no commit).
+        Fetch a single announcement. Increments view_count by default.
 
-        To record a view, call ``record_announcement_view`` in the same request
-        or schedule it without blocking the read response (e.g. asyncio task
-        with a valid session scope).
+        Pass increment_view=False to suppress the counter (admin reads).
         """
+        sid = int(school_id)
         logger.info(
             "Fetching announcement",
-            extra={"school_id": school_id, "announcement_id": announcement_id},
+            extra={"school_id": sid, "announcement_id": announcement_id},
         )
 
         instance = await self.repo.get_announcement_by_id(
             announcement_id,
-            school_id,
+            sid,
             load_reactions=True,
         )
 
         if instance is None:
             logger.warning(
                 "Announcement not found",
-                extra={"school_id": school_id, "announcement_id": announcement_id},
+                extra={"school_id": sid, "announcement_id": announcement_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Announcement",
                 resource_id=str(announcement_id),
             )
+
+        if increment_view:
+            await self.repo.increment_view_count(announcement_id, sid)
+            await self._commit()
 
         return AnnouncementResponse.model_validate(instance)
 
@@ -433,21 +437,22 @@ class AnnouncementService:
 
         Separate from ``get_announcement`` so read paths stay free of writes.
         """
+        sid = int(school_id)
         existing = await self.repo.get_announcement_by_id(
             announcement_id,
-            school_id,
+            sid,
         )
         if existing is None:
             logger.warning(
                 "Announcement not found for view recording",
-                extra={"school_id": school_id, "announcement_id": announcement_id},
+                extra={"school_id": sid, "announcement_id": announcement_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Announcement",
                 resource_id=str(announcement_id),
             )
 
-        await self.repo.increment_view_count(announcement_id, school_id)
+        await self.repo.increment_view_count(announcement_id, sid)
         await self._commit()
 
     # ------------------------------------------------------------------
@@ -473,7 +478,8 @@ class AnnouncementService:
             },
         )
 
-        instances = await self.repo.list_announcements(filters, school_id)
+        sid = int(school_id)
+        instances = await self.repo.list_announcements(filters, sid)
         items = [AnnouncementResponse.model_validate(a) for a in instances]
         total = filters.offset + len(instances)
 
@@ -516,15 +522,16 @@ class AnnouncementService:
         updates.pop("school_id", None)
         updates.pop("id", None)
 
+        sid = int(school_id)
         existing = await self.repo.get_announcement_by_id(
             announcement_id,
-            school_id,
+            sid,
         )
 
         if existing is None:
             logger.warning(
                 "Announcement not found for update",
-                extra={"school_id": school_id, "announcement_id": announcement_id},
+                extra={"school_id": sid, "announcement_id": announcement_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Announcement",
@@ -534,21 +541,21 @@ class AnnouncementService:
         if not updates:
             logger.info(
                 "No announcement fields to update — returning current state",
-                extra={"school_id": school_id, "announcement_id": announcement_id},
+                extra={"school_id": sid, "announcement_id": announcement_id},
             )
             return AnnouncementResponse.model_validate(existing)
 
         if "title" in updates and not updates["title"].strip():
             logger.warning(
                 "Announcement update rejected: blank title",
-                extra={"school_id": school_id, "announcement_id": announcement_id},
+                extra={"school_id": sid, "announcement_id": announcement_id},
             )
             raise InvalidDataError(message="title must not be blank.")
 
         if "content" in updates and isinstance(updates["content"], str) and not updates["content"].strip():
             logger.warning(
                 "Announcement update rejected: blank content",
-                extra={"school_id": school_id, "announcement_id": announcement_id},
+                extra={"school_id": sid, "announcement_id": announcement_id},
             )
             raise InvalidDataError(message="content must not be blank.")
 
@@ -558,7 +565,7 @@ class AnnouncementService:
             new_s = updates.get("subject_id", existing.subject_id)
             await _validate_scope_reference_ids(
                 self.session,
-                int(school_id),
+                sid,
                 academic_year_id=new_ay,
                 class_id=new_c,
                 subject_id=new_s,
@@ -567,7 +574,7 @@ class AnnouncementService:
         logger.info(
             "Updating announcement",
             extra={
-                "school_id": school_id,
+                "school_id": sid,
                 "announcement_id": announcement_id,
                 "fields": list(updates.keys()),
             },
@@ -575,14 +582,14 @@ class AnnouncementService:
 
         instance = await self.repo.update_announcement(
             announcement_id,
-            school_id,
+            sid,
             updates,
         )
         await self._commit()
 
         logger.info(
             "Announcement updated",
-            extra={"school_id": school_id, "announcement_id": announcement_id},
+            extra={"school_id": sid, "announcement_id": announcement_id},
         )
 
         return AnnouncementResponse.model_validate(instance)
@@ -602,20 +609,21 @@ class AnnouncementService:
         The record is retained in the DB for audit purposes.
         Hard deletes are not supported via the API.
         """
+        sid = int(school_id)
         logger.info(
             "Soft-deleting announcement",
-            extra={"school_id": school_id, "announcement_id": announcement_id},
+            extra={"school_id": sid, "announcement_id": announcement_id},
         )
 
         existing = await self.repo.get_announcement_by_id(
             announcement_id,
-            school_id,
+            sid,
         )
 
         if existing is None:
             logger.warning(
                 "Announcement not found for delete",
-                extra={"school_id": school_id, "announcement_id": announcement_id},
+                extra={"school_id": sid, "announcement_id": announcement_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Announcement",
@@ -624,12 +632,12 @@ class AnnouncementService:
 
         await self.repo.update_announcement(
             announcement_id,
-            school_id,
+            sid,
             {"is_active": False},
         )
         await self._commit()
 
         logger.info(
             "Announcement soft-deleted",
-            extra={"school_id": school_id, "announcement_id": announcement_id},
+            extra={"school_id": sid, "announcement_id": announcement_id},
         )

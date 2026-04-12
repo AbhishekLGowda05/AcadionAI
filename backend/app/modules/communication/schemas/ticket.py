@@ -31,6 +31,7 @@ Multi-tenancy:
 from __future__ import annotations
 
 import datetime as dt
+from uuid import UUID
 
 from pydantic import Field, field_validator
 
@@ -226,8 +227,8 @@ class TicketResponse(BaseSchema):
     category: str | None = None
 
     # Ownership and assignment
-    created_by: str           # UUID
-    assigned_to: str | None = None   # UUID
+    created_by: UUID           # UUID of creator
+    assigned_to: UUID | None = None   # UUID of assignee
 
     # Optional student reference
     student_id: int | None = None
