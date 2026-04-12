@@ -10,28 +10,33 @@ from __future__ import annotations
 
 import datetime as dt
 from decimal import Decimal
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
     Index,
     Integer,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
     func,
-    Computed
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.modules.academic.models.exam_types import ExamType
 
 
 # ======================================================================
@@ -71,7 +76,9 @@ class BaselineAssessment(Base):
         String, nullable=False,
     )
     grade_level: Mapped[int] = mapped_column(
-        Integer, nullable=False,
+        Integer,
+        nullable=False,
+        comment="School grade level -2..12 (Nursery through Class 12)",
     )
     subject_id: Mapped[int | None] = mapped_column(
         Integer,
@@ -417,8 +424,52 @@ class ReportCardTemplate(Base):
         nullable=True,
         server_default=func.now(),
     )
+    exam_type_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("exam_types.exam_type_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    grade_level_min: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    grade_level_max: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    template_schema: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    component_visibility_rules: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    grading_display_type: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    include_attendance: Mapped[bool | None] = mapped_column(
+        Boolean,
+        nullable=True,
+        server_default="true",
+    )
+    include_remarks: Mapped[bool | None] = mapped_column(
+        Boolean,
+        nullable=True,
+        server_default="true",
+    )
+    include_co_scholastic: Mapped[bool | None] = mapped_column(
+        Boolean,
+        nullable=True,
+        server_default="true",
+    )
+
+    exam_type: Mapped["ExamType | None"] = relationship(
+        "ExamType",
+        foreign_keys=[exam_type_id],
+        lazy="selectin",
+    )
 
     __table_args__ = (
+        CheckConstraint(
+            "grade_level_min IS NULL OR (grade_level_min >= -2 AND grade_level_min <= 12)",
+            name="report_card_templates_grade_level_min_check",
+        ),
+        CheckConstraint(
+            "grade_level_max IS NULL OR (grade_level_max >= -2 AND grade_level_max <= 12)",
+            name="report_card_templates_grade_level_max_check",
+        ),
+        CheckConstraint(
+            "grading_display_type IS NULL OR grading_display_type IN ('marks', 'grades', 'both')",
+            name="report_card_templates_grading_display_type_check",
+        ),
         # ✅ UPDATED: Unique constraint includes academic_year_id
         UniqueConstraint(
             "school_id", "academic_year_id", "name",

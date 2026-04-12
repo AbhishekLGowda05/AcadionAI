@@ -1,0 +1,459 @@
+Perfect — this is exactly the stage where most systems either become **powerful engines** or collapse into messy APIs.
+
+You’ve already done the **hardest part (DB + models)**.
+Now schemas must **translate that power correctly to APIs**.
+
+I’m going to give you a **VERY CLEAR, EXECUTION-READY PLAN** so you don’t do another rewrite.
+
+---
+
+# 🧠 FIRST — WHAT YOU CURRENTLY HAVE (REALITY CHECK)
+
+From your uploaded schemas:
+
+* Marks schema → ❌ **flat model** (no component awareness) 
+* Exam schema → ❌ no awareness of auto subject scope 
+* Report card schema → ❌ storage-based, not computed 
+* Co-scholastic → ✅ good (keep mostly same) 
+* Baseline → ⚠️ grade-level constraint outdated (no -2) 
+
+---
+
+# 🚨 CORE PROBLEM
+
+Right now your schemas are:
+
+> ❌ CRUD-based
+
+But your system now requires:
+
+> ✅ **ENGINE-BASED SCHEMAS**
+
+Meaning:
+
+* Input schemas ≠ output schemas
+* Output schemas must represent **computed structures**
+
+---
+
+# 🧭 MASTER PLAN (PHASE 2 — SCHEMAS)
+
+We’ll break this into **5 layers**:
+
+```
+1. FIX existing schemas (critical corrections)
+2. ADD missing schemas (new tables you created)
+3. UPGRADE marks schemas → component-aware
+4. BUILD report card response schemas (VERY IMPORTANT)
+5. ADD engine-specific schemas (aggregation + config)
+```
+
+---
+
+# 🔥 STEP 1 — FIX EXISTING SCHEMAS (MANDATORY)
+
+## 1.1 Fix Grade Level Everywhere
+
+### ❌ Current (wrong):
+
+```python
+grade_level: int = Field(..., gt=0)
+```
+
+### ✅ Fix:
+
+```python
+grade_level: int = Field(..., ge=-2, le=12)
+```
+
+👉 Apply to:
+
+* baseline_assessments 
+* curriculum_structure 
+
+---
+
+## 1.2 Fix ExamType Schema
+
+### ❌ Missing fields:
+
+* term_number
+* sequence_order
+* assessment_category
+
+### ✅ Add to:
+
+```python
+term_number: int | None = Field(default=None, ge=1, le=2)
+sequence_order: int | None = Field(default=None, ge=1, le=20)
+assessment_category: Literal[
+    "formative", "summative", "unit_test", "practical", "other"
+] = "formative"
+```
+
+👉 This is CRITICAL for:
+
+* report card sequencing
+* aggregation engine
+
+---
+
+## 1.3 Fix Marks Schema (BIGGEST GAP)
+
+### ❌ Current:
+
+```python
+marks_obtained
+max_marks
+```
+
+👉 No component awareness
+
+---
+
+### ✅ Add:
+
+```python
+component_id: int | None = Field(default=None)
+```
+
+---
+
+### 🔥 Add NEW bulk schema (IMPORTANT)
+
+```python
+class ComponentMarkEntry(BaseModel):
+    component_id: int
+    marks_obtained: Decimal | None
+    max_marks: Decimal
+
+class SubjectMarkEntry(BaseModel):
+    student_id: int
+    subject_id: int
+    components: list[ComponentMarkEntry]
+```
+
+👉 This becomes your **primary marks entry format**
+
+---
+
+# 🔥 STEP 2 — ADD NEW SCHEMAS (MATCH YOUR MODELS)
+
+You created new models — schemas MUST exist.
+
+---
+
+## 2.1 ClassAssessmentConfig Schema
+
+```python
+class ClassAssessmentConfigResponse(BaseModel):
+    id: int
+    grade_level_min: int
+    grade_level_max: int
+    group_label: str
+    assessment_mode: str
+    grading_scale_id: int | None
+    show_marks_to_parent: bool
+    cgpa_enabled: bool
+    independent_exams: bool
+```
+
+---
+
+## 2.2 SubjectExamComponent Schema
+
+```python
+class SubjectExamComponentResponse(BaseModel):
+    id: int
+    subject_id: int
+    exam_type_id: int | None
+    component_name: str
+    max_marks: Decimal
+    min_passing_marks: Decimal | None
+    display_order: int
+```
+
+---
+
+## 2.3 ExamSubjectScope Schema (VERY IMPORTANT)
+
+```python
+class ExamSubjectScopeResponse(BaseModel):
+    exam_id: int
+    class_id: int
+    subject_id: int
+    max_marks_override: Decimal | None
+```
+
+👉 This drives:
+
+* teacher UI
+* marks entry
+
+---
+
+## 2.4 FoundationalSkillEntry Schema
+
+```python
+class FoundationalSkillEntryCreate(BaseModel):
+    student_id: int
+    exam_id: int | None
+    skill_domain: str
+    skill_name: str
+    rating: Literal[
+        "achieved", "in_progress", "not_yet",
+        "excellent", "good", "satisfactory", "needs_improvement"
+    ]
+    teacher_remarks: str | None
+```
+
+---
+
+## 2.5 AssessmentPlanAssignment Schema
+
+```python
+class AssessmentPlanAssignmentResponse(BaseModel):
+    preset_code: str
+    plan_name: str
+    aggregation_enabled: bool
+    snapshot_config: dict
+```
+
+---
+
+# 🔥 STEP 3 — MARKS ENGINE SCHEMAS (CRITICAL UPGRADE)
+
+You must stop thinking:
+
+> "marks = one row"
+
+Now:
+
+> "marks = subject → components → aggregation"
+
+---
+
+## ✅ NEW RESPONSE STRUCTURE
+
+```python
+class ComponentMarkResponse(BaseModel):
+    component_name: str
+    marks_obtained: Decimal | None
+    max_marks: Decimal
+
+class SubjectMarkResponse(BaseModel):
+    subject_id: int
+    subject_name: str
+    components: list[ComponentMarkResponse]
+    total_marks: Decimal
+    grade: str | None
+    grade_point: Decimal | None
+```
+
+---
+
+## ✅ CLASS LEVEL RESPONSE
+
+```python
+class StudentMarksheetResponse(BaseModel):
+    student_id: int
+    exam_id: int
+    subjects: list[SubjectMarkResponse]
+```
+
+---
+
+👉 This replaces flat MarkResponse for reporting.
+
+---
+
+# 🔥 STEP 4 — REPORT CARD ENGINE SCHEMAS (MOST IMPORTANT)
+
+Your current:
+
+```python
+StudentReportCardResponse
+```
+
+❌ is **storage model**
+
+---
+
+## ✅ YOU NEED A COMPUTED RESPONSE
+
+---
+
+## 4.1 Core Report Card Response
+
+```python
+class ReportCardResponse(BaseModel):
+    student_id: int
+    student_name: str
+    class_name: str
+    exam_name: str
+
+    subjects: list[SubjectMarkResponse]
+
+    co_scholastic: list[dict]
+
+    total_marks: Decimal | None
+    percentage: Decimal | None
+    overall_grade: str | None
+    grade_point: Decimal | None
+
+    attendance_percentage: Decimal | None
+
+    remarks: dict
+```
+
+---
+
+## 4.2 Annual Aggregation Response
+
+```python
+class AnnualReportResponse(BaseModel):
+    student_id: int
+    subjects: list[SubjectMarkResponse]
+    weighted_total: Decimal
+    percentage: Decimal
+    overall_grade: str
+```
+
+---
+
+👉 THIS is your core product.
+
+---
+
+# 🔥 STEP 5 — ENGINE SUPPORT SCHEMAS
+
+---
+
+## 5.1 Assessment Plan Presets
+
+```python
+class AssessmentPresetResponse(BaseModel):
+    code: str
+    name: str
+    description: str
+```
+
+---
+
+## 5.2 Apply Preset
+
+```python
+class ApplyPresetRequest(BaseModel):
+    preset_code: str
+```
+
+---
+
+## 5.3 Marks Entry Authorization Response
+
+```python
+class TeacherSubjectAccessResponse(BaseModel):
+    class_id: int
+    subject_id: int
+    allowed: bool
+```
+
+---
+
+# ⚠️ WHAT YOU MUST DELETE / DEPRECATE
+
+---
+
+## ❌ Deprecate:
+
+* flat `MarkResponse` (keep for internal)
+* direct use of `StudentReportCardResponse` in APIs
+
+---
+
+## ✅ Replace with:
+
+* `StudentMarksheetResponse`
+* `ReportCardResponse`
+
+---
+
+# 🧠 FINAL ARCHITECTURE AFTER THIS
+
+```
+Schemas Layer (YOU ARE HERE)
+
+INPUT:
+- ExamCreate
+- MarkEntry (component-aware)
+- SkillEntry
+
+OUTPUT:
+- Marksheets (structured)
+- Report cards (computed)
+- Analytics
+```
+
+---
+
+# 🚀 EXECUTION ORDER (DO THIS EXACTLY)
+
+### Step 1
+
+Fix:
+
+* grade_level
+* exam_types schema
+* marks schema
+
+### Step 2
+
+Add:
+
+* new model schemas (5 tables)
+
+### Step 3
+
+Replace:
+
+* marks response → component-based
+
+### Step 4
+
+Build:
+
+* report card response schemas
+
+### Step 5
+
+Add:
+
+* preset + engine schemas
+
+---
+
+# 🎯 FINAL TRUTH
+
+After this:
+
+> ✅ Your schemas will match your DB
+> ✅ Your APIs will match real school workflows
+> ✅ Your system becomes an ENGINE (not CRUD)
+
+---
+
+# 🚀 NEXT STEP
+
+Say:
+
+> **“Give me Phase 3 (Repositories + Service layer design)”**
+
+That’s where this becomes:
+
+* auto subject population
+* aggregation engine
+* report card generator
+
+---
+
+You're now at the **most important architectural layer** — and you're doing it right.

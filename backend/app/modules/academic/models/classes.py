@@ -116,7 +116,10 @@ class Class(Base):
     grade_level: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
-        comment="Numeric grade level (0 for pre-primary, 1–12 otherwise)",
+        comment=(
+            "Indian taxonomy: -2=Nursery, -1=LKG, 0=UKG, 1–12=Class 1–12 "
+            "(DB: classes_grade_level_check)"
+        ),
     )
     section: Mapped[str] = mapped_column(
         String(10),

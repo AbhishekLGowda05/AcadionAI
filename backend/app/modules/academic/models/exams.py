@@ -5,6 +5,7 @@ Exam model — maps to ``exams`` table.
 from __future__ import annotations
 
 import datetime as dt
+from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
@@ -13,14 +14,15 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     Integer,
+    Numeric,
     String,
     func,
-    Numeric,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from decimal import Decimal
+
 from app.db.base import Base
 
 
@@ -33,7 +35,7 @@ class Exam(Base):
     )
 
     id: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True, autoincrement=True,
+        BigInteger, Identity(always=True), primary_key=True,
     )
     school_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("schools.school_id"), nullable=False,
@@ -60,11 +62,11 @@ class Exam(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
     )
     total_marks: Mapped[Decimal | None] = mapped_column(
-        Numeric(6, 2),
+        Numeric,
         nullable=True,
     )
     passing_marks: Mapped[Decimal | None] = mapped_column(
-        Numeric(6, 2),
+        Numeric,
         nullable=True,
     )
 
@@ -77,4 +79,9 @@ class Exam(Base):
     )
     marks: Mapped[list["Mark"]] = relationship(
         "Mark", back_populates="exam", lazy="selectin",
+    )
+    subject_scopes: Mapped[list["ExamSubjectScope"]] = relationship(
+        "ExamSubjectScope",
+        back_populates="exam",
+        lazy="selectin",
     )
