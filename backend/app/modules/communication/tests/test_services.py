@@ -9,7 +9,13 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.exceptions import InvalidDataError, ResourceNotFoundError
+from sqlalchemy.exc import IntegrityError
+
+from app.core.exceptions import (
+    DuplicateResourceError,
+    InvalidDataError,
+    ResourceNotFoundError,
+)
 from app.modules.communication.schemas.announcement import (
     AnnouncementCreate,
     AnnouncementQuery,
@@ -233,6 +239,52 @@ class TestTicketService:
                 school_id=test_school_id,
                 created_by=test_user_id,
             )
+
+    async def test_create_maps_ticket_number_unique_to_duplicate(
+        self,
+        mock_session: AsyncMock,
+        test_school_id: int,
+        test_user_id: str,
+    ):
+        orig = MagicMock()
+        orig.sqlstate = "23505"
+        orig.constraint_name = "uq_tickets_number_per_school"
+        exc = IntegrityError("stmt", {}, orig)
+
+        svc = TicketService(session=mock_session)
+        svc.sequence_repo.next_ticket_number = AsyncMock(return_value="TCK-0001")
+        svc.repo.create_ticket = AsyncMock(side_effect=exc)
+
+        with pytest.raises(DuplicateResourceError):
+            await svc.create_ticket(
+                _ticket_create(),
+                school_id=test_school_id,
+                created_by=test_user_id,
+            )
+        mock_session.rollback.assert_awaited()
+
+    async def test_create_maps_foreign_key_integrity_to_invalid_data(
+        self,
+        mock_session: AsyncMock,
+        test_school_id: int,
+        test_user_id: str,
+    ):
+        orig = MagicMock()
+        orig.sqlstate = "23503"
+        orig.constraint_name = None
+        exc = IntegrityError("stmt", {}, orig)
+
+        svc = TicketService(session=mock_session)
+        svc.sequence_repo.next_ticket_number = AsyncMock(return_value="TCK-0001")
+        svc.repo.create_ticket = AsyncMock(side_effect=exc)
+
+        with pytest.raises(InvalidDataError, match="Invalid reference"):
+            await svc.create_ticket(
+                _ticket_create(),
+                school_id=test_school_id,
+                created_by=test_user_id,
+            )
+        mock_session.rollback.assert_awaited()
 
     async def test_get_ticket(
         self,

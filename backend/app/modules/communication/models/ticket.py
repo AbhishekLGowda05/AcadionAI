@@ -66,6 +66,11 @@ class Ticket(Base, SchoolIsolatedMixin, TimestampMixin):
         nullable=False,
     )
 
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
     category: Mapped[str] = mapped_column(
         SAEnum(
             "academic",

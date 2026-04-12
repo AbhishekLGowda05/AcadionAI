@@ -66,6 +66,34 @@ from app.modules.finance.schemas.base import PaginatedResponse
 
 logger = get_logger(__name__)
 
+_TICKET_NUMBER_UNIQUE_CONSTRAINT = "uq_tickets_number_per_school"
+
+
+def _pg_integrity_violation_type(exc: IntegrityError) -> str | None:
+    """Return ``'unique'``, ``'foreign_key'``, or None (asyncpg/psycopg2)."""
+    orig = getattr(exc, "orig", None)
+    if orig is None:
+        return None
+    code = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+    if code == "23505":
+        return "unique"
+    if code == "23503":
+        return "foreign_key"
+    name = type(orig).__name__
+    if "UniqueViolation" in name:
+        return "unique"
+    if "ForeignKeyViolation" in name:
+        return "foreign_key"
+    return None
+
+
+def _pg_constraint_name(exc: IntegrityError) -> str | None:
+    orig = getattr(exc, "orig", None)
+    if orig is None:
+        return None
+    return getattr(orig, "constraint_name", None)
+
+
 # ---------------------------------------------------------------------------
 # Status transition guard
 # ---------------------------------------------------------------------------
@@ -182,20 +210,52 @@ class TicketService:
 
         try:
             ticket = await self.repo.create_ticket(payload)
-        except IntegrityError:
+        except IntegrityError as exc:
             await self.session.rollback()
+            vtype = _pg_integrity_violation_type(exc)
+            cname = _pg_constraint_name(exc)
+            detail_str = str(getattr(exc, "orig", None) or exc)
+            logger.debug(
+                "ticket_create_integrity_error",
+                extra={
+                    "school_id": sid,
+                    "ticket_number": ticket_number,
+                    "violation_type": vtype,
+                    "constraint_name": cname,
+                    "detail": detail_str,
+                },
+            )
             logger.warning(
                 "Ticket create failed: integrity constraint",
                 extra={
                     "school_id": sid,
                     "created_by": created_by,
                     "ticket_number": ticket_number,
+                    "violation_type": vtype,
+                    "constraint_name": cname,
                 },
             )
-            raise DuplicateResourceError(
-                resource_type="Ticket",
-                conflicting_field="ticket_number",
+            is_ticket_number_dup = vtype == "unique" and (
+                cname == _TICKET_NUMBER_UNIQUE_CONSTRAINT
+                or _TICKET_NUMBER_UNIQUE_CONSTRAINT in detail_str
             )
+            if is_ticket_number_dup:
+                raise DuplicateResourceError(
+                    resource_type="Ticket",
+                    conflicting_field="ticket_number",
+                ) from exc
+            if vtype == "foreign_key":
+                raise InvalidDataError(
+                    message=(
+                        "Invalid reference: creator profile, student, or academic year "
+                        "does not exist or does not belong to this school."
+                    ),
+                    details={"original_error": detail_str},
+                ) from exc
+            raise InvalidDataError(
+                message="Could not create ticket due to a database constraint.",
+                details={"original_error": detail_str},
+            ) from exc
 
         # ── Step 3: Add creator as participant ───────────────────────────
         await self.participant_repo.add_participant(

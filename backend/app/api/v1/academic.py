@@ -61,7 +61,7 @@ from app.modules.academic.schemas import (
     MarkCreate,
     MarkUpdate,
     MarkResponse,
-    MarkBulkEntry,
+    MarkBulkEntryList,
     SubjectStatisticsResponse,
     # New schemas
     ClassStudentResponse,
@@ -1627,13 +1627,13 @@ async def delete_mark(
     summary="Bulk insert/update marks",
 )
 async def bulk_upsert_marks(
-    data: Annotated[list[MarkBulkEntry], Body(max_length=500)],
+    data: Annotated[MarkBulkEntryList, Body(max_length=500)],
     db: AsyncSession = Depends(get_db),
     user: JwtUserClaims = Depends(get_jwt_user_claims),
 ) -> dict:
     svc = MarkService(db)
     count = await svc.bulk_upsert_marks(
-        get_school_id(user), [m.model_dump() for m in data],
+        get_school_id(user), [m.model_dump() for m in data.root],
     )
     return {"upserted": count}
 

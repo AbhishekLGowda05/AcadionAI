@@ -2032,7 +2032,9 @@ class TestMarkRepository:
             exam_id=exam.id, subject_id=sub.subject_id,
         )
         repo = MarkRepository(db_session)
-        result = await repo.get_by_student_exam_subject(sid, exam.id, sub.subject_id)
+        result = await repo.get_by_student_exam_subject(
+            sid, exam.id, sub.subject_id, school_a.school_id,
+        )
         assert result is not None
 
     @pytest.mark.asyncio
@@ -2065,7 +2067,7 @@ class TestMarkRepository:
             exam_id=exam.id, subject_id=s2.subject_id, marks_obtained=70.0,
         )
         repo = MarkRepository(db_session)
-        results = await repo.list_by_student_exam(sid, exam.id)
+        results = await repo.list_by_student_exam(sid, exam.id, school_a.school_id)
         assert len(results) == 2
 
     @pytest.mark.asyncio

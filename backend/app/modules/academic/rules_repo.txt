@@ -1,0 +1,518 @@
+
+# 🧱 REPOSITORY DESIGN RULEBOOK (ACADION AI STANDARD)
+
+Derived from your architecture docs:
+
+*  (Core backend architecture)
+*  (Module + repo + service design)
+
+---
+
+# 🎯 1. CORE PURPOSE (THE MOST IMPORTANT RULE)
+
+> A repository answers ONLY ONE thing:
+>
+> **“What does the database say?”**
+
+---
+
+## ✅ A repository is allowed to:
+
+* Fetch data
+* Insert data
+* Update data
+* Delete data (soft delete)
+* Apply filters
+* Join relationships
+
+---
+
+## ❌ A repository must NEVER:
+
+* Make decisions
+* Apply business rules
+* Validate domain logic
+* Call another repository
+* Call services
+* Call external APIs
+
+---
+
+👉 If you ever think:
+
+> “Should I allow this?”
+
+🚫 STOP — that belongs in the **service layer**
+
+---
+
+# 🧠 2. STRICT LAYER RESPONSIBILITY
+
+From your architecture:
+
+| Layer      | Responsibility    |
+| ---------- | ----------------- |
+| Repository | Data access       |
+| Service    | Logic + decisions |
+| API        | HTTP handling     |
+
+---
+
+## 🔥 HARD RULE
+
+> Repositories = **SQL only**
+
+NOT:
+
+* workflows
+* rules
+* conditions
+* orchestration
+
+---
+
+# 🧱 3. BASE REPOSITORY CONTRACT (MANDATORY)
+
+Every repository MUST:
+
+* Extend `BaseRepository`
+* Define:
+
+```text
+model
+pk_field
+school_id_field
+supports_soft_delete
+```
+
+---
+
+## WHY THIS MATTERS
+
+Because BaseRepository automatically gives:
+
+* school isolation
+* soft delete filtering
+* CRUD methods
+* consistency across system
+
+---
+
+## 🚫 VIOLATION
+
+If you bypass BaseRepository:
+
+* you risk cross-school leaks
+* inconsistent filtering
+* duplicated logic
+
+---
+
+# 🏫 4. MULTI-TENANCY RULE (CRITICAL)
+
+> EVERY query must be scoped by `school_id`
+
+From your guide:
+
+> Missing school_id filter = **data leak across schools** 
+
+---
+
+## ✅ REQUIRED
+
+Every custom query must include:
+
+```text
+WHERE school_id = ?
+```
+
+---
+
+## ❌ NEVER TRUST
+
+* ORM object’s school_id
+* implicit filtering
+* frontend input
+
+---
+
+👉 Always pass `school_id` explicitly
+
+---
+
+# 🧹 5. SOFT DELETE RULE
+
+> Deleted data is NEVER actually deleted
+
+---
+
+## ✅ REQUIRED
+
+Every query must filter:
+
+```text
+is_deleted = false
+```
+
+---
+
+## WHY
+
+* Legal compliance (fees, records)
+* Audit requirements
+* Data recovery
+
+---
+
+## 🚫 EXCEPTION
+
+Only skip this if explicitly building:
+
+* audit tools
+* recovery tools
+
+---
+
+# ⚙️ 6. TRANSACTION RULE (CRITICAL)
+
+> Repositories NEVER commit
+
+---
+
+## ✅ ALLOWED
+
+* `flush()`
+
+---
+
+## ❌ FORBIDDEN
+
+* `commit()`
+* `rollback()`
+
+---
+
+## WHY
+
+From your guide:
+
+> If repo commits early → system loses atomicity 
+
+---
+
+## 🧠 EXAMPLE
+
+Bad:
+
+* repo A commits
+* repo B fails
+  → inconsistent DB
+
+Good:
+
+* both flush
+* service commits once
+  → atomic
+
+---
+
+# 🔄 7. RETURN TYPE RULE
+
+> Repositories ALWAYS return ORM objects
+
+---
+
+## ❌ NEVER RETURN
+
+* dicts
+* JSON
+* schemas
+
+---
+
+## WHY
+
+Separation of concerns:
+
+| Layer   | Data format |
+| ------- | ----------- |
+| Repo    | ORM         |
+| Service | Schema      |
+| API     | JSON        |
+
+---
+
+# ⚡ 8. QUERY DESIGN RULES
+
+---
+
+## 8.1 SINGLE RESPONSIBILITY PER METHOD
+
+Each method should answer ONE question:
+
+Good:
+
+* `get_by_id`
+* `get_by_name`
+* `list_by_class`
+
+Bad:
+
+* `get_and_validate_and_process`
+
+---
+
+## 8.2 NO OVERLOADED METHODS
+
+Avoid:
+
+```text
+get_all(filters, flags, conditions, modes...)
+```
+
+Instead:
+
+* small, focused methods
+
+---
+
+# 🚀 9. PERFORMANCE RULES (VERY IMPORTANT)
+
+---
+
+## 🔥 N+1 QUERY PREVENTION
+
+From your guide:
+
+> Lazy loading can destroy performance 
+
+---
+
+## ✅ REQUIRED
+
+When returning lists:
+
+* use `selectinload` or `joinedload`
+
+---
+
+## ❌ NEVER DO
+
+```text
+for item in items:
+    item.relationship
+```
+
+---
+
+## 9.2 SELECT ONLY WHAT YOU NEED
+
+* avoid unnecessary joins
+* avoid loading unused relationships
+
+---
+
+## 9.3 COUNT VS FETCH
+
+* use count() when you only need count
+* don’t fetch rows just to count
+
+---
+
+# 🧩 10. ERROR HANDLING RULE
+
+---
+
+## ✅ HANDLE
+
+Database errors:
+
+* IntegrityError → DuplicateResourceError
+
+---
+
+## ❌ NEVER EXPOSE
+
+Raw DB errors:
+
+```text
+duplicate key value violates constraint...
+```
+
+---
+
+## WHY
+
+* security
+* clean API contracts
+
+---
+
+# 🧱 11. REPO STRUCTURE RULE
+
+Each repo file must look like:
+
+```text
+1. Class definition
+2. Base config
+3. Constructor
+4. Inherited methods (implicit)
+5. Custom queries (explicit)
+```
+
+---
+
+## KEEP IT CLEAN
+
+* No extra layers
+* No helpers doing logic
+* No nested complexity
+
+---
+
+# 🔗 12. NO CROSS-REPO DEPENDENCY
+
+> Repositories must NOT call other repositories
+
+---
+
+## WHY
+
+* prevents tight coupling
+* keeps orchestration in services
+
+---
+
+## INSTEAD
+
+Service does:
+
+```text
+repo1 → repo2 → repo3
+```
+
+---
+
+# 🧠 13. INPUT CONTRACT RULE
+
+Repositories accept ONLY:
+
+* primitives (id, school_id)
+* clean filters
+* dicts for create/update
+
+---
+
+## ❌ NEVER ACCEPT
+
+* schemas
+* request objects
+* business objects
+
+---
+
+# 🧪 14. TESTABILITY RULE
+
+Because repos are pure:
+
+* easy to test
+* predictable output
+* no side effects
+
+---
+
+# ⚠️ 15. WHAT NOT TO DO (MOST COMMON MISTAKES)
+
+---
+
+## ❌ Putting logic in repo
+
+Bad:
+
+```text
+if grade < 3:
+    return skills
+```
+
+---
+
+## ❌ Calling service from repo
+
+---
+
+## ❌ Using repo as “engine”
+
+---
+
+## ❌ Skipping school_id
+
+---
+
+## ❌ Returning dicts
+
+---
+
+## ❌ Committing inside repo
+
+---
+
+# 🧠 FINAL MENTAL MODEL
+
+Think of repository as:
+
+> 🗄️ **Database Remote Control**
+
+You press buttons:
+
+* fetch
+* insert
+* update
+
+It does exactly that.
+
+It does NOT think.
+
+---
+
+# 🔥 FINAL CHECKLIST (USE THIS WHILE CODING)
+
+Before writing ANY repo, verify:
+
+* [ ] No business logic
+* [ ] No commit()
+* [ ] school_id applied
+* [ ] soft delete applied
+* [ ] returns ORM
+* [ ] no cross-repo calls
+* [ ] methods are single-purpose
+* [ ] relationships eagerly loaded (if needed)
+* [ ] errors translated
+* [ ] extends BaseRepository
+
+---
+
+# 🚀 WHAT THIS MEANS FOR YOUR PHASE
+
+When you build:
+
+* ClassAssessmentConfigRepo
+* SubjectExamComponentRepo
+* ExamSubjectScopeRepo
+
+👉 They must follow this EXACT rulebook
+
+---
+
+# 💡 FINAL INSIGHT (VERY IMPORTANT)
+
+If repositories are clean:
+
+👉 Services become powerful
+👉 Logic becomes composable
+👉 Bugs become traceable
+
+If repositories are messy:
+
+❌ Everything collapses
+
+-

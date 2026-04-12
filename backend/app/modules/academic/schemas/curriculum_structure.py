@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class CurriculumStructureCreate(BaseModel):
     academic_year_id: int = Field(..., description="FK to academic_years.id")
-    grade_level: int = Field(..., ge=0, le=12, description="Grade level 0–12")
+    grade_level: int = Field(..., ge=-2, le=12, description="Grade level -2 (Nursery) to 12")
     subject_id: int = Field(..., description="FK to subjects.subject_id")
     curriculum_name: str = Field(..., max_length=255)
     board_affiliation: str | None = Field(default=None, max_length=255)
