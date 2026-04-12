@@ -206,6 +206,7 @@ class TestTicketService:
         test_user_id: str,
     ):
         svc = TicketService(session=mock_session)
+        svc.repo.creator_can_act_in_school = AsyncMock(return_value=True)
         svc.sequence_repo.next_ticket_number = AsyncMock(return_value="TCK-0001")
         svc.repo.create_ticket = AsyncMock(
             return_value=make_ticket_orm(id=7, ticket_number="TCK-0001"),
@@ -252,6 +253,7 @@ class TestTicketService:
         exc = IntegrityError("stmt", {}, orig)
 
         svc = TicketService(session=mock_session)
+        svc.repo.creator_can_act_in_school = AsyncMock(return_value=True)
         svc.sequence_repo.next_ticket_number = AsyncMock(return_value="TCK-0001")
         svc.repo.create_ticket = AsyncMock(side_effect=exc)
 
@@ -275,10 +277,11 @@ class TestTicketService:
         exc = IntegrityError("stmt", {}, orig)
 
         svc = TicketService(session=mock_session)
+        svc.repo.creator_can_act_in_school = AsyncMock(return_value=True)
         svc.sequence_repo.next_ticket_number = AsyncMock(return_value="TCK-0001")
         svc.repo.create_ticket = AsyncMock(side_effect=exc)
 
-        with pytest.raises(InvalidDataError, match="Invalid reference"):
+        with pytest.raises(InvalidDataError, match="Database rejected a foreign key"):
             await svc.create_ticket(
                 _ticket_create(),
                 school_id=test_school_id,

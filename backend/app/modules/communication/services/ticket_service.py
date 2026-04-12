@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import datetime as dt
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -191,6 +192,87 @@ class TicketService:
             )
             raise InvalidDataError(message="title must not be blank.")
 
+        try:
+            created_by_uuid = UUID(str(created_by))
+        except ValueError:
+            raise InvalidDataError(
+                message="Invalid creator user id.",
+                field_errors={"created_by": "Must be a valid UUID."},
+            )
+
+        ok_creator = await self.repo.creator_can_act_in_school(sid, created_by_uuid)
+        logger.debug(
+            "ticket_create_validate_creator",
+            extra={
+                "school_id": sid,
+                "created_by": str(created_by_uuid),
+                "can_act_in_school": ok_creator,
+            },
+        )
+        if not ok_creator:
+            logger.warning(
+                "Ticket create rejected: creator not in school",
+                extra={"school_id": sid, "created_by": str(created_by_uuid)},
+            )
+            raise InvalidDataError(
+                message="Your account is not associated with this school.",
+                field_errors={
+                    "created_by": (
+                        "Must match profile school, guardian link for a student here, "
+                        "or admin school access."
+                    ),
+                },
+            )
+
+        if data.student_id is not None:
+            ok_st = await self.repo.student_in_school(sid, data.student_id)
+            logger.debug(
+                "ticket_create_validate_student",
+                extra={
+                    "school_id": sid,
+                    "student_id": data.student_id,
+                    "exists_in_school": ok_st,
+                },
+            )
+            if not ok_st:
+                logger.warning(
+                    "Ticket create rejected: student not in school",
+                    extra={"school_id": sid, "student_id": data.student_id},
+                )
+                raise InvalidDataError(
+                    message=(
+                        "Student does not exist or is not enrolled in this school."
+                    ),
+                    field_errors={
+                        "student_id": "Student not found for this school.",
+                    },
+                )
+
+        if academic_year_id is not None:
+            ok_ay = await self.repo.academic_year_in_school(sid, academic_year_id)
+            logger.debug(
+                "ticket_create_validate_academic_year",
+                extra={
+                    "school_id": sid,
+                    "academic_year_id": academic_year_id,
+                    "exists_in_school": ok_ay,
+                },
+            )
+            if not ok_ay:
+                logger.warning(
+                    "Ticket create rejected: academic year not in school",
+                    extra={
+                        "school_id": sid,
+                        "academic_year_id": academic_year_id,
+                    },
+                )
+                raise InvalidDataError(
+                    message="Academic year does not exist for this school.",
+                    field_errors={
+                        "academic_year_id": "Not found for this school.",
+                    },
+                )
+
         # ── Step 1: Generate ticket number ───────────────────────────────
         ticket_number = await self.sequence_repo.next_ticket_number(
             school_id=sid,
@@ -201,7 +283,7 @@ class TicketService:
         payload: dict[str, Any] = {
             **data.model_dump(exclude_none=True),
             "school_id": sid,
-            "created_by": created_by,
+            "created_by": created_by_uuid,
             "ticket_number": ticket_number,
             "status": "open",
         }
@@ -247,8 +329,8 @@ class TicketService:
             if vtype == "foreign_key":
                 raise InvalidDataError(
                     message=(
-                        "Invalid reference: creator profile, student, or academic year "
-                        "does not exist or does not belong to this school."
+                        "Database rejected a foreign key on ticket insert. "
+                        "Verify creator, student, academic year, and school references."
                     ),
                     details={"original_error": detail_str},
                 ) from exc
@@ -262,7 +344,7 @@ class TicketService:
             {
                 "school_id": sid,
                 "ticket_id": ticket.id,
-                "user_id": created_by,
+                "user_id": created_by_uuid,
                 "participant_role": "creator",
                 "is_active": True,
             }
