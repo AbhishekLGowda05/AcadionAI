@@ -154,23 +154,25 @@ class TicketService:
             },
         )
 
+        sid = int(school_id)
+
         if not data.title.strip():
             logger.warning(
                 "Ticket create rejected: blank title",
-                extra={"school_id": school_id, "created_by": created_by},
+                extra={"school_id": sid, "created_by": created_by},
             )
             raise InvalidDataError(message="title must not be blank.")
 
         # ── Step 1: Generate ticket number ───────────────────────────────
         ticket_number = await self.sequence_repo.next_ticket_number(
-            school_id=school_id,
+            school_id=sid,
             academic_year_id=academic_year_id,
         )
 
         # ── Step 2: Build insert payload ─────────────────────────────────
         payload: dict[str, Any] = {
             **data.model_dump(exclude_none=True),
-            "school_id": school_id,
+            "school_id": sid,
             "created_by": created_by,
             "ticket_number": ticket_number,
             "status": "open",
@@ -185,7 +187,7 @@ class TicketService:
             logger.warning(
                 "Ticket create failed: integrity constraint",
                 extra={
-                    "school_id": school_id,
+                    "school_id": sid,
                     "created_by": created_by,
                     "ticket_number": ticket_number,
                 },
@@ -198,7 +200,7 @@ class TicketService:
         # ── Step 3: Add creator as participant ───────────────────────────
         await self.participant_repo.add_participant(
             {
-                "school_id": school_id,
+                "school_id": sid,
                 "ticket_id": ticket.id,
                 "user_id": created_by,
                 "participant_role": "creator",
@@ -212,7 +214,7 @@ class TicketService:
         logger.info(
             "Ticket created",
             extra={
-                "school_id": school_id,
+                "school_id": sid,
                 "ticket_id": ticket.id,
                 "ticket_number": ticket_number,
             },
@@ -251,9 +253,10 @@ class TicketService:
             extra={"school_id": school_id, "ticket_id": ticket_id},
         )
 
+        sid = int(school_id)
         ticket = await self.repo.get_ticket_by_id(
             ticket_id,
-            school_id,
+            sid,
             load_messages=load_messages,
             load_participants=load_participants,
         )
@@ -261,7 +264,7 @@ class TicketService:
         if ticket is None:
             logger.warning(
                 "Ticket not found",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Ticket",
@@ -303,14 +306,15 @@ class TicketService:
             },
         )
 
-        tickets = await self.repo.list_tickets(filters, school_id)
+        sid = int(school_id)
+        tickets = await self.repo.list_tickets(filters, sid)
         items = [TicketResponse.model_validate(t) for t in tickets]
         total = filters.offset + len(tickets)
 
         logger.info(
             "Tickets listed",
             extra={
-                "school_id": school_id,
+                "school_id": sid,
                 "count": len(tickets),
                 "limit": filters.limit,
                 "offset": filters.offset,
@@ -357,12 +361,13 @@ class TicketService:
         """
         updates = data.model_dump(exclude_none=True)
 
-        ticket = await self.repo.get_ticket_by_id(ticket_id, school_id)
+        sid = int(school_id)
+        ticket = await self.repo.get_ticket_by_id(ticket_id, sid)
 
         if ticket is None:
             logger.warning(
                 "Ticket not found for update",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Ticket",
@@ -372,7 +377,7 @@ class TicketService:
         if not updates:
             logger.info(
                 "No ticket fields to update — returning current state",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             return TicketResponse.model_validate(ticket)
 
@@ -380,7 +385,7 @@ class TicketService:
             logger.warning(
                 "Ticket update rejected: terminal status",
                 extra={
-                    "school_id": school_id,
+                    "school_id": sid,
                     "ticket_id": ticket_id,
                     "status": ticket.status,
                 },
@@ -392,32 +397,32 @@ class TicketService:
         if "title" in updates and not updates["title"].strip():
             logger.warning(
                 "Ticket update rejected: blank title",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise InvalidDataError(message="title must not be blank.")
 
         if "description" in updates and isinstance(updates["description"], str) and not updates["description"].strip():
             logger.warning(
                 "Ticket update rejected: blank description",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise InvalidDataError(message="description must not be blank.")
 
         logger.info(
             "Updating ticket",
             extra={
-                "school_id": school_id,
+                "school_id": sid,
                 "ticket_id": ticket_id,
                 "fields": list(updates.keys()),
             },
         )
 
-        updated_ticket = await self.repo.update_ticket(ticket_id, school_id, updates)
+        updated_ticket = await self.repo.update_ticket(ticket_id, sid, updates)
 
         if updated_ticket is None:
             logger.warning(
                 "Ticket update returned no row",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Ticket",
@@ -428,7 +433,7 @@ class TicketService:
 
         logger.info(
             "Ticket updated",
-            extra={"school_id": school_id, "ticket_id": ticket_id},
+            extra={"school_id": sid, "ticket_id": ticket_id},
         )
         return TicketResponse.model_validate(updated_ticket)
 
@@ -474,11 +479,12 @@ class TicketService:
             },
         )
 
-        ticket = await self.repo.get_ticket_by_id(ticket_id, school_id)
+        sid = int(school_id)
+        ticket = await self.repo.get_ticket_by_id(ticket_id, sid)
         if ticket is None:
             logger.warning(
                 "Ticket not found for assignment",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Ticket",
@@ -489,7 +495,7 @@ class TicketService:
             logger.warning(
                 "Ticket assignment rejected: terminal status",
                 extra={
-                    "school_id": school_id,
+                    "school_id": sid,
                     "ticket_id": ticket_id,
                     "status": ticket.status,
                 },
@@ -504,12 +510,12 @@ class TicketService:
         if ticket.status == "open":
             updates["status"] = "in_progress"
 
-        updated_ticket = await self.repo.update_ticket(ticket_id, school_id, updates)
+        updated_ticket = await self.repo.update_ticket(ticket_id, sid, updates)
 
         if updated_ticket is None:
             logger.warning(
                 "Ticket assign update returned no row",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Ticket",
@@ -521,7 +527,7 @@ class TicketService:
         logger.info(
             "Ticket assigned",
             extra={
-                "school_id": school_id,
+                "school_id": sid,
                 "ticket_id": ticket_id,
                 "assigned_to": data.assigned_to,
             },
@@ -569,11 +575,12 @@ class TicketService:
             },
         )
 
-        ticket = await self.repo.get_ticket_by_id(ticket_id, school_id)
+        sid = int(school_id)
+        ticket = await self.repo.get_ticket_by_id(ticket_id, sid)
         if ticket is None:
             logger.warning(
                 "Ticket not found for status change",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Ticket",
@@ -587,7 +594,7 @@ class TicketService:
             logger.info(
                 "Ticket status unchanged",
                 extra={
-                    "school_id": school_id,
+                    "school_id": sid,
                     "ticket_id": ticket_id,
                     "status": target_status,
                 },
@@ -599,7 +606,7 @@ class TicketService:
             logger.warning(
                 "Invalid ticket status transition",
                 extra={
-                    "school_id": school_id,
+                    "school_id": sid,
                     "ticket_id": ticket_id,
                     "current_status": current_status,
                     "target_status": target_status,
@@ -622,12 +629,12 @@ class TicketService:
             if resolved_by:
                 updates["resolved_by"] = resolved_by
 
-        updated_ticket = await self.repo.update_ticket(ticket_id, school_id, updates)
+        updated_ticket = await self.repo.update_ticket(ticket_id, sid, updates)
 
         if updated_ticket is None:
             logger.warning(
                 "Ticket status update returned no row",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Ticket",
@@ -639,7 +646,7 @@ class TicketService:
         logger.info(
             "Ticket status changed",
             extra={
-                "school_id": school_id,
+                "school_id": sid,
                 "ticket_id": ticket_id,
                 "previous_status": current_status,
                 "new_status": target_status,
@@ -693,21 +700,23 @@ class TicketService:
             },
         )
 
+        sid = int(school_id)
+
         if data.user_id == added_by:
             logger.warning(
                 "Add participant rejected: self-add",
-                extra={"school_id": school_id, "ticket_id": ticket_id, "user_id": data.user_id},
+                extra={"school_id": sid, "ticket_id": ticket_id, "user_id": data.user_id},
             )
             raise InvalidDataError(
                 message="Cannot add yourself as a participant.",
             )
 
         # Validate ticket exists and is school-scoped
-        ticket = await self.repo.get_ticket_by_id(ticket_id, school_id)
+        ticket = await self.repo.get_ticket_by_id(ticket_id, sid)
         if ticket is None:
             logger.warning(
                 "Ticket not found when adding participant",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Ticket",
@@ -718,7 +727,7 @@ class TicketService:
             logger.warning(
                 "Add participant rejected: terminal ticket",
                 extra={
-                    "school_id": school_id,
+                    "school_id": sid,
                     "ticket_id": ticket_id,
                     "status": ticket.status,
                 },
@@ -729,13 +738,13 @@ class TicketService:
 
         # SELECT-first duplicate guard
         existing = await self.participant_repo.get_participant(
-            ticket_id, data.user_id, school_id
+            ticket_id, data.user_id, sid
         )
         if existing is not None:
             logger.warning(
                 "Duplicate ticket participant",
                 extra={
-                    "school_id": school_id,
+                    "school_id": sid,
                     "ticket_id": ticket_id,
                     "user_id": data.user_id,
                 },
@@ -747,7 +756,7 @@ class TicketService:
 
         participant = await self.participant_repo.add_participant(
             {
-                "school_id": school_id,
+                "school_id": sid,
                 "ticket_id": ticket_id,
                 "user_id": data.user_id,
                 "added_by": added_by,
@@ -761,7 +770,7 @@ class TicketService:
         logger.info(
             "Ticket participant added",
             extra={
-                "school_id": school_id,
+                "school_id": sid,
                 "ticket_id": ticket_id,
                 "user_id": data.user_id,
             },
@@ -795,15 +804,16 @@ class TicketService:
             },
         )
 
+        sid = int(school_id)
         deleted = await self.participant_repo.remove_participant(
-            ticket_id, user_id, school_id
+            ticket_id, user_id, sid
         )
 
         if not deleted:
             logger.warning(
                 "Ticket participant not found for removal",
                 extra={
-                    "school_id": school_id,
+                    "school_id": sid,
                     "ticket_id": ticket_id,
                     "user_id": user_id,
                 },
@@ -818,7 +828,7 @@ class TicketService:
         logger.info(
             "Ticket participant removed",
             extra={
-                "school_id": school_id,
+                "school_id": sid,
                 "ticket_id": ticket_id,
                 "user_id": user_id,
             },
@@ -848,12 +858,13 @@ class TicketService:
             extra={"school_id": school_id, "ticket_id": ticket_id},
         )
 
+        sid = int(school_id)
         # Validate ticket exists
-        ticket = await self.repo.get_ticket_by_id(ticket_id, school_id)
+        ticket = await self.repo.get_ticket_by_id(ticket_id, sid)
         if ticket is None:
             logger.warning(
                 "Ticket not found when listing participants",
-                extra={"school_id": school_id, "ticket_id": ticket_id},
+                extra={"school_id": sid, "ticket_id": ticket_id},
             )
             raise ResourceNotFoundError(
                 resource_type="Ticket",
@@ -861,7 +872,7 @@ class TicketService:
             )
 
         participants = await self.participant_repo.get_participants(
-            ticket_id, school_id
+            ticket_id, sid
         )
 
         items = [ParticipantResponse.model_validate(p) for p in participants]

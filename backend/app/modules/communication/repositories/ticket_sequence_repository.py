@@ -70,6 +70,12 @@ class TicketSequenceRepository:
         from app.core.exceptions import InvalidDataError
 
         # ── Step 1: Lock the sequence row ─────────────────────────────
+        # with_for_update(of=TicketNumberSequence) scopes the FOR UPDATE lock
+        # to only the ticket_number_sequences table. Without `of=`, SQLAlchemy
+        # emits a bare FOR UPDATE which PostgreSQL refuses when the query
+        # contains a LEFT OUTER JOIN (from the academic_year relationship),
+        # raising: "FOR UPDATE cannot be applied to the nullable side of an
+        # outer join".
         stmt = select(TicketNumberSequence).where(
             TicketNumberSequence.school_id == school_id
         )
@@ -77,7 +83,7 @@ class TicketSequenceRepository:
             stmt = stmt.where(
                 TicketNumberSequence.academic_year_id == academic_year_id
             )
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update(of=TicketNumberSequence)
 
         result = await self.session.execute(stmt)
         seq_row = result.scalar_one_or_none()
@@ -140,7 +146,10 @@ class TicketSequenceRepository:
             stmt = stmt.where(
                 TicketNumberSequence.academic_year_id == academic_year_id
             )
-        stmt = stmt.with_for_update()
+        # with_for_update(of=TicketNumberSequence) scopes the lock to only the
+        # ticket_number_sequences table, avoiding the PostgreSQL error:
+        # "FOR UPDATE cannot be applied to the nullable side of an outer join".
+        stmt = stmt.with_for_update(of=TicketNumberSequence)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 

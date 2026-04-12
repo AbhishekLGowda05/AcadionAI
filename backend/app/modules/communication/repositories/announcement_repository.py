@@ -55,6 +55,34 @@ class AnnouncementRepository:
         await self.session.refresh(instance)
         return instance
 
+    async def update_announcement(
+        self,
+        announcement_id: int,
+        school_id: int,
+        updates: dict,
+    ) -> Announcement:
+        """
+        Apply a partial update to an announcement and return the refreshed instance.
+
+        Only fields present in `updates` are written.
+        school_id scoping is enforced in the WHERE clause — non-negotiable.
+        Caller owns commit — this method only flushes.
+        """
+        stmt = (
+            update(Announcement)
+            .where(
+                Announcement.id == announcement_id,
+                Announcement.school_id == school_id,
+            )
+            .values(**updates)
+            .returning(Announcement)
+        )
+        result = await self.session.execute(stmt)
+        await self.session.flush()
+        instance = result.scalar_one()
+        await self.session.refresh(instance)
+        return instance
+
     async def increment_view_count(
         self,
         announcement_id: int,

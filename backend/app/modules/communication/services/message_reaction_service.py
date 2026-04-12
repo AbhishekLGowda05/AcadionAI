@@ -69,18 +69,20 @@ class MessageReactionService:
         Validates that the announcement exists and belongs to the school
         before writing any reaction row.
         """
+        sid = int(school_id)
+
         logger.info(
             "Adding reaction: announcement_id=%s user_id=%s reaction=%r school_id=%s",
             announcement_id,
             user_id,
             reaction,
-            school_id,
+            sid,
         )
 
         # Validate announcement ownership before writing reaction
         announcement = await self.announcement_repo.get_announcement_by_id(
             announcement_id,
-            school_id,
+            sid,
         )
 
         if announcement is None:
@@ -93,7 +95,7 @@ class MessageReactionService:
             message_id=announcement_id,
             user_id=user_id,
             reaction=reaction,
-            school_id=school_id,
+            school_id=sid,
         )
         await self.session.commit()
 
@@ -125,17 +127,19 @@ class MessageReactionService:
         announcement, raises ResourceNotFoundError — the caller surfaces
         this as a 404 so the client knows the DELETE was a no-op.
         """
+        sid = int(school_id)
+
         logger.info(
             "Removing reaction: announcement_id=%s user_id=%s school_id=%s",
             announcement_id,
             user_id,
-            school_id,
+            sid,
         )
 
         # Validate announcement ownership
         announcement = await self.announcement_repo.get_announcement_by_id(
             announcement_id,
-            school_id,
+            sid,
         )
 
         if announcement is None:
@@ -147,7 +151,7 @@ class MessageReactionService:
         deleted = await self.repo.remove_reaction(
             message_id=announcement_id,
             user_id=user_id,
-            school_id=school_id,
+            school_id=sid,
         )
 
         if not deleted:
@@ -180,15 +184,17 @@ class MessageReactionService:
         a caller cannot enumerate reactions on another school's announcement
         by guessing its ID.
         """
+        sid = int(school_id)
+
         logger.info(
             "Fetching reactions: announcement_id=%s school_id=%s",
             announcement_id,
-            school_id,
+            sid,
         )
 
         announcement = await self.announcement_repo.get_announcement_by_id(
             announcement_id,
-            school_id,
+            sid,
         )
 
         if announcement is None:
@@ -199,7 +205,7 @@ class MessageReactionService:
 
         instances = await self.repo.get_reactions_for_message(
             message_id=announcement_id,
-            school_id=school_id,
+            school_id=sid,
         )
 
         return [ReactionResponse.model_validate(r) for r in instances]

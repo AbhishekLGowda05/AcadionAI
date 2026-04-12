@@ -27,6 +27,7 @@ school_id in response:
 from __future__ import annotations
 
 import datetime as dt
+from uuid import UUID
 
 from pydantic import Field, field_validator
 
@@ -99,7 +100,7 @@ class ReactionResponse(BaseSchema):
 
     id: int
     message_id: int
-    user_id: str      # UUID stored as string (matches profiles.user_id)
+    user_id: UUID     # UUID object returned by DB — serialises to string in JSON
     school_id: int
     reaction: str
     created_at: dt.datetime
