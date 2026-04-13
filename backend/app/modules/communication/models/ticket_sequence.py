@@ -59,7 +59,7 @@ class TicketNumberSequence(Base, SchoolIsolatedMixin, TimestampMixin):
     academic_year: Mapped["AcademicYear"] = relationship(
         "AcademicYear",
         foreign_keys=[academic_year_id],
-        lazy="joined",
+        lazy="noload",
         back_populates="ticket_number_sequences",
     )
 

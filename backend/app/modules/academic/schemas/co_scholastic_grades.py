@@ -1,5 +1,10 @@
 """
-CoScholasticGrade Schemas — API Contracts
+CoScholasticGrade Schemas — API Contracts (Enterprise-Grade)
+
+Strict validation:
+  - extra="forbid" on all input schemas
+  - String length constraints on grade and remarks
+  - Bounded bulk entry sizes
 """
 
 from __future__ import annotations
@@ -7,10 +12,12 @@ from __future__ import annotations
 import datetime as dt
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class CoScholasticGradeCreate(BaseModel):
+    """Payload for creating a co-scholastic grade entry."""
+
     model_config = ConfigDict(extra="forbid")
 
     student_id: int = Field(...)
@@ -23,6 +30,8 @@ class CoScholasticGradeCreate(BaseModel):
 
 
 class CoScholasticGradeUpdate(BaseModel):
+    """Partial update for a co-scholastic grade entry."""
+
     model_config = ConfigDict(extra="forbid")
 
     grade_obtained: str | None = Field(default=None, max_length=10)
@@ -31,6 +40,8 @@ class CoScholasticGradeUpdate(BaseModel):
 
 
 class CoScholasticGradeResponse(BaseModel):
+    """Full co-scholastic grade representation."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -46,6 +57,8 @@ class CoScholasticGradeResponse(BaseModel):
 
 
 class CoScholasticGradeBulkEntry(BaseModel):
+    """Single entry in a bulk co-scholastic grade submission."""
+
     model_config = ConfigDict(extra="forbid")
 
     student_id: int = Field(...)
@@ -55,6 +68,8 @@ class CoScholasticGradeBulkEntry(BaseModel):
 
 
 class CoScholasticGradeBulkCreate(BaseModel):
+    """Payload for bulk co-scholastic grade submission."""
+
     model_config = ConfigDict(extra="forbid")
 
     academic_year_id: int = Field(...)
@@ -63,3 +78,18 @@ class CoScholasticGradeBulkCreate(BaseModel):
     grades: list[CoScholasticGradeBulkEntry] = Field(
         ..., min_length=1, max_length=500,
     )
+
+    @model_validator(mode="after")
+    def _no_duplicate_grades(self) -> "CoScholasticGradeBulkCreate":
+        seen: set[tuple[int, int]] = set()
+        for row in self.grades:
+            key = (row.student_id, row.co_scholastic_area_id)
+            if key in seen:
+                msg = (
+                    "Duplicate co-scholastic grade for the same "
+                    f"student_id={row.student_id}, "
+                    f"co_scholastic_area_id={row.co_scholastic_area_id}"
+                )
+                raise ValueError(msg)
+            seen.add(key)
+        return self

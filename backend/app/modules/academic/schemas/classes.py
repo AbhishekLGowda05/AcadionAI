@@ -37,9 +37,9 @@ class ClassCreate(BaseModel):
     )
     grade_level: int = Field(
         ...,
-        ge=0,
+        ge=-2,
         le=12,
-        description="Numeric grade level (0 for pre-primary, 1–12 otherwise)",
+        description="Numeric grade level (-2=Nursery, -1=LKG, 0=UKG, 1–12=Class)",
         examples=[10],
     )
     section: str = Field(

@@ -1,2 +1,6 @@
 .cursor/
 frontend/
+venv/
+.env
+__pycache__/
+*.pyc

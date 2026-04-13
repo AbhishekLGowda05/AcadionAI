@@ -18,10 +18,16 @@ Critical rules:
 
 from __future__ import annotations
 
-from sqlalchemy import select, update
+import uuid
+
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import selectinload
 
 from app.modules.communication.models.ticket import Ticket
+from app.modules.core.models.academic_year import AcademicYear
+from app.modules.core.models.profile import Profile
+from app.modules.student_management.models.student import Student
+from app.modules.student_management.models.student_contact import StudentContact
 from app.modules.communication.repositories.pagination import (
     apply_ordering,
     apply_pagination,
@@ -35,6 +41,90 @@ class TicketRepository:
 
     def __init__(self, session) -> None:
         self.session = session
+
+    # ------------------------------------------------------------------
+    # Reference existence (school-scoped; joins match DB relationships)
+    # ------------------------------------------------------------------
+
+    async def creator_can_act_in_school(
+        self,
+        school_id: int,
+        user_id: uuid.UUID,
+    ) -> bool:
+        """
+        True if the user may act in this school: home ``profiles.school_id``,
+        guardian link via ``student_contacts`` → ``students.school_id``, or
+        ``admin_school_access`` (see ``database.txt``).
+        """
+        stmt_profile = (
+            select(Profile.user_id)
+            .where(
+                Profile.user_id == user_id,
+                Profile.school_id == school_id,
+            )
+            .limit(1)
+        )
+        rp = await self.session.execute(stmt_profile)
+        if rp.scalar_one_or_none() is not None:
+            return True
+
+        stmt_guardian = (
+            select(StudentContact.id)
+            .join(Student, Student.student_id == StudentContact.student_id)
+            .where(
+                StudentContact.profile_user_id == user_id,
+                Student.school_id == school_id,
+            )
+            .limit(1)
+        )
+        rg = await self.session.execute(stmt_guardian)
+        if rg.scalar_one_or_none() is not None:
+            return True
+
+        ra = await self.session.execute(
+            text(
+                """
+                SELECT 1 FROM public.admin_school_access
+                WHERE user_id = :uid AND school_id = :sid
+                LIMIT 1
+                """
+            ),
+            {"uid": user_id, "sid": school_id},
+        )
+        return ra.first() is not None
+
+    async def student_in_school(
+        self,
+        school_id: int,
+        student_id: int,
+    ) -> bool:
+        """``students.school_id`` is the tenant key on ``students`` (``database.txt``)."""
+        stmt = (
+            select(Student.student_id)
+            .where(
+                Student.student_id == student_id,
+                Student.school_id == school_id,
+            )
+            .limit(1)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none() is not None
+
+    async def academic_year_in_school(
+        self,
+        school_id: int,
+        academic_year_id: int,
+    ) -> bool:
+        stmt = (
+            select(AcademicYear.id)
+            .where(
+                AcademicYear.id == academic_year_id,
+                AcademicYear.school_id == school_id,
+            )
+            .limit(1)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none() is not None
 
     # ------------------------------------------------------------------
     # Write methods

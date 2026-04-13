@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 from datetime import datetime
 import uuid as UUID
 
-from sqlalchemy import func, select, update, and_
+from sqlalchemy import func, select, update, and_, exists
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from sqlalchemy.dialects.postgresql import array
@@ -42,11 +42,14 @@ from app.core.exceptions import DuplicateResourceError, ResourceNotFoundError
 from app.db.base_repository import BaseRepository
 from app.modules.academic.models import (
     Class,
+    ClassAssessmentConfig,
     ClassPeriod,
     ClassSubject,
     Stream,
     StreamSubject,
     Subject,
+    SubjectExamComponent,
+    ExamSubjectScope,
     CurriculumStructure,
     TeachingPlanTemplate,
     TeachingPlan,
@@ -68,7 +71,8 @@ from app.modules.academic.models import (
     CoScholasticGrade,
     ReportCardTemplate,
     StudentReportCard,
-    
+    FoundationalSkillEntry,
+    AssessmentPlanAssignment,
 )
 from app.modules.student_management.models.student import Student
 from app.modules.core.models.profile import Profile
@@ -334,6 +338,25 @@ class SubjectRepository(BaseRepository[Subject]):
             school_id=school_id, limit=limit, offset=offset, filters=filters,
         )
 
+    async def list_by_ids(
+        self,
+        school_id: int,
+        subject_ids: list[int],
+    ) -> list[Subject]:
+        """Fetch multiple subjects by id in a single query (tenant-scoped)."""
+        if not subject_ids:
+            return []
+        stmt = (
+            select(Subject)
+            .where(
+                Subject.school_id == school_id,
+                Subject.subject_id.in_(subject_ids),
+            )
+            .order_by(Subject.subject_name.asc(), Subject.subject_id)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
     async def create_subject(
         self, school_id: int, subject_data: dict[str, Any],
     ) -> Subject:
@@ -433,46 +456,35 @@ class SubjectRepository(BaseRepository[Subject]):
         items = [{**data, "school_id": school_id} for data in subjects_data]
         return await self.bulk_create(items, resource_type="Subject")
 
-    async def list_classes_for_subject(
+    async def list_class_subjects_for_subject(
         self,
         subject_id: int,
         school_id: int,
-    ) -> list[dict[str, Any]]:
-        """Return classes that have this subject assigned."""
+    ) -> list[ClassSubject]:
+        """
+        Return ClassSubject mappings for classes that teach this subject.
+
+        The service layer is responsible for joining with Class/Teacher/Profile
+        to build any response shapes.
+
+        Args:
+            subject_id: Target subject.
+            school_id: Tenant isolation key (verified via Class join).
+
+        Returns:
+            List of :class:`ClassSubject` instances.
+        """
         stmt = (
-            select(
-                Class.class_id,
-                (
-                    func.concat("Grade ", Class.grade_level, " - ", Class.section)
-                ).label("class_name"),
-                Class.section,
-                Class.grade_level,
-                Teacher.teacher_id,
-                (Profile.first_name + " " + Profile.last_name).label("teacher_name"),
-            )
-            .select_from(ClassSubject)
+            select(ClassSubject)
             .join(Class, ClassSubject.class_id == Class.class_id)
-            .outerjoin(Teacher, ClassSubject.primary_teacher_id == Teacher.teacher_id)
-            .outerjoin(Profile, Teacher.user_id == Profile.user_id)
             .where(
                 ClassSubject.subject_id == subject_id,
                 Class.school_id == school_id,
             )
-            .order_by(Class.grade_level, Class.section)
+            .order_by(ClassSubject.class_id)
         )
         result = await self.session.execute(stmt)
-        rows = result.all()
-        return [
-            {
-                "class_id": r.class_id,
-                "class_name": r.class_name,
-                "section": r.section,
-                "grade_level": r.grade_level,
-                "teacher_id": r.teacher_id,
-                "teacher_name": r.teacher_name,
-            }
-            for r in rows
-        ]
+        return list(result.scalars().all())
 
 
 # ======================================================================
@@ -887,16 +899,24 @@ class ClassRepository(BaseRepository[Class]):
         school_id: int,
         limit: int = 50,
         offset: int = 0,
-    ) -> list[dict[str, Any]]:
-        """List active students enrolled in a class."""
+    ) -> list[Student]:
+        """
+        List active students enrolled in a class.
+
+        Returns Student ORM instances.  The service layer is responsible
+        for any response shaping (name concatenation, etc.).
+
+        Args:
+            class_id: Target class.
+            school_id: Tenant isolation key.
+            limit: Maximum rows.
+            offset: Rows to skip.
+
+        Returns:
+            List of :class:`Student` instances.
+        """
         stmt = (
-            select(
-                Student.student_id,
-                (Profile.first_name + " " + Profile.last_name).label("full_name"),
-                Student.roll_number,
-                Student.is_active,
-            )
-            .join(Profile, Student.user_id == Profile.user_id)
+            select(Student)
             .where(
                 Student.current_class_id == class_id,
                 Student.school_id == school_id,
@@ -907,84 +927,49 @@ class ClassRepository(BaseRepository[Class]):
             .offset(offset)
         )
         result = await self.session.execute(stmt)
-        rows = result.all()
-        return [
-            {
-                "student_id": r.student_id,
-                "full_name": r.full_name or "",
-                "roll_number": r.roll_number,
-                "is_active": r.is_active,
-            }
-            for r in rows
-        ]
+        return list(result.scalars().all())
 
-    async def get_class_summary(
+    async def get_class_with_teacher(
         self, class_id: int, school_id: int,
-    ) -> dict[str, Any]:
-        """Aggregated summary for a single class."""
-        # Count students
-        student_count_sq = (
+    ) -> Class | None:
+        """
+        Get a class by ID with its teacher relationship eager-loaded.
+
+        The service layer is responsible for assembling any summary
+        (student counts, subject counts, etc.) from separate queries.
+
+        Args:
+            class_id: Class primary key.
+            school_id: Tenant isolation key.
+
+        Returns:
+            :class:`Class` or ``None``.
+        """
+        return await self.get(class_id, school_id=school_id)
+
+    async def count_students_in_class(
+        self, class_id: int, school_id: int,
+    ) -> int:
+        """
+        Count active students enrolled in a class.
+
+        Args:
+            class_id: Target class.
+            school_id: Tenant isolation key.
+
+        Returns:
+            Number of active students.
+        """
+        stmt = (
             select(func.count(Student.student_id))
             .where(
                 Student.current_class_id == class_id,
                 Student.school_id == school_id,
                 Student.is_active == True,  # noqa: E712
             )
-            .correlate()
-            .scalar_subquery()
-        )
-        # Count subjects
-        subject_count_sq = (
-            select(func.count(ClassSubject.id))
-            .where(ClassSubject.class_id == class_id)
-            .correlate()
-            .scalar_subquery()
-        )
-        # Count periods
-        period_count_sq = (
-            select(func.count(ClassPeriod.id))
-            .where(
-                ClassPeriod.class_id == class_id,
-                ClassPeriod.school_id == school_id,
-            )
-            .correlate()
-            .scalar_subquery()
-        )
-
-        stmt = (
-            select(
-                Class.class_id,
-                (
-                    func.concat("Grade ", Class.grade_level, " - ", Class.section)
-                ).label("name"),
-                Class.section,
-                Class.grade_level,
-                student_count_sq.label("student_count"),
-                subject_count_sq.label("subject_count"),
-                period_count_sq.label("period_count"),
-                (Profile.first_name + " " + Profile.last_name).label("class_teacher_name"),
-            )
-            .outerjoin(Teacher, Class.class_teacher_id == Teacher.teacher_id)
-            .outerjoin(Profile, Teacher.user_id == Profile.user_id)
-            .where(
-                Class.class_id == class_id,
-                Class.school_id == school_id,
-            )
         )
         result = await self.session.execute(stmt)
-        row = result.one_or_none()
-        if row is None:
-            return {}
-        return {
-            "class_id": row.class_id,
-            "name": row.name,
-            "section": row.section,
-            "grade_level": row.grade_level,
-            "student_count": row.student_count or 0,
-            "subject_count": row.subject_count or 0,
-            "period_count": row.period_count or 0,
-            "class_teacher_name": row.class_teacher_name,
-        }
+        return result.scalar_one()
 
 
 # ======================================================================
@@ -997,6 +982,7 @@ class ClassSubjectRepository(BaseRepository[ClassSubject]):
     Data-access layer for :class:`ClassSubject` (class ↔ subject mapping).
 
     Tenant isolation is inherited through the class FK.
+    Pass ``school_id`` on queries for explicit DB-level scoping (join Class / Subject).
     """
 
     model = ClassSubject
@@ -1011,61 +997,136 @@ class ClassSubjectRepository(BaseRepository[ClassSubject]):
     # ------------------------------------------------------------------
 
     async def get_class_subject(
-        self, class_subject_id: int,
+        self, class_subject_id: int, *, school_id: int | None = None,
     ) -> ClassSubject | None:
         """
         Get a class-subject mapping by ID.
 
         Args:
             class_subject_id: Primary key.
+            school_id: When set, restricts via Class and Subject ``school_id``.
 
         Returns:
             :class:`ClassSubject` or ``None``.
         """
-        return await self.get(class_subject_id)
+        if school_id is None:
+            return await self.get(class_subject_id)
+        stmt = (
+            select(ClassSubject)
+            .join(Class, ClassSubject.class_id == Class.class_id)
+            .join(Subject, ClassSubject.subject_id == Subject.subject_id)
+            .where(
+                ClassSubject.id == class_subject_id,
+                Class.school_id == school_id,
+                Subject.school_id == school_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
 
     async def list_by_class(
-        self, class_id: int,
+        self, class_id: int, *, school_id: int | None = None,
     ) -> list[ClassSubject]:
         """
         List all subjects assigned to a class.
 
         Args:
             class_id: Target class.
+            school_id: When set, enforces ``Class.school_id`` at the DB level.
 
         Returns:
             List of :class:`ClassSubject` instances.
         """
-        stmt = (
-            select(ClassSubject)
-            .where(ClassSubject.class_id == class_id)
-            .order_by(ClassSubject.subject_id)
-        )
+        if school_id is None:
+            stmt = (
+                select(ClassSubject)
+                .where(ClassSubject.class_id == class_id)
+                .order_by(ClassSubject.subject_id)
+            )
+        else:
+            stmt = (
+                select(ClassSubject)
+                .join(Class, ClassSubject.class_id == Class.class_id)
+                .where(
+                    ClassSubject.class_id == class_id,
+                    Class.school_id == school_id,
+                )
+                .order_by(ClassSubject.subject_id)
+            )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_classes(
+        self,
+        class_ids: list[int],
+        *,
+        school_id: int | None = None,
+    ) -> list[ClassSubject]:
+        """
+        List subjects assigned to a set of classes.
+
+        Args:
+            class_ids: Target classes.
+            school_id: When set, enforces ``Class.school_id`` at the DB level.
+
+        Returns:
+            List of :class:`ClassSubject` instances.
+        """
+        if not class_ids:
+            return []
+        if school_id is None:
+            stmt = (
+                select(ClassSubject)
+                .where(ClassSubject.class_id.in_(class_ids))
+                .order_by(ClassSubject.class_id, ClassSubject.subject_id)
+            )
+        else:
+            stmt = (
+                select(ClassSubject)
+                .join(Class, ClassSubject.class_id == Class.class_id)
+                .where(
+                    ClassSubject.class_id.in_(class_ids),
+                    Class.school_id == school_id,
+                )
+                .order_by(ClassSubject.class_id, ClassSubject.subject_id)
+            )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
     async def list_by_subject(
-        self, subject_id: int,
+        self, subject_id: int, *, school_id: int | None = None,
     ) -> list[ClassSubject]:
         """
         List all classes that teach a given subject.
 
         Args:
             subject_id: Target subject.
+            school_id: When set, enforces ``Subject.school_id`` at the DB level.
 
         Returns:
             List of :class:`ClassSubject` instances.
         """
-        stmt = (
-            select(ClassSubject)
-            .where(ClassSubject.subject_id == subject_id)
-            .order_by(ClassSubject.class_id)
-        )
+        if school_id is None:
+            stmt = (
+                select(ClassSubject)
+                .where(ClassSubject.subject_id == subject_id)
+                .order_by(ClassSubject.class_id)
+            )
+        else:
+            stmt = (
+                select(ClassSubject)
+                .join(Subject, ClassSubject.subject_id == Subject.subject_id)
+                .where(
+                    ClassSubject.subject_id == subject_id,
+                    Subject.school_id == school_id,
+                )
+                .order_by(ClassSubject.class_id)
+            )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
     async def list_by_teacher(
-        self, teacher_id: int,
+        self, teacher_id: int, *, school_id: int | None = None,
     ) -> list[ClassSubject]:
         """
         List all class-subject assignments for a teacher.
@@ -1076,11 +1137,22 @@ class ClassSubjectRepository(BaseRepository[ClassSubject]):
         Returns:
             List of :class:`ClassSubject` instances.
         """
-        stmt = (
-            select(ClassSubject)
-            .where(ClassSubject.primary_teacher_id == teacher_id)
-            .order_by(ClassSubject.class_id)
-        )
+        if school_id is None:
+            stmt = (
+                select(ClassSubject)
+                .where(ClassSubject.primary_teacher_id == teacher_id)
+                .order_by(ClassSubject.class_id)
+            )
+        else:
+            stmt = (
+                select(ClassSubject)
+                .join(Class, ClassSubject.class_id == Class.class_id)
+                .where(
+                    ClassSubject.primary_teacher_id == teacher_id,
+                    Class.school_id == school_id,
+                )
+                .order_by(ClassSubject.class_id)
+            )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
@@ -1137,17 +1209,31 @@ class ClassSubjectRepository(BaseRepository[ClassSubject]):
         return await self.delete(class_subject_id, hard=True)
 
     async def exists_class_subject(
-        self, class_id: int, subject_id: int,
+        self, class_id: int, subject_id: int, *, school_id: int | None = None,
     ) -> bool:
         """Check whether a class-subject mapping exists."""
-        stmt = (
-            select(func.count())
-            .select_from(ClassSubject)
-            .where(
-                ClassSubject.class_id == class_id,
-                ClassSubject.subject_id == subject_id,
+        if school_id is None:
+            stmt = (
+                select(func.count())
+                .select_from(ClassSubject)
+                .where(
+                    ClassSubject.class_id == class_id,
+                    ClassSubject.subject_id == subject_id,
+                )
             )
-        )
+        else:
+            stmt = (
+                select(func.count())
+                .select_from(ClassSubject)
+                .join(Class, ClassSubject.class_id == Class.class_id)
+                .join(Subject, ClassSubject.subject_id == Subject.subject_id)
+                .where(
+                    ClassSubject.class_id == class_id,
+                    ClassSubject.subject_id == subject_id,
+                    Class.school_id == school_id,
+                    Subject.school_id == school_id,
+                )
+            )
         result = await self.session.execute(stmt)
         return result.scalar_one() > 0
 
@@ -1730,24 +1816,40 @@ class SyllabusCoverageRepository(BaseRepository[SyllabusCoverage]):
         result = await self.session.execute(stmt)
         return result.scalar_one()
 
-    async def get_coverage_summary(
+    async def count_by_status(
         self,
         curriculum_id: int,
         school_id: int,
         class_id: int,
-    ) -> dict[str, int]:
-        """Return {status: count} breakdown for a class's curriculum coverage."""
+        status: str,
+    ) -> int:
+        """
+        Count coverage records for a given status in a class's curriculum.
+
+        The service layer is responsible for aggregating counts across
+        multiple statuses to build a summary dict.
+
+        Args:
+            curriculum_id: Target curriculum.
+            school_id: Tenant isolation key.
+            class_id: Target class.
+            status: Coverage status to count.
+
+        Returns:
+            Number of matching records.
+        """
         stmt = (
-            select(SyllabusCoverage.status, func.count())
+            select(func.count())
+            .select_from(SyllabusCoverage)
             .where(
                 SyllabusCoverage.school_id == school_id,
                 SyllabusCoverage.curriculum_id == curriculum_id,
                 SyllabusCoverage.class_id == class_id,
+                SyllabusCoverage.status == status,
             )
-            .group_by(SyllabusCoverage.status)
         )
         result = await self.session.execute(stmt)
-        return dict(result.all())
+        return result.scalar_one()
     
 
 # ======================================================================
@@ -1928,6 +2030,24 @@ class ExamRepository(BaseRepository[Exam]):
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
+    async def get_exam_by_name_and_year(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        exam_name: str,
+    ) -> Exam | None:
+        stmt = (
+            select(Exam)
+            .where(
+                Exam.school_id == school_id,
+                Exam.academic_year_id == academic_year_id,
+                Exam.exam_name == exam_name,
+            )
+            .limit(1)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def create_exam(
         self, school_id: int, data: dict[str, Any],
     ) -> Exam:
@@ -1966,90 +2086,38 @@ class ExamRepository(BaseRepository[Exam]):
             filters["is_active"] = is_active
         return await self.count(school_id=school_id, filters=filters)
 
-    async def get_exams_kpi(
+    async def count_exams_by_status(
         self,
         school_id: int,
         academic_year_id: int,
-    ) -> dict[str, Any]:
-        """Aggregate exam KPI for a school + academic year."""
-        stmt = (
-            select(
-                func.count(Exam.id).label("total_exams"),
-                func.sum(
-                    sa_case(
-                        (
-                            and_(
-                                Exam.is_active == True,  # noqa: E712
-                                Exam.is_published == False,  # noqa: E712
-                            ),
-                            1,
-                        ),
-                        else_=0,
-                    )
-                ).label("draft_count"),
-                func.sum(
-                    sa_case(
-                        (
-                            and_(
-                                Exam.is_active == True,  # noqa: E712
-                                Exam.is_published == True,  # noqa: E712
-                            ),
-                            1,
-                        ),
-                        else_=0,
-                    )
-                ).label("published_count"),
-                func.sum(
-                    sa_case(
-                        (
-                            Exam.is_active == False,  # noqa: E712
-                            1,
-                        ),
-                        else_=0,
-                    )
-                ).label("completed_count"),
-            )
-            .where(
-                Exam.school_id == school_id,
-                Exam.academic_year_id == academic_year_id,
-            )
-        )
-        result = await self.session.execute(stmt)
-        row = result.one()
-        total = row.total_exams or 0
+        *,
+        is_active: bool | None = None,
+        is_published: bool | None = None,
+    ) -> int:
+        """
+        Count exams matching the given status filters.
 
-        # avg_pass_rate: percentage of non-absent marks >= passing_marks
-        pass_rate_stmt = (
-            select(
-                func.avg(
-                    sa_case(
-                        (
-                            and_(
-                                Mark.marks_obtained >= Exam.passing_marks,
-                                Mark.is_absent == False,  # noqa: E712
-                            ),
-                            100.0,
-                        ),
-                        else_=0.0,
-                    )
-                ).label("avg_pass_rate"),
-            )
-            .join(Exam, Mark.exam_id == Exam.id)
-            .where(
-                Mark.school_id == school_id,
-                Exam.academic_year_id == academic_year_id,
-            )
-        )
-        pr_result = await self.session.execute(pass_rate_stmt)
-        pr_row = pr_result.one()
+        The service layer combines multiple calls to build KPI data:
+        - total: ``count_exams_by_status(...)``
+        - draft: ``count_exams_by_status(..., is_active=True, is_published=False)``
+        - published: ``count_exams_by_status(..., is_active=True, is_published=True)``
+        - completed: ``count_exams_by_status(..., is_active=False)``
 
-        return {
-            "total_exams": total,
-            "draft_count": row.draft_count or 0,
-            "published_count": row.published_count or 0,
-            "completed_count": row.completed_count or 0,
-            "avg_pass_rate": round(float(pr_row.avg_pass_rate or 0), 2),
-        }
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            is_active: Optional active status filter.
+            is_published: Optional published status filter.
+
+        Returns:
+            Number of matching exams.
+        """
+        filters: dict[str, Any] = {"academic_year_id": academic_year_id}
+        if is_active is not None:
+            filters["is_active"] = is_active
+        if is_published is not None:
+            filters["is_published"] = is_published
+        return await self.count(school_id=school_id, filters=filters)
 
 
 # ======================================================================
@@ -2062,7 +2130,8 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
     Data-access layer for :class:`ExamClassMapping` (exam ↔ class link).
 
     Composite unique on ``(exam_id, class_id)``.
-    Tenant isolation is inherited through the exam FK.
+    No direct ``school_id`` column; pass ``school_id`` on queries to join
+    :class:`Exam` / :class:`Class` and enforce tenant scope at the DB level.
     """
 
     model = ExamClassMapping
@@ -2073,31 +2142,51 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
     default_order_desc = True
 
     async def get_mapping(
-        self, mapping_id: int,
+        self, mapping_id: int, *, school_id: int | None = None,
     ) -> ExamClassMapping | None:
-        return await self.get(mapping_id)
-
-    async def get_by_exam_class(
-        self, exam_id: int, class_id: int,
-    ) -> ExamClassMapping | None:
+        if school_id is None:
+            return await self.get(mapping_id)
         stmt = (
             select(ExamClassMapping)
+            .join(Exam, ExamClassMapping.exam_id == Exam.id)
             .where(
-                ExamClassMapping.exam_id == exam_id,
-                ExamClassMapping.class_id == class_id,
+                ExamClassMapping.id == mapping_id,
+                Exam.school_id == school_id,
             )
         )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def get_by_exam_class(
+        self, exam_id: int, class_id: int, *, school_id: int | None = None,
+    ) -> ExamClassMapping | None:
+        if school_id is None:
+            stmt = select(ExamClassMapping).where(
+                ExamClassMapping.exam_id == exam_id,
+                ExamClassMapping.class_id == class_id,
+            )
+        else:
+            stmt = (
+                select(ExamClassMapping)
+                .join(Exam, ExamClassMapping.exam_id == Exam.id)
+                .where(
+                    ExamClassMapping.exam_id == exam_id,
+                    ExamClassMapping.class_id == class_id,
+                    Exam.school_id == school_id,
+                )
+            )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def list_by_exam(
-        self, exam_id: int,
+        self, exam_id: int, *, school_id: int | None = None,
     ) -> list[ExamClassMapping]:
-        stmt = (
-            select(ExamClassMapping)
-            .where(ExamClassMapping.exam_id == exam_id)
-            .order_by(ExamClassMapping.class_id)
-        )
+        stmt = select(ExamClassMapping).where(ExamClassMapping.exam_id == exam_id)
+        if school_id is not None:
+            stmt = stmt.join(Exam, ExamClassMapping.exam_id == Exam.id).where(
+                Exam.school_id == school_id,
+            )
+        stmt = stmt.order_by(ExamClassMapping.class_id)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
@@ -2106,11 +2195,13 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
         class_id: int,
         *,
         is_active: bool | None = None,
+        school_id: int | None = None,
     ) -> list[ExamClassMapping]:
-        stmt = (
-            select(ExamClassMapping)
-            .where(ExamClassMapping.class_id == class_id)
-        )
+        stmt = select(ExamClassMapping).where(ExamClassMapping.class_id == class_id)
+        if school_id is not None:
+            stmt = stmt.join(Class, ExamClassMapping.class_id == Class.class_id).where(
+                Class.school_id == school_id,
+            )
         if is_active is not None:
             stmt = stmt.where(ExamClassMapping.is_active == is_active)
         stmt = stmt.order_by(ExamClassMapping.exam_id)
@@ -2127,7 +2218,7 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
         )
 
     async def delete_mapping(
-        self, exam_id: int, class_id: int,
+        self, exam_id: int, class_id: int, *, school_id: int | None = None,
     ) -> bool:
         from sqlalchemy import delete as sa_delete
 
@@ -2138,12 +2229,21 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
                 ExamClassMapping.class_id == class_id,
             )
         )
+        if school_id is not None:
+            stmt = stmt.where(
+                exists(
+                    select(Exam.id).where(
+                        Exam.id == exam_id,
+                        Exam.school_id == school_id,
+                    ),
+                ),
+            )
         result = await self.session.execute(stmt)
         await self.session.flush()
         return result.rowcount > 0
 
     async def exists_mapping(
-        self, exam_id: int, class_id: int,
+        self, exam_id: int, class_id: int, *, school_id: int | None = None,
     ) -> bool:
         stmt = (
             select(func.count())
@@ -2153,6 +2253,10 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
                 ExamClassMapping.class_id == class_id,
             )
         )
+        if school_id is not None:
+            stmt = stmt.join(Exam, ExamClassMapping.exam_id == Exam.id).where(
+                Exam.school_id == school_id,
+            )
         result = await self.session.execute(stmt)
         return result.scalar_one() > 0
 
@@ -2171,7 +2275,12 @@ class MarkRepository(BaseRepository[Mark]):
     """
     Data-access layer for :class:`Mark` (student scores per exam + subject).
 
-    Composite unique on ``(student_id, exam_id, subject_id)``.
+    This system supports multiple rows per subject via ``component_id``
+    (theory/practical, lab, internals, etc.). Rows with ``component_id``
+    NULL may represent configured aggregate/total lines where applicable.
+
+    Returns raw rows only — no aggregation. The service layer must compute
+    derived totals, percentages, and grades.
     """
 
     model = Mark
@@ -2189,6 +2298,14 @@ class MarkRepository(BaseRepository[Mark]):
     async def get_by_student_exam_subject(
         self, student_id: int, exam_id: int, subject_id: int, school_id: int,
     ) -> Mark | None:
+        """
+        Legacy lookup without ``component_id``.
+
+        If multiple rows exist for the same student/exam/subject (component
+        breakdown), this may raise ``MultipleResultsFound``. Prefer
+        :meth:`get_by_student_exam_subject_component` or
+        :meth:`list_by_student_exam_subject_components`.
+        """
         stmt = (
             select(Mark)
             .where(
@@ -2207,15 +2324,25 @@ class MarkRepository(BaseRepository[Mark]):
         exam_id: int,
         school_id: int,
     ) -> list[Mark]:
-        """All marks for a student in a specific exam (report card)."""
+        """
+        All mark rows for a student in a specific exam (report card paths).
+
+        Raw rows only — no aggregation. May include multiple rows per
+        subject when ``component_id`` is used. Eager-loads ``exam`` and
+        ``component`` for stable list rendering without N+1 access.
+        """
         stmt = (
             select(Mark)
+            .options(
+                selectinload(Mark.exam),
+                selectinload(Mark.component),
+            )
             .where(
                 Mark.school_id == school_id,
                 Mark.student_id == student_id,
                 Mark.exam_id == exam_id,
             )
-            .order_by(Mark.subject_id)
+            .order_by(Mark.subject_id, Mark.component_id.asc().nulls_last())
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
@@ -2229,19 +2356,116 @@ class MarkRepository(BaseRepository[Mark]):
         offset: int = 0,
         limit: int = 100,
     ) -> list[Mark]:
-        """All marks for a subject in a specific exam (mark entry sheet)."""
+        """
+        All mark rows for a subject in a specific exam (mark entry / sheets).
+
+        Supports multiple component rows per student/subject. Eager-loads
+        ``exam`` and ``component`` to avoid N+1 when traversing results.
+        """
         stmt = (
             select(Mark)
+            .options(
+                selectinload(Mark.exam),
+                selectinload(Mark.component),
+            )
             .where(
                 Mark.school_id == school_id,
                 Mark.exam_id == exam_id,
                 Mark.subject_id == subject_id,
             )
-            .order_by(Mark.student_id)
+            .order_by(Mark.student_id, Mark.component_id.asc().nulls_last())
         )
         stmt = self._apply_pagination(stmt, limit, offset)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
+
+    async def list_by_student_exam_subject_components(
+        self,
+        student_id: int,
+        exam_id: int,
+        subject_id: int,
+        school_id: int,
+    ) -> list[Mark]:
+        """
+        All mark rows for one student + exam + subject (component breakdown).
+
+        Returns raw rows only — typically one row per ``component_id`` plus
+        optional aggregate row(s). Service layer aggregates as needed.
+        """
+        stmt = (
+            select(Mark)
+            .options(
+                selectinload(Mark.exam),
+                selectinload(Mark.component),
+            )
+            .where(
+                Mark.school_id == school_id,
+                Mark.student_id == student_id,
+                Mark.exam_id == exam_id,
+                Mark.subject_id == subject_id,
+            )
+            .order_by(Mark.component_id.asc().nulls_last())
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_exam_subject_components(
+        self,
+        school_id: int,
+        exam_id: int,
+        subject_id: int,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+    ) -> list[Mark]:
+        """
+        All mark rows for an exam + subject across students (component-aware).
+
+        Same data shape as :meth:`list_by_exam_subject`; named for callers
+        that explicitly expect multiple rows per student/subject via components.
+        """
+        return await self.list_by_exam_subject(
+            school_id,
+            exam_id,
+            subject_id,
+            offset=offset,
+            limit=limit,
+        )
+
+    async def get_by_student_exam_subject_component(
+        self,
+        student_id: int,
+        exam_id: int,
+        subject_id: int,
+        school_id: int,
+        *,
+        component_id: int | None = None,
+    ) -> Mark | None:
+        """
+        Single row for student + exam + subject + component (or aggregate row).
+
+        Use ``component_id=None`` to match rows where ``component_id`` IS NULL.
+        Returns raw data only — no derived values.
+        """
+        stmt = (
+            select(Mark)
+            .options(
+                selectinload(Mark.exam),
+                selectinload(Mark.component),
+            )
+            .where(
+                Mark.school_id == school_id,
+                Mark.student_id == student_id,
+                Mark.exam_id == exam_id,
+                Mark.subject_id == subject_id,
+            )
+        )
+        if component_id is None:
+            stmt = stmt.where(Mark.component_id.is_(None))
+        else:
+            stmt = stmt.where(Mark.component_id == component_id)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
 
     async def create_mark(
         self, school_id: int, data: dict[str, Any],
@@ -2262,110 +2486,51 @@ class MarkRepository(BaseRepository[Mark]):
     ) -> bool:
         return await self.delete(mark_id, school_id=school_id, hard=True)
 
-    async def get_subject_statistics(
-        self,
-        school_id: int,
-        exam_id: int,
-        subject_id: int,
-    ) -> dict[str, Any]:
-        """Aggregate stats: avg, min, max, absent count."""
+    # ------------------------------------------------------------------
+    # Pure data-access: bulk operations
+    # ------------------------------------------------------------------
 
-        stmt = select(
-            Mark.exam_id.label("exam_id"),
-            Mark.subject_id.label("subject_id"),
-            func.count(Mark.id).label("total_students"),
-            func.avg(Mark.marks_obtained).label("average"),
-            func.min(Mark.marks_obtained).label("min_marks"),
-            func.max(Mark.marks_obtained).label("max_marks"),
-            func.sum(
-                sa_case((Mark.is_absent == True, 1), else_=0),  # noqa: E712
-            ).label("absent_count"),
-            func.sum(
-                sa_case(
-                    (Mark.is_absent == False, 1),else_=0,),
-            ).label("present_count"),
-            func.sum(
-                sa_case(
-                    (
-                        and_(
-                            Mark.is_absent == False,
-                            Mark.marks_obtained >= Exam.passing_marks,
-                        ),
-                        1,
-                    ),
-                    else_=0,
-                )
-            ).label("pass_count"),
-            func.sum(
-                sa_case(
-                    (
-                        and_(
-                            Mark.is_absent == False,
-                            Mark.marks_obtained < Exam.passing_marks,
-                        ),
-                        1,
-                    ),
-                    else_=0,
-                )
-            ).label("fail_count"),
-        ).join(
-            Exam,
-            Exam.id == Mark.exam_id,
-        ).where(
-            Mark.school_id == school_id,
-            Mark.exam_id == exam_id,
-            Mark.subject_id == subject_id,
-        ).group_by(
-            Mark.exam_id,
-            Mark.subject_id,
-        )
-        result = await self.session.execute(stmt)
-        row = result.one()
-        pass_percentage = (
-            (row.pass_count / row.present_count) * 100
-            if row.present_count
-            else 0
-        )
-        
-        return {
-            "exam_id": row.exam_id,
-            "subject_id": row.subject_id,
-            "total_students": row.total_students or 0,
-            "average": float(row.average) if row.average else 0.0,
-            "min_marks": float(row.min_marks) if row.min_marks else 0.0,
-            "max_marks": float(row.max_marks) if row.max_marks else 0.0,
-            "absent_count": row.absent_count or 0,
-            "present_count": row.present_count or 0,
-            "pass_count": row.pass_count or 0,
-            "fail_count": row.fail_count or 0,
-            "pass_percentage": round(pass_percentage, 2),
-        }
-
-    async def bulk_upsert_marks(
+    async def bulk_create_marks(
         self,
         school_id: int,
         marks_data: list[dict[str, Any]],
-    ) -> int:
-        """Insert or update marks in bulk. Returns count of rows affected."""
-        count = 0
+    ) -> list[Mark]:
+        """
+        Create multiple marks in a single flush.
+
+        The service layer is responsible for deciding whether to create
+        or update (upsert logic).  This method only handles inserts.
+
+        Args:
+            school_id: Owning school.
+            marks_data: List of column → value dicts.
+
+        Returns:
+            List of newly created :class:`Mark` instances.
+        """
         for entry in marks_data:
-            existing = await self.get_by_student_exam_subject(
-                entry["student_id"], entry["exam_id"], entry["subject_id"], school_id,
-            )
-            if existing:
-                update_fields = {
-                    k: v
-                    for k, v in entry.items()
-                    if k not in ("student_id", "exam_id", "subject_id", "school_id")
-                }
-                await self.update(existing.id, update_fields, school_id=school_id)
-            else:
-                entry["school_id"] = school_id
-                obj = self.model(**entry)
-                self.session.add(obj)
-            count += 1
-        await self.session.flush()
-        return count
+            entry["school_id"] = school_id
+        return await self.bulk_create(marks_data, resource_type="Mark")
+
+    async def bulk_update_marks(
+        self,
+        school_id: int,
+        updates: list[dict[str, Any]],
+    ) -> list[Mark]:
+        """
+        Update multiple marks identified by their primary key.
+
+        Each dict must contain the ``id`` field (primary key).
+        All other keys are treated as column updates.
+
+        Args:
+            school_id: Tenant isolation key.
+            updates: List of ``{id: …, col: new_value, …}`` dicts.
+
+        Returns:
+            List of updated :class:`Mark` instances.
+        """
+        return await self.bulk_update(updates, school_id=school_id)
 
     async def count_marks(
         self,
@@ -2374,6 +2539,17 @@ class MarkRepository(BaseRepository[Mark]):
         exam_id: int | None = None,
         subject_id: int | None = None,
     ) -> int:
+        """
+        Count marks matching optional filters.
+
+        Args:
+            school_id: Tenant isolation key.
+            exam_id: Optional exam filter.
+            subject_id: Optional subject filter.
+
+        Returns:
+            Number of matching marks.
+        """
         filters: dict[str, Any] = {}
         if exam_id is not None:
             filters["exam_id"] = exam_id
@@ -2382,299 +2558,236 @@ class MarkRepository(BaseRepository[Mark]):
         return await self.count(school_id=school_id, filters=filters)
 
     # ------------------------------------------------------------------
-    # New aggregation / analytics helpers
+    # Pure data-access: entry status counts
     # ------------------------------------------------------------------
 
-    async def get_marks_entry_status(
+    async def count_entered_students(
         self,
         exam_id: int,
         class_id: int,
         school_id: int,
-    ) -> dict[str, Any]:
-        """Return expected vs entered mark counts for an exam + class."""
-        expected_sq = (
-            select(func.count(Student.student_id))
-            .where(
-                Student.current_class_id == class_id,
-                Student.school_id == school_id,
-                Student.is_active == True,  # noqa: E712
-            )
-            .correlate()
-            .scalar_subquery()
-        )
-        entered_sq = (
+    ) -> int:
+        """
+        Count distinct students who have marks entered for an exam + class.
+
+        The service layer is responsible for comparing this with the
+        expected count (from ClassRepository) to compute completion %.
+
+        Args:
+            exam_id: Target exam.
+            class_id: Target class.
+            school_id: Tenant isolation key.
+
+        Returns:
+            Number of distinct students with marks entered.
+        """
+        stmt = (
             select(func.count(func.distinct(Mark.student_id)))
+            .join(Student, Mark.student_id == Student.student_id)
             .where(
                 Mark.exam_id == exam_id,
                 Mark.school_id == school_id,
+                Student.school_id == school_id,
+                Student.current_class_id == class_id,
             )
-            .join(Student, Mark.student_id == Student.student_id)
-            .where(Student.current_class_id == class_id)
-            .correlate()
-            .scalar_subquery()
-        )
-        stmt = select(
-            expected_sq.label("expected_count"),
-            entered_sq.label("entered_count"),
         )
         result = await self.session.execute(stmt)
-        row = result.one()
-        expected = row.expected_count or 0
-        entered = row.entered_count or 0
-        return {
-            "exam_id": exam_id,
-            "class_id": class_id,
-            "expected_count": expected,
-            "entered_count": entered,
-            "completion_percentage": round(
-                (entered / expected * 100) if expected else 0.0, 2,
-            ),
-        }
+        return result.scalar_one()
 
-    async def compute_class_ranklist(
+    async def count_marks_by_exam_subject(
         self,
+        school_id: int,
+        exam_id: int,
+        subject_id: int,
+        *,
+        is_absent: bool | None = None,
+    ) -> int:
+        """
+        Count marks for a given exam + subject with optional absent filter.
+
+        The service layer can combine calls (absent=True, absent=False)
+        to build statistics.
+
+        Args:
+            school_id: Tenant isolation key.
+            exam_id: Target exam.
+            subject_id: Target subject.
+            is_absent: Optional filter for absent status.
+
+        Returns:
+            Number of matching marks.
+        """
+        stmt = (
+            select(func.count())
+            .select_from(Mark)
+            .where(
+                Mark.school_id == school_id,
+                Mark.exam_id == exam_id,
+                Mark.subject_id == subject_id,
+            )
+        )
+        if is_absent is not None:
+            stmt = stmt.where(Mark.is_absent == is_absent)
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
+
+    async def list_by_exam_class(
+        self,
+        school_id: int,
         exam_id: int,
         class_id: int,
-        school_id: int,
-    ) -> list[dict[str, Any]]:
-        """Rank students in a class for a given exam by total marks."""
+        *,
+        subject_id: int | None = None,
+        offset: int = 0,
+        limit: int = 500,
+    ) -> list[Mark]:
+        """
+        List marks for students in a class for a given exam.
+
+        Useful for marks entry views and report card generation.
+        The service layer handles any response shaping.
+
+        Args:
+            school_id: Tenant isolation key.
+            exam_id: Target exam.
+            class_id: Target class (via Student.current_class_id join).
+            subject_id: Optional subject filter.
+            offset: Rows to skip.
+            limit: Maximum rows.
+
+        Returns:
+            List of :class:`Mark` instances.
+        """
         stmt = (
-            select(
-                Mark.student_id,
-                (Profile.first_name + " " + Profile.last_name).label("full_name"),
-                func.sum(Mark.marks_obtained).label("total_marks_obtained"),
-                func.sum(Mark.max_marks).label("total_max_marks"),
+            select(Mark)
+            .options(
+                selectinload(Mark.exam),
+                selectinload(Mark.component),
             )
             .join(Student, Mark.student_id == Student.student_id)
-            .join(Profile, Student.user_id == Profile.user_id)
             .where(
+                Mark.school_id == school_id,
                 Mark.exam_id == exam_id,
-                Mark.school_id == school_id,
-                Student.current_class_id == class_id,
-                Mark.is_absent == False,  # noqa: E712
-            )
-            .group_by(Mark.student_id, Profile.first_name, Profile.last_name)
-            .order_by(func.sum(Mark.marks_obtained).desc())
-        )
-        result = await self.session.execute(stmt)
-        rows = result.all()
-        ranklist: list[dict[str, Any]] = []
-        for rank, r in enumerate(rows, start=1):
-            total_obtained = float(r.total_marks_obtained or 0)
-            total_max = float(r.total_max_marks or 0)
-            ranklist.append({
-                "rank": rank,
-                "student_id": r.student_id,
-                "full_name": r.full_name or "",
-                "total_marks_obtained": total_obtained,
-                "total_max_marks": total_max,
-                "percentage": round(
-                    (total_obtained / total_max * 100) if total_max else 0.0, 2,
-                ),
-            })
-        return ranklist
-
-    async def get_marks_kpi(
-        self,
-        school_id: int,
-        academic_year_id: int,
-    ) -> dict[str, Any]:
-        """Aggregated KPIs across all marks for an academic year."""
-        stmt = (
-            select(
-                func.count(Mark.id).label("total_entries"),
-                func.avg(Mark.marks_obtained).label("school_avg"),
-                func.sum(
-                    sa_case(
-                        (
-                            and_(
-                                Mark.marks_obtained >= Exam.passing_marks,
-                                Mark.is_absent == False,  # noqa: E712
-                            ),
-                            1,
-                        ),
-                        else_=0,
-                    )
-                ).label("pass_count"),
-                func.sum(
-                    sa_case(
-                        (Mark.is_absent == False, 1),  # noqa: E712
-                        else_=0,
-                    )
-                ).label("appeared_count"),
-            )
-            .join(Exam, Mark.exam_id == Exam.id)
-            .where(
-                Mark.school_id == school_id,
-                Exam.academic_year_id == academic_year_id,
-            )
-        )
-        result = await self.session.execute(stmt)
-        row = result.one()
-        appeared = row.appeared_count or 0
-        passed = row.pass_count or 0
-        return {
-            "total_entries": row.total_entries or 0,
-            "school_average": round(float(row.school_avg or 0), 2),
-            "overall_pass_rate": round(
-                (passed / appeared * 100) if appeared else 0.0, 2,
-            ),
-            "subjects_below_threshold": 0,  # placeholder for future logic
-        }
-
-    async def get_class_exam_performance(
-        self,
-        school_id: int,
-        academic_year_id: int,
-        class_id: int,
-    ) -> list[dict[str, Any]]:
-        """Bar-chart data: avg marks per exam for a class."""
-        stmt = (
-            select(
-                Exam.id.label("exam_id"),
-                Exam.exam_name.label("exam_name"),
-                func.round(func.avg(Mark.marks_obtained), 2).label("avg_marks"),
-                func.count(Mark.id).label("student_count"),
-            )
-            .join(Exam, Mark.exam_id == Exam.id)
-            .join(Student, Mark.student_id == Student.student_id)
-            .where(
-                Mark.school_id == school_id,
-                Exam.academic_year_id == academic_year_id,
+                Student.school_id == school_id,
                 Student.current_class_id == class_id,
             )
-            .group_by(Exam.id, Exam.exam_name)
-            .order_by(Exam.start_date)
         )
+        if subject_id is not None:
+            stmt = stmt.where(Mark.subject_id == subject_id)
+        stmt = stmt.order_by(Mark.student_id, Mark.subject_id, Mark.component_id.asc().nulls_last())
+        stmt = self._apply_pagination(stmt, limit, offset)
         result = await self.session.execute(stmt)
-        rows = result.all()
-        return [
-            {
-                "exam_id": r.exam_id,
-                "exam_name": r.exam_name,
-                "avg_marks": float(r.avg_marks or 0),
-                "student_count": r.student_count or 0,
-            }
-            for r in rows
-        ]
+        return list(result.scalars().all())
 
-    async def get_student_subject_progression(
+    async def list_by_student_across_exams(
         self,
         school_id: int,
         student_id: int,
-        subject_id: int,
-    ) -> list[dict[str, Any]]:
-        """Line-chart: student marks per exam for a subject."""
+        *,
+        subject_id: int | None = None,
+        offset: int = 0,
+        limit: int = 200,
+    ) -> list[Mark]:
+        """
+        List all marks for a student across exams (progression data).
+
+        Args:
+            school_id: Tenant isolation key.
+            student_id: Target student.
+            subject_id: Optional subject filter.
+            offset: Rows to skip.
+            limit: Maximum rows.
+
+        Returns:
+            List of :class:`Mark` instances ordered by exam_id.
+        """
         stmt = (
-            select(
-                Exam.id.label("exam_id"),
-                Exam.exam_name.label("exam_name"),
-                Mark.marks_obtained,
-                Mark.max_marks,
+            select(Mark)
+            .options(
+                selectinload(Mark.exam),
+                selectinload(Mark.component),
             )
-            .join(Exam, Mark.exam_id == Exam.id)
             .where(
                 Mark.school_id == school_id,
                 Mark.student_id == student_id,
-                Mark.subject_id == subject_id,
-                Mark.is_absent == False,  # noqa: E712
             )
-            .order_by(Exam.start_date)
         )
+        if subject_id is not None:
+            stmt = stmt.where(Mark.subject_id == subject_id)
+        stmt = stmt.order_by(Mark.exam_id, Mark.subject_id, Mark.component_id.asc().nulls_last())
+        stmt = self._apply_pagination(stmt, limit, offset)
         result = await self.session.execute(stmt)
-        rows = result.all()
-        return [
-            {
-                "exam_id": r.exam_id,
-                "exam_name": r.exam_name,
-                "marks_obtained": float(r.marks_obtained or 0),
-                "max_marks": float(r.max_marks or 0),
-                "percentage": round(
-                    (float(r.marks_obtained or 0) / float(r.max_marks or 1) * 100),
-                    2,
-                ),
-            }
-            for r in rows
-        ]
+        return list(result.scalars().all())
 
-    async def get_class_subject_trend(
+    async def bulk_upsert_marks(
         self,
         school_id: int,
-        class_id: int,
-        subject_id: int,
-    ) -> list[dict[str, Any]]:
-        """Trend: class avg for a subject across exams."""
-        stmt = (
-            select(
-                Exam.id.label("exam_id"),
-                Exam.exam_name.label("exam_name"),
-                func.round(func.avg(Mark.marks_obtained), 2).label("class_avg"),
-                func.max(Mark.marks_obtained).label("highest"),
-                func.min(Mark.marks_obtained).label("lowest"),
-            )
-            .join(Exam, Mark.exam_id == Exam.id)
-            .join(Student, Mark.student_id == Student.student_id)
-            .where(
-                Mark.school_id == school_id,
-                Mark.subject_id == subject_id,
-                Student.current_class_id == class_id,
-                Mark.is_absent == False,  # noqa: E712
-            )
-            .group_by(Exam.id, Exam.exam_name)
-            .order_by(Exam.start_date)
-        )
-        result = await self.session.execute(stmt)
-        rows = result.all()
-        return [
-            {
-                "exam_id": r.exam_id,
-                "exam_name": r.exam_name,
-                "class_avg": float(r.class_avg or 0),
-                "highest": float(r.highest or 0),
-                "lowest": float(r.lowest or 0),
-            }
-            for r in rows
-        ]
+        marks_data: list[dict[str, Any]],
+    ) -> list[int]:
+        """
+        Insert or update marks for (student, exam, subject, component_id).
 
-    async def get_student_exam_marks(
-        self,
-        school_id: int,
-        student_id: int,
-        exam_id: int,
-    ) -> list[dict[str, Any]]:
-        """All subject marks for a student in a given exam."""
+        Returns primary keys of affected rows in input order.
+        """
+        if not marks_data:
+            return []
+        from decimal import Decimal
+
+        exam_ids = {int(e["exam_id"]) for e in marks_data}
+        student_ids = {int(e["student_id"]) for e in marks_data}
         stmt = (
-            select(
-                Mark.subject_id,
-                Subject.name.label("subject_name"),
-                Mark.marks_obtained,
-                Mark.max_marks,
-                Mark.is_absent,
-            )
-            .join(Subject, Mark.subject_id == Subject.subject_id)
+            select(Mark)
             .where(
                 Mark.school_id == school_id,
-                Mark.student_id == student_id,
-                Mark.exam_id == exam_id,
+                Mark.exam_id.in_(exam_ids),
+                Mark.student_id.in_(student_ids),
             )
-            .order_by(Subject.name)
         )
         result = await self.session.execute(stmt)
-        rows = result.all()
-        return [
-            {
-                "subject_id": r.subject_id,
-                "subject_name": r.subject_name,
-                "marks_obtained": float(r.marks_obtained or 0),
-                "max_marks": float(r.max_marks or 0),
-                "is_absent": r.is_absent or False,
-                "percentage": round(
-                    (float(r.marks_obtained or 0) / float(r.max_marks or 1) * 100),
-                    2,
-                ) if not r.is_absent else 0.0,
+        existing = list(result.scalars().all())
+        index: dict[tuple[int, int, int, int | None], Mark] = {}
+        for m in existing:
+            index[(m.student_id, m.exam_id, m.subject_id, m.component_id)] = m
+
+        affected: list[int] = []
+        for entry in marks_data:
+            sid = int(entry["student_id"])
+            eid = int(entry["exam_id"])
+            subj = int(entry["subject_id"])
+            comp = entry.get("component_id")
+            key = (sid, eid, subj, comp)
+            em_raw = entry.get("entry_mode", "bulk_upload")
+            em_str = str(getattr(em_raw, "value", em_raw))
+            payload = {
+                "marks_obtained": entry.get("marks_obtained"),
+                "max_marks": entry.get("max_marks", Decimal("100")),
+                "is_absent": entry.get("is_absent", False),
+                "entry_mode": em_str,
             }
-            for r in rows
-        ]
+            row = index.get(key)
+            if row is not None:
+                updated = await self.update_mark(
+                    row.id,
+                    school_id,
+                    payload,
+                )
+                if updated is not None:
+                    affected.append(updated.id)
+            else:
+                created = await self.create_mark(
+                    school_id,
+                    {
+                        "student_id": sid,
+                        "exam_id": eid,
+                        "subject_id": subj,
+                        "component_id": comp,
+                        **payload,
+                    },
+                )
+                affected.append(created.id)
+                index[key] = created
+        await self.session.flush()
+        return affected
 
 
 # ======================================================================
@@ -3113,7 +3226,8 @@ class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
     Data-access layer for :class:`ObjectiveExamQuestion` (exam ↔ question link).
 
     Composite unique on ``(exam_id, question_id)``.
-    No direct school_id — tenant isolation through exam FK.
+    No direct ``school_id``; pass ``school_id`` to join :class:`ObjectiveExam`
+    for explicit tenant scoping.
     """
 
     model = ObjectiveExamQuestion
@@ -3124,20 +3238,45 @@ class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
     default_order_desc = False
 
     async def get_link(
-        self, link_id: int,
+        self, link_id: int, *, school_id: int | None = None,
     ) -> ObjectiveExamQuestion | None:
-        return await self.get(link_id)
-
-    async def get_by_exam_question(
-        self, exam_id: int, question_id: int,
-    ) -> ObjectiveExamQuestion | None:
+        if school_id is None:
+            return await self.get(link_id)
         stmt = (
             select(ObjectiveExamQuestion)
+            .join(
+                ObjectiveExam,
+                ObjectiveExamQuestion.exam_id == ObjectiveExam.exam_id,
+            )
             .where(
+                ObjectiveExamQuestion.id == link_id,
+                ObjectiveExam.school_id == school_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_by_exam_question(
+        self, exam_id: int, question_id: int, *, school_id: int | None = None,
+    ) -> ObjectiveExamQuestion | None:
+        if school_id is None:
+            stmt = select(ObjectiveExamQuestion).where(
                 ObjectiveExamQuestion.exam_id == exam_id,
                 ObjectiveExamQuestion.question_id == question_id,
             )
-        )
+        else:
+            stmt = (
+                select(ObjectiveExamQuestion)
+                .join(
+                    ObjectiveExam,
+                    ObjectiveExamQuestion.exam_id == ObjectiveExam.exam_id,
+                )
+                .where(
+                    ObjectiveExamQuestion.exam_id == exam_id,
+                    ObjectiveExamQuestion.question_id == question_id,
+                    ObjectiveExam.school_id == school_id,
+                )
+            )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
@@ -3145,16 +3284,29 @@ class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
         self,
         exam_id: int,
         *,
+        school_id: int | None = None,
         offset: int = 0,
         limit: int = 200,
     ) -> list[ObjectiveExamQuestion]:
-        stmt = (
-            select(ObjectiveExamQuestion)
-            .where(ObjectiveExamQuestion.exam_id == exam_id)
-            .order_by(
-                ObjectiveExamQuestion.question_order.asc().nulls_last(),
-                ObjectiveExamQuestion.id,
+        if school_id is None:
+            stmt = select(ObjectiveExamQuestion).where(
+                ObjectiveExamQuestion.exam_id == exam_id,
             )
+        else:
+            stmt = (
+                select(ObjectiveExamQuestion)
+                .join(
+                    ObjectiveExam,
+                    ObjectiveExamQuestion.exam_id == ObjectiveExam.exam_id,
+                )
+                .where(
+                    ObjectiveExamQuestion.exam_id == exam_id,
+                    ObjectiveExam.school_id == school_id,
+                )
+            )
+        stmt = stmt.order_by(
+            ObjectiveExamQuestion.question_order.asc().nulls_last(),
+            ObjectiveExamQuestion.id,
         )
         stmt = self._apply_pagination(stmt, limit, offset)
         result = await self.session.execute(stmt)
@@ -3327,53 +3479,65 @@ class StudentObjectiveAnswerRepository(BaseRepository[StudentObjectiveAnswer]):
         result = await self.session.execute(stmt)
         return result.scalar_one()
 
-    async def get_correctness_summary(
+    async def count_attempted(
         self,
         school_id: int,
         student_id: int,
         exam_id: int,
-    ) -> dict[str, int]:
-        """Quick stats: total, attempted (non-null option), correct, wrong."""
+    ) -> int:
+        """
+        Count answers where a selection was made (non-null option).
 
-        stmt = select(
-            func.count(StudentObjectiveAnswer.id).label("total"),
-            func.sum(
-                sa_case(
-                    (StudentObjectiveAnswer.selected_option_id.isnot(None), 1),
-                    else_=0,
-                ),
-            ).label("attempted"),
-            func.sum(
-                sa_case(
-                    (StudentObjectiveAnswer.is_correct == True, 1),  # noqa: E712
-                    else_=0,
-                ),
-            ).label("correct"),
-            func.sum(
-                sa_case(
-                    (
-                        and_(
-                            StudentObjectiveAnswer.is_correct == False,  # noqa: E712
-                            StudentObjectiveAnswer.selected_option_id.isnot(None),
-                        ),
-                        1,
-                    ),
-                    else_=0,
-                ),
-            ).label("wrong"),
-        ).where(
-            StudentObjectiveAnswer.school_id == school_id,
-            StudentObjectiveAnswer.student_id == student_id,
-            StudentObjectiveAnswer.exam_id == exam_id,
+        Args:
+            school_id: Tenant isolation key.
+            student_id: Target student.
+            exam_id: Target exam.
+
+        Returns:
+            Number of attempted answers.
+        """
+        stmt = (
+            select(func.count())
+            .select_from(StudentObjectiveAnswer)
+            .where(
+                StudentObjectiveAnswer.school_id == school_id,
+                StudentObjectiveAnswer.student_id == student_id,
+                StudentObjectiveAnswer.exam_id == exam_id,
+                StudentObjectiveAnswer.selected_option_id.isnot(None),
+            )
         )
         result = await self.session.execute(stmt)
-        row = result.one()
-        return {
-            "total": row.total or 0,
-            "attempted": row.attempted or 0,
-            "correct": row.correct or 0,
-            "wrong": row.wrong or 0,
-        }
+        return result.scalar_one()
+
+    async def count_correct(
+        self,
+        school_id: int,
+        student_id: int,
+        exam_id: int,
+    ) -> int:
+        """
+        Count correct answers for a student in an exam.
+
+        Args:
+            school_id: Tenant isolation key.
+            student_id: Target student.
+            exam_id: Target exam.
+
+        Returns:
+            Number of correct answers.
+        """
+        stmt = (
+            select(func.count())
+            .select_from(StudentObjectiveAnswer)
+            .where(
+                StudentObjectiveAnswer.school_id == school_id,
+                StudentObjectiveAnswer.student_id == student_id,
+                StudentObjectiveAnswer.exam_id == exam_id,
+                StudentObjectiveAnswer.is_correct == True,  # noqa: E712
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
 
 
 # ======================================================================
@@ -3702,50 +3866,36 @@ class BaselineAssessmentScoreRepository(BaseRepository[BaselineAssessmentScore])
             s["school_id"] = school_id
         return await self.bulk_create(scores, resource_type="BaselineAssessmentScore")
 
-    async def get_proficiency_distribution(
+    async def count_by_proficiency_level(
         self,
         school_id: int,
         baseline_id: int,
-    ) -> dict[str, int]:
-        """Count students at each proficiency level for a baseline."""
+        proficiency_level: str,
+    ) -> int:
+        """
+        Count scores at a specific proficiency level for a baseline.
 
-        stmt = select(
-            func.sum(
-                sa_case(
-                    (BaselineAssessmentScore.proficiency_level == "below", 1),
-                    else_=0,
-                ),
-            ).label("below"),
-            func.sum(
-                sa_case(
-                    (BaselineAssessmentScore.proficiency_level == "basic", 1),
-                    else_=0,
-                ),
-            ).label("basic"),
-            func.sum(
-                sa_case(
-                    (BaselineAssessmentScore.proficiency_level == "proficient", 1),
-                    else_=0,
-                ),
-            ).label("proficient"),
-            func.sum(
-                sa_case(
-                    (BaselineAssessmentScore.proficiency_level == "advanced", 1),
-                    else_=0,
-                ),
-            ).label("advanced"),
-        ).where(
-            BaselineAssessmentScore.school_id == school_id,
-            BaselineAssessmentScore.baseline_id == baseline_id,
+        The service layer calls this per-level to build distribution.
+
+        Args:
+            school_id: Tenant isolation key.
+            baseline_id: Target baseline assessment.
+            proficiency_level: e.g. 'below', 'basic', 'proficient', 'advanced'.
+
+        Returns:
+            Number of matching scores.
+        """
+        stmt = (
+            select(func.count())
+            .select_from(BaselineAssessmentScore)
+            .where(
+                BaselineAssessmentScore.school_id == school_id,
+                BaselineAssessmentScore.baseline_id == baseline_id,
+                BaselineAssessmentScore.proficiency_level == proficiency_level,
+            )
         )
         result = await self.session.execute(stmt)
-        row = result.one()
-        return {
-            "below": row.below or 0,
-            "basic": row.basic or 0,
-            "proficient": row.proficient or 0,
-            "advanced": row.advanced or 0,
-        }
+        return result.scalar_one()
 
 
 # ======================================================================
@@ -4250,3 +4400,1626 @@ class StudentReportCardRepository(BaseRepository[StudentReportCard]):
         )
         await self.session.flush()
         return result.rowcount
+
+
+# ======================================================================
+# 18. ClassAssessmentConfigRepository
+# ======================================================================
+
+
+class ClassAssessmentConfigRepository(BaseRepository[ClassAssessmentConfig]):
+    """
+    Data-access layer for :class:`ClassAssessmentConfig`.
+
+    Provides clean DB access for assessment configuration resolution.
+    Configs exist at multiple specificity levels:
+
+    - **Global** — ``class_id``, ``subject_id``, ``exam_type_id`` are all NULL
+    - **Class-level** — ``class_id`` is set
+    - **Subject-level** — ``subject_id`` is set
+    - **Exam-type-level** — ``exam_type_id`` is set
+
+    The service layer is responsible for deciding which config wins
+    (priority-based resolution).  This repository only fetches.
+    """
+
+    model = ClassAssessmentConfig
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "priority"
+    default_order_desc = True  # Higher priority first
+
+    # ------------------------------------------------------------------
+    # Single-record lookups
+    # ------------------------------------------------------------------
+
+    async def get_config(
+        self, config_id: int, school_id: int,
+    ) -> ClassAssessmentConfig | None:
+        """
+        Get a config by primary key within a school.
+
+        Args:
+            config_id: Config primary key.
+            school_id: Tenant isolation key.
+
+        Returns:
+            :class:`ClassAssessmentConfig` or ``None``.
+        """
+        return await self.get(config_id, school_id=school_id)
+
+    # ------------------------------------------------------------------
+    # Hierarchy-aware queries (service resolves priority)
+    # ------------------------------------------------------------------
+
+    async def get_configs_for_grade(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        grade_level: int,
+    ) -> list[ClassAssessmentConfig]:
+        """
+        Fetch all configs whose grade range contains the given grade level.
+
+        This returns ALL matching configs (global + class-level + subject-level)
+        sorted by priority descending.  The service layer picks the winner.
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            grade_level: The specific grade level (-2 to 12).
+
+        Returns:
+            List of matching configs, highest priority first.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ClassAssessmentConfig.school_id == school_id,
+                ClassAssessmentConfig.academic_year_id == academic_year_id,
+                ClassAssessmentConfig.grade_level_min <= grade_level,
+                ClassAssessmentConfig.grade_level_max >= grade_level,
+                ClassAssessmentConfig.is_active.is_(True),
+            )
+            .order_by(ClassAssessmentConfig.priority.desc())
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_global_configs(
+        self,
+        school_id: int,
+        academic_year_id: int,
+    ) -> list[ClassAssessmentConfig]:
+        """
+        Fetch global-scope configs (no class, subject, or exam_type binding).
+
+        These are the broadest configs, typically one per grade-range
+        (e.g. "Pre-Primary", "Primary", "Middle School").
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+
+        Returns:
+            List of global configs, ordered by grade_level_min ascending.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ClassAssessmentConfig.school_id == school_id,
+                ClassAssessmentConfig.academic_year_id == academic_year_id,
+                ClassAssessmentConfig.class_id.is_(None),
+                ClassAssessmentConfig.subject_id.is_(None),
+                ClassAssessmentConfig.exam_type_id.is_(None),
+                ClassAssessmentConfig.is_active.is_(True),
+            )
+            .order_by(ClassAssessmentConfig.grade_level_min.asc())
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_configs_by_class(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        class_id: int,
+    ) -> list[ClassAssessmentConfig]:
+        """
+        Fetch configs scoped to a specific class.
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            class_id: Target class.
+
+        Returns:
+            List of class-level configs, highest priority first.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ClassAssessmentConfig.school_id == school_id,
+                ClassAssessmentConfig.academic_year_id == academic_year_id,
+                ClassAssessmentConfig.class_id == class_id,
+                ClassAssessmentConfig.is_active.is_(True),
+            )
+            .order_by(ClassAssessmentConfig.priority.desc())
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_configs_by_subject(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        subject_id: int,
+    ) -> list[ClassAssessmentConfig]:
+        """
+        Fetch configs scoped to a specific subject.
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            subject_id: Target subject.
+
+        Returns:
+            List of subject-level configs, highest priority first.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ClassAssessmentConfig.school_id == school_id,
+                ClassAssessmentConfig.academic_year_id == academic_year_id,
+                ClassAssessmentConfig.subject_id == subject_id,
+                ClassAssessmentConfig.is_active.is_(True),
+            )
+            .order_by(ClassAssessmentConfig.priority.desc())
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_configs_by_exam_type(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        exam_type_id: int,
+    ) -> list[ClassAssessmentConfig]:
+        """
+        Fetch configs scoped to a specific exam type.
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            exam_type_id: Target exam type.
+
+        Returns:
+            List of exam-type-level configs, highest priority first.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ClassAssessmentConfig.school_id == school_id,
+                ClassAssessmentConfig.academic_year_id == academic_year_id,
+                ClassAssessmentConfig.exam_type_id == exam_type_id,
+                ClassAssessmentConfig.is_active.is_(True),
+            )
+            .order_by(ClassAssessmentConfig.priority.desc())
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_config_by_full_scope(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        grade_level: int,
+        *,
+        class_id: int | None = None,
+        subject_id: int | None = None,
+        exam_type_id: int | None = None,
+    ) -> list[ClassAssessmentConfig]:
+        """
+        Fetch all configs matching the given scope dimensions.
+
+        Returns configs at every specificity level that could apply
+        to the given combination.  The service layer resolves which
+        config actually takes effect (priority-based hierarchy).
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            grade_level: Specific grade level (-2 to 12).
+            class_id: Optional class filter.
+            subject_id: Optional subject filter.
+            exam_type_id: Optional exam type filter.
+
+        Returns:
+            List of applicable configs, highest priority first.
+        """
+        # Base: grade range must contain the grade + active + school + year
+        conditions = [
+            ClassAssessmentConfig.school_id == school_id,
+            ClassAssessmentConfig.academic_year_id == academic_year_id,
+            ClassAssessmentConfig.grade_level_min <= grade_level,
+            ClassAssessmentConfig.grade_level_max >= grade_level,
+            ClassAssessmentConfig.is_active.is_(True),
+        ]
+
+        # Build OR conditions: global OR matching class/subject/exam_type
+        scope_conditions = [
+            # Global configs always match
+            and_(
+                ClassAssessmentConfig.class_id.is_(None),
+                ClassAssessmentConfig.subject_id.is_(None),
+                ClassAssessmentConfig.exam_type_id.is_(None),
+            ),
+        ]
+        if class_id is not None:
+            scope_conditions.append(
+                ClassAssessmentConfig.class_id == class_id,
+            )
+        if subject_id is not None:
+            scope_conditions.append(
+                ClassAssessmentConfig.subject_id == subject_id,
+            )
+        if exam_type_id is not None:
+            scope_conditions.append(
+                ClassAssessmentConfig.exam_type_id == exam_type_id,
+            )
+
+        from sqlalchemy import or_
+        conditions.append(or_(*scope_conditions))
+
+        stmt = (
+            self._base_query()
+            .where(*conditions)
+            .order_by(ClassAssessmentConfig.priority.desc())
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    # ------------------------------------------------------------------
+    # List / filter queries
+    # ------------------------------------------------------------------
+
+    async def list_configs(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        *,
+        grading_mode: str | None = None,
+        aggregation_strategy: str | None = None,
+        is_active: bool | None = True,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[ClassAssessmentConfig]:
+        """
+        List configs for a school + academic year with optional filters.
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            grading_mode: Filter by grading mode (MARKS, GRADES, etc.).
+            aggregation_strategy: Filter by aggregation strategy (SUM, WEIGHTED, etc.).
+            is_active: Active status filter (defaults to True).
+            limit: Maximum rows.
+            offset: Rows to skip.
+
+        Returns:
+            List of :class:`ClassAssessmentConfig` instances.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ClassAssessmentConfig.school_id == school_id,
+                ClassAssessmentConfig.academic_year_id == academic_year_id,
+            )
+        )
+
+        if grading_mode is not None:
+            stmt = stmt.where(ClassAssessmentConfig.grading_mode == grading_mode)
+        if aggregation_strategy is not None:
+            stmt = stmt.where(
+                ClassAssessmentConfig.aggregation_strategy == aggregation_strategy,
+            )
+        if is_active is not None:
+            stmt = stmt.where(ClassAssessmentConfig.is_active == is_active)
+
+        stmt = (
+            stmt
+            .order_by(
+                ClassAssessmentConfig.grade_level_min.asc(),
+                ClassAssessmentConfig.priority.desc(),
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_configs_by_grade_range(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        grade_level_min: int,
+        grade_level_max: int,
+    ) -> list[ClassAssessmentConfig]:
+        """
+        Fetch configs whose grade range overlaps with the given range.
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            grade_level_min: Minimum grade level to match.
+            grade_level_max: Maximum grade level to match.
+
+        Returns:
+            Overlapping configs, ordered by grade_level_min ascending.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ClassAssessmentConfig.school_id == school_id,
+                ClassAssessmentConfig.academic_year_id == academic_year_id,
+                ClassAssessmentConfig.grade_level_min <= grade_level_max,
+                ClassAssessmentConfig.grade_level_max >= grade_level_min,
+                ClassAssessmentConfig.is_active.is_(True),
+            )
+            .order_by(
+                ClassAssessmentConfig.grade_level_min.asc(),
+                ClassAssessmentConfig.priority.desc(),
+            )
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    # ------------------------------------------------------------------
+    # Mutations
+    # ------------------------------------------------------------------
+
+    async def create_config(
+        self, school_id: int, config_data: dict[str, Any],
+    ) -> ClassAssessmentConfig:
+        """
+        Create a new assessment config.
+
+        Args:
+            school_id: Owning school.
+            config_data: Column values.
+
+        Returns:
+            Newly created :class:`ClassAssessmentConfig`.
+
+        Raises:
+            DuplicateResourceError: On unique-constraint violation.
+        """
+        return await self.create(
+            {**config_data, "school_id": school_id},
+            resource_type="ClassAssessmentConfig",
+            conflicting_field="scope (school, year, grade, class, exam_type, subject)",
+        )
+
+    async def update_config(
+        self, config_id: int, school_id: int, updates: dict[str, Any],
+    ) -> ClassAssessmentConfig | None:
+        """
+        Update an existing assessment config.
+
+        Args:
+            config_id: Config to update.
+            school_id: Tenant isolation key.
+            updates: Column → value mapping.
+
+        Returns:
+            Updated :class:`ClassAssessmentConfig`, or ``None`` if not found.
+        """
+        return await self.update(config_id, updates, school_id=school_id)
+
+    async def delete_config(
+        self, config_id: int, school_id: int,
+    ) -> bool:
+        """
+        Hard-delete an assessment config.
+
+        Args:
+            config_id: Config to delete.
+            school_id: Tenant isolation key.
+
+        Returns:
+            ``True`` if deleted, ``False`` if not found.
+        """
+        return await self.delete(config_id, school_id=school_id, hard=True)
+
+    async def count_configs(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        is_active: bool | None = True,
+    ) -> int:
+        """
+        Count configs for a school + academic year.
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            is_active: Optional active-status filter.
+
+        Returns:
+            Number of matching configs.
+        """
+        filters: dict[str, Any] = {"academic_year_id": academic_year_id}
+        if is_active is not None:
+            filters["is_active"] = is_active
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 19. SubjectExamComponentRepository
+# ======================================================================
+
+
+class SubjectExamComponentRepository(BaseRepository[SubjectExamComponent]):
+    """
+    Data-access layer for :class:`SubjectExamComponent`.
+
+    Provides clean DB access for the component-based marks system.
+    Components define the sub-parts of a subject evaluation
+    (e.g. Theory 80 + Practical 20 for Science).
+
+    Components are scoped by subject, exam type (nullable), and grade range.
+    When ``exam_type_id`` is NULL the component applies to ALL exam types
+    for that subject (fallback behaviour resolved by the service layer).
+    """
+
+    model = SubjectExamComponent
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "display_order"
+    default_order_desc = False
+
+    # ------------------------------------------------------------------
+    # Single-record lookups
+    # ------------------------------------------------------------------
+
+    async def get_component(
+        self, component_id: int, school_id: int,
+    ) -> SubjectExamComponent | None:
+        """
+        Get a component by primary key within a school.
+
+        Args:
+            component_id: Component primary key.
+            school_id: Tenant isolation key.
+
+        Returns:
+            :class:`SubjectExamComponent` or ``None``.
+        """
+        return await self.get(component_id, school_id=school_id)
+
+    # ------------------------------------------------------------------
+    # Subject + Exam Type queries
+    # ------------------------------------------------------------------
+
+    async def get_components_by_subject_and_exam_type(
+        self,
+        school_id: int,
+        subject_id: int,
+        exam_type_id: int,
+        *,
+        grade_level: int | None = None,
+    ) -> list[SubjectExamComponent]:
+        """
+        Fetch components for a specific subject + exam type combination.
+
+        This is the primary query for marks entry: "What columns does the
+        teacher see when entering marks for Science in FA1?"
+
+        Args:
+            school_id: Tenant isolation key.
+            subject_id: Target subject.
+            exam_type_id: Target exam type.
+            grade_level: Optional grade filter — if provided, only returns
+                components whose grade range contains this level.
+
+        Returns:
+            List of active components ordered by display_order.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                SubjectExamComponent.school_id == school_id,
+                SubjectExamComponent.subject_id == subject_id,
+                SubjectExamComponent.exam_type_id == exam_type_id,
+                SubjectExamComponent.is_active.is_(True),
+            )
+        )
+
+        if grade_level is not None:
+            stmt = stmt.where(
+                SubjectExamComponent.grade_level_min <= grade_level,
+                SubjectExamComponent.grade_level_max >= grade_level,
+            )
+
+        stmt = stmt.order_by(SubjectExamComponent.display_order.asc())
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_components_for_subjects_exam_type(
+        self,
+        school_id: int,
+        subject_ids: list[int],
+        exam_type_id: int,
+        *,
+        grade_level: int | None = None,
+    ) -> list[SubjectExamComponent]:
+        """Fetch active components for many subjects for a given exam type."""
+        if not subject_ids:
+            return []
+        stmt = (
+            self._base_query()
+            .where(
+                SubjectExamComponent.school_id == school_id,
+                SubjectExamComponent.subject_id.in_(subject_ids),
+                SubjectExamComponent.exam_type_id == exam_type_id,
+                SubjectExamComponent.is_active.is_(True),
+            )
+        )
+        if grade_level is not None:
+            stmt = stmt.where(
+                SubjectExamComponent.grade_level_min <= grade_level,
+                SubjectExamComponent.grade_level_max >= grade_level,
+            )
+        stmt = stmt.order_by(
+            SubjectExamComponent.subject_id.asc(),
+            SubjectExamComponent.display_order.asc(),
+            SubjectExamComponent.id,
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_default_components_for_subject(
+        self,
+        school_id: int,
+        subject_id: int,
+        *,
+        grade_level: int | None = None,
+    ) -> list[SubjectExamComponent]:
+        """
+        Fetch components with ``exam_type_id IS NULL`` (subject-level defaults).
+
+        These are fallback components used when no exam-type-specific
+        components are defined.  The service layer resolves:
+        "use exam-type-specific if available, otherwise use defaults."
+
+        Args:
+            school_id: Tenant isolation key.
+            subject_id: Target subject.
+            grade_level: Optional grade filter.
+
+        Returns:
+            List of default components ordered by display_order.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                SubjectExamComponent.school_id == school_id,
+                SubjectExamComponent.subject_id == subject_id,
+                SubjectExamComponent.exam_type_id.is_(None),
+                SubjectExamComponent.is_active.is_(True),
+            )
+        )
+
+        if grade_level is not None:
+            stmt = stmt.where(
+                SubjectExamComponent.grade_level_min <= grade_level,
+                SubjectExamComponent.grade_level_max >= grade_level,
+            )
+
+        stmt = stmt.order_by(SubjectExamComponent.display_order.asc())
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_default_components_for_subjects(
+        self,
+        school_id: int,
+        subject_ids: list[int],
+        *,
+        grade_level: int | None = None,
+    ) -> list[SubjectExamComponent]:
+        """Fetch active default components (exam_type_id IS NULL) for many subjects."""
+        if not subject_ids:
+            return []
+        stmt = (
+            self._base_query()
+            .where(
+                SubjectExamComponent.school_id == school_id,
+                SubjectExamComponent.subject_id.in_(subject_ids),
+                SubjectExamComponent.exam_type_id.is_(None),
+                SubjectExamComponent.is_active.is_(True),
+            )
+        )
+        if grade_level is not None:
+            stmt = stmt.where(
+                SubjectExamComponent.grade_level_min <= grade_level,
+                SubjectExamComponent.grade_level_max >= grade_level,
+            )
+        stmt = stmt.order_by(
+            SubjectExamComponent.subject_id.asc(),
+            SubjectExamComponent.display_order.asc(),
+            SubjectExamComponent.id,
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_components_with_fallback(
+        self,
+        school_id: int,
+        subject_id: int,
+        exam_type_id: int,
+        *,
+        grade_level: int | None = None,
+    ) -> list[SubjectExamComponent]:
+        """
+        Fetch components for subject + exam type, including defaults as fallback.
+
+        Returns both exam-type-specific AND default (exam_type_id IS NULL)
+        components in a single query.  The service layer decides which
+        set to use based on whether specific components exist.
+
+        Args:
+            school_id: Tenant isolation key.
+            subject_id: Target subject.
+            exam_type_id: Target exam type.
+            grade_level: Optional grade filter.
+
+        Returns:
+            All applicable components (specific + default) ordered by
+            exam_type_id NULLS LAST, then display_order.
+        """
+        from sqlalchemy import or_
+
+        stmt = (
+            self._base_query()
+            .where(
+                SubjectExamComponent.school_id == school_id,
+                SubjectExamComponent.subject_id == subject_id,
+                or_(
+                    SubjectExamComponent.exam_type_id == exam_type_id,
+                    SubjectExamComponent.exam_type_id.is_(None),
+                ),
+                SubjectExamComponent.is_active.is_(True),
+            )
+        )
+
+        if grade_level is not None:
+            stmt = stmt.where(
+                SubjectExamComponent.grade_level_min <= grade_level,
+                SubjectExamComponent.grade_level_max >= grade_level,
+            )
+
+        stmt = stmt.order_by(
+            SubjectExamComponent.exam_type_id.asc().nulls_last(),
+            SubjectExamComponent.display_order.asc(),
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    # ------------------------------------------------------------------
+    # Filtered list queries
+    # ------------------------------------------------------------------
+
+    async def list_components_by_subject(
+        self,
+        school_id: int,
+        subject_id: int,
+        *,
+        is_active: bool | None = True,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[SubjectExamComponent]:
+        """
+        List all components for a subject across all exam types.
+
+        Args:
+            school_id: Tenant isolation key.
+            subject_id: Target subject.
+            is_active: Active status filter (defaults to True).
+            limit: Maximum rows.
+            offset: Rows to skip.
+
+        Returns:
+            List of components ordered by exam_type_id, display_order.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                SubjectExamComponent.school_id == school_id,
+                SubjectExamComponent.subject_id == subject_id,
+            )
+        )
+
+        if is_active is not None:
+            stmt = stmt.where(SubjectExamComponent.is_active == is_active)
+
+        stmt = (
+            stmt
+            .order_by(
+                SubjectExamComponent.exam_type_id.asc().nulls_last(),
+                SubjectExamComponent.display_order.asc(),
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_components_by_type(
+        self,
+        school_id: int,
+        component_type: str,
+        *,
+        subject_id: int | None = None,
+        is_active: bool | None = True,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[SubjectExamComponent]:
+        """
+        List components filtered by component_type (theory, practical, etc.).
+
+        Args:
+            school_id: Tenant isolation key.
+            component_type: Component type enum value.
+            subject_id: Optional subject filter.
+            is_active: Active status filter.
+            limit: Maximum rows.
+            offset: Rows to skip.
+
+        Returns:
+            List of matching components.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                SubjectExamComponent.school_id == school_id,
+                SubjectExamComponent.component_type == component_type,
+            )
+        )
+
+        if subject_id is not None:
+            stmt = stmt.where(SubjectExamComponent.subject_id == subject_id)
+        if is_active is not None:
+            stmt = stmt.where(SubjectExamComponent.is_active == is_active)
+
+        stmt = (
+            stmt
+            .order_by(SubjectExamComponent.display_order.asc())
+            .limit(limit)
+            .offset(offset)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_components_by_calculation_type(
+        self,
+        school_id: int,
+        calculation_type: str,
+        *,
+        subject_id: int | None = None,
+        is_active: bool | None = True,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[SubjectExamComponent]:
+        """
+        List components filtered by calculation_type / aggregation strategy.
+
+        Args:
+            school_id: Tenant isolation key.
+            calculation_type: Aggregation strategy enum value (SUM, WEIGHTED, etc.).
+            subject_id: Optional subject filter.
+            is_active: Active status filter.
+            limit: Maximum rows.
+            offset: Rows to skip.
+
+        Returns:
+            List of matching components.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                SubjectExamComponent.school_id == school_id,
+                SubjectExamComponent.calculation_type == calculation_type,
+            )
+        )
+
+        if subject_id is not None:
+            stmt = stmt.where(SubjectExamComponent.subject_id == subject_id)
+        if is_active is not None:
+            stmt = stmt.where(SubjectExamComponent.is_active == is_active)
+
+        stmt = (
+            stmt
+            .order_by(SubjectExamComponent.display_order.asc())
+            .limit(limit)
+            .offset(offset)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_components_by_grade_range(
+        self,
+        school_id: int,
+        grade_level_min: int,
+        grade_level_max: int,
+        *,
+        subject_id: int | None = None,
+        exam_type_id: int | None = None,
+    ) -> list[SubjectExamComponent]:
+        """
+        Fetch components whose grade range overlaps the given range.
+
+        Args:
+            school_id: Tenant isolation key.
+            grade_level_min: Low bound of grade range to match.
+            grade_level_max: High bound of grade range to match.
+            subject_id: Optional subject filter.
+            exam_type_id: Optional exam type filter.
+
+        Returns:
+            Overlapping components ordered by display_order.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                SubjectExamComponent.school_id == school_id,
+                SubjectExamComponent.grade_level_min <= grade_level_max,
+                SubjectExamComponent.grade_level_max >= grade_level_min,
+                SubjectExamComponent.is_active.is_(True),
+            )
+        )
+
+        if subject_id is not None:
+            stmt = stmt.where(SubjectExamComponent.subject_id == subject_id)
+        if exam_type_id is not None:
+            stmt = stmt.where(SubjectExamComponent.exam_type_id == exam_type_id)
+
+        stmt = stmt.order_by(SubjectExamComponent.display_order.asc())
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    # ------------------------------------------------------------------
+    # Mutations
+    # ------------------------------------------------------------------
+
+    async def create_component(
+        self, school_id: int, component_data: dict[str, Any],
+    ) -> SubjectExamComponent:
+        """
+        Create a new subject exam component.
+
+        Args:
+            school_id: Owning school.
+            component_data: Column values.
+
+        Returns:
+            Newly created :class:`SubjectExamComponent`.
+
+        Raises:
+            DuplicateResourceError: On unique-constraint violation.
+        """
+        return await self.create(
+            {**component_data, "school_id": school_id},
+            resource_type="SubjectExamComponent",
+            conflicting_field="(subject, exam_type, grade_range, component_name)",
+        )
+
+    async def update_component(
+        self, component_id: int, school_id: int, updates: dict[str, Any],
+    ) -> SubjectExamComponent | None:
+        """
+        Update an existing component.
+
+        Args:
+            component_id: Component to update.
+            school_id: Tenant isolation key.
+            updates: Column → value mapping.
+
+        Returns:
+            Updated :class:`SubjectExamComponent`, or ``None`` if not found.
+        """
+        return await self.update(component_id, updates, school_id=school_id)
+
+    async def delete_component(
+        self, component_id: int, school_id: int,
+    ) -> bool:
+        """
+        Hard-delete a component.
+
+        Args:
+            component_id: Component to delete.
+            school_id: Tenant isolation key.
+
+        Returns:
+            ``True`` if deleted, ``False`` if not found.
+        """
+        return await self.delete(component_id, school_id=school_id, hard=True)
+
+    async def bulk_create_components(
+        self, school_id: int, components_data: list[dict[str, Any]],
+    ) -> list[SubjectExamComponent]:
+        """
+        Create multiple components in a single flush.
+
+        Args:
+            school_id: Owning school.
+            components_data: List of column → value dicts.
+
+        Returns:
+            List of newly created :class:`SubjectExamComponent` instances.
+        """
+        items = [{**data, "school_id": school_id} for data in components_data]
+        return await self.bulk_create(items, resource_type="SubjectExamComponent")
+
+    async def count_components(
+        self,
+        school_id: int,
+        subject_id: int | None = None,
+        is_active: bool | None = True,
+    ) -> int:
+        """
+        Count components for a school.
+
+        Args:
+            school_id: Tenant isolation key.
+            subject_id: Optional subject filter.
+            is_active: Optional active-status filter.
+
+        Returns:
+            Number of matching components.
+        """
+        filters: dict[str, Any] = {}
+        if subject_id is not None:
+            filters["subject_id"] = subject_id
+        if is_active is not None:
+            filters["is_active"] = is_active
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 20. ExamSubjectScopeRepository
+# ======================================================================
+
+
+class ExamSubjectScopeRepository(BaseRepository[ExamSubjectScope]):
+    """
+    Data-access layer for :class:`ExamSubjectScope`.
+
+    Defines which subjects are expected for marks entry in a given
+    exam for a given class.  Auto-populated when an exam is created.
+    Teachers see this as their marks entry checklist.
+
+    This is a high-frequency query target — called on:
+    - Every marks entry page load
+    - Every report card generation
+    - Dashboard views for pending entries
+    """
+
+    model = ExamSubjectScope
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "created_at"
+    default_order_desc = False
+
+    # ------------------------------------------------------------------
+    # Single-record lookups
+    # ------------------------------------------------------------------
+
+    async def get_scope(
+        self, scope_id: int, school_id: int,
+    ) -> ExamSubjectScope | None:
+        """
+        Get a scope entry by primary key within a school.
+
+        Args:
+            scope_id: Scope primary key.
+            school_id: Tenant isolation key.
+
+        Returns:
+            :class:`ExamSubjectScope` or ``None``.
+        """
+        return await self.get(scope_id, school_id=school_id)
+
+    async def get_specific_scope(
+        self,
+        school_id: int,
+        exam_id: int,
+        class_id: int,
+        subject_id: int,
+    ) -> ExamSubjectScope | None:
+        """
+        Fetch a specific exam + class + subject scope entry.
+
+        This is the precise lookup used for marks entry validation:
+        "Is this subject expected in this exam for this class?"
+
+        Args:
+            school_id: Tenant isolation key.
+            exam_id: Target exam.
+            class_id: Target class.
+            subject_id: Target subject.
+
+        Returns:
+            :class:`ExamSubjectScope` or ``None``.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ExamSubjectScope.school_id == school_id,
+                ExamSubjectScope.exam_id == exam_id,
+                ExamSubjectScope.class_id == class_id,
+                ExamSubjectScope.subject_id == subject_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    # ------------------------------------------------------------------
+    # Exam + Class queries (primary use case)
+    # ------------------------------------------------------------------
+
+    async def get_subjects_for_exam_class(
+        self,
+        school_id: int,
+        exam_id: int,
+        class_id: int,
+        *,
+        is_active: bool | None = True,
+    ) -> list[ExamSubjectScope]:
+        """
+        Fetch all subject scopes for a given exam + class.
+
+        This is the core query for marks entry: "What subjects does
+        the teacher need to enter marks for in this exam for this class?"
+
+        Args:
+            school_id: Tenant isolation key.
+            exam_id: Target exam.
+            class_id: Target class.
+            is_active: Filter by active status (defaults to True).
+
+        Returns:
+            List of scope entries with subject relationships loaded.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ExamSubjectScope.school_id == school_id,
+                ExamSubjectScope.exam_id == exam_id,
+                ExamSubjectScope.class_id == class_id,
+            )
+        )
+
+        if is_active is not None:
+            stmt = stmt.where(ExamSubjectScope.is_active == is_active)
+
+        stmt = stmt.order_by(ExamSubjectScope.subject_id.asc())
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_scopes_for_exam_classes(
+        self,
+        school_id: int,
+        exam_id: int,
+        class_ids: list[int],
+        *,
+        is_active: bool | None = None,
+    ) -> list[ExamSubjectScope]:
+        """Fetch scope entries for an exam across multiple classes."""
+        if not class_ids:
+            return []
+        stmt = (
+            self._base_query()
+            .where(
+                ExamSubjectScope.school_id == school_id,
+                ExamSubjectScope.exam_id == exam_id,
+                ExamSubjectScope.class_id.in_(class_ids),
+            )
+            .order_by(ExamSubjectScope.class_id.asc(), ExamSubjectScope.subject_id.asc())
+        )
+        if is_active is not None:
+            stmt = stmt.where(ExamSubjectScope.is_active == is_active)
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_subjects_for_exam(
+        self,
+        school_id: int,
+        exam_id: int,
+        *,
+        is_active: bool | None = True,
+    ) -> list[ExamSubjectScope]:
+        """
+        Fetch all subject scopes for a given exam (across all classes).
+
+        Used for exam-level dashboards and bulk operations.
+
+        Args:
+            school_id: Tenant isolation key.
+            exam_id: Target exam.
+            is_active: Filter by active status (defaults to True).
+
+        Returns:
+            List of scope entries ordered by class_id, subject_id.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ExamSubjectScope.school_id == school_id,
+                ExamSubjectScope.exam_id == exam_id,
+            )
+        )
+
+        if is_active is not None:
+            stmt = stmt.where(ExamSubjectScope.is_active == is_active)
+
+        stmt = stmt.order_by(
+            ExamSubjectScope.class_id.asc(),
+            ExamSubjectScope.subject_id.asc(),
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_active_subjects_for_exam_class(
+        self,
+        school_id: int,
+        exam_id: int,
+        class_id: int,
+    ) -> list[ExamSubjectScope]:
+        """
+        Fetch only active subject scopes for a given exam + class.
+
+        Convenience method that always filters ``is_active = True``.
+
+        Args:
+            school_id: Tenant isolation key.
+            exam_id: Target exam.
+            class_id: Target class.
+
+        Returns:
+            List of active scope entries.
+        """
+        return await self.get_subjects_for_exam_class(
+            school_id=school_id,
+            exam_id=exam_id,
+            class_id=class_id,
+            is_active=True,
+        )
+
+    # ------------------------------------------------------------------
+    # Academic year queries
+    # ------------------------------------------------------------------
+
+    async def list_scopes_by_academic_year(
+        self,
+        school_id: int,
+        academic_year_id: int,
+        *,
+        is_active: bool | None = True,
+        limit: int = 500,
+        offset: int = 0,
+    ) -> list[ExamSubjectScope]:
+        """
+        List all scopes for a school + academic year.
+
+        Args:
+            school_id: Tenant isolation key.
+            academic_year_id: Academic year scope.
+            is_active: Active status filter.
+            limit: Maximum rows.
+            offset: Rows to skip.
+
+        Returns:
+            List of scope entries.
+        """
+        stmt = (
+            self._base_query()
+            .where(
+                ExamSubjectScope.school_id == school_id,
+                ExamSubjectScope.academic_year_id == academic_year_id,
+            )
+        )
+
+        if is_active is not None:
+            stmt = stmt.where(ExamSubjectScope.is_active == is_active)
+
+        stmt = (
+            stmt
+            .order_by(
+                ExamSubjectScope.exam_id.asc(),
+                ExamSubjectScope.class_id.asc(),
+                ExamSubjectScope.subject_id.asc(),
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    # ------------------------------------------------------------------
+    # Existence checks
+    # ------------------------------------------------------------------
+
+    async def scope_exists(
+        self,
+        school_id: int,
+        exam_id: int,
+        class_id: int,
+        subject_id: int,
+    ) -> bool:
+        """
+        Check whether a specific scope entry exists.
+
+        Args:
+            school_id: Tenant isolation key.
+            exam_id: Target exam.
+            class_id: Target class.
+            subject_id: Target subject.
+
+        Returns:
+            ``True`` if the scope exists.
+        """
+        stmt = (
+            select(func.count())
+            .select_from(ExamSubjectScope)
+            .where(
+                ExamSubjectScope.school_id == school_id,
+                ExamSubjectScope.exam_id == exam_id,
+                ExamSubjectScope.class_id == class_id,
+                ExamSubjectScope.subject_id == subject_id,
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one() > 0
+
+    # ------------------------------------------------------------------
+    # Mutations
+    # ------------------------------------------------------------------
+
+    async def create_scope(
+        self, school_id: int, scope_data: dict[str, Any],
+    ) -> ExamSubjectScope:
+        """
+        Create a new exam subject scope entry.
+
+        Args:
+            school_id: Owning school.
+            scope_data: Column values (must include exam_id, class_id, subject_id).
+
+        Returns:
+            Newly created :class:`ExamSubjectScope`.
+
+        Raises:
+            DuplicateResourceError: On unique-constraint violation.
+        """
+        return await self.create(
+            {**scope_data, "school_id": school_id},
+            resource_type="ExamSubjectScope",
+            conflicting_field="(exam_id, class_id, subject_id)",
+        )
+
+    async def update_scope(
+        self, scope_id: int, school_id: int, updates: dict[str, Any],
+    ) -> ExamSubjectScope | None:
+        """
+        Update an existing scope entry.
+
+        Common use case: toggling ``is_active`` or setting
+        ``max_marks_override``.
+
+        Args:
+            scope_id: Scope to update.
+            school_id: Tenant isolation key.
+            updates: Column → value mapping.
+
+        Returns:
+            Updated :class:`ExamSubjectScope`, or ``None`` if not found.
+        """
+        return await self.update(scope_id, updates, school_id=school_id)
+
+    async def delete_scope(
+        self, scope_id: int, school_id: int,
+    ) -> bool:
+        """
+        Hard-delete a scope entry.
+
+        Args:
+            scope_id: Scope to delete.
+            school_id: Tenant isolation key.
+
+        Returns:
+            ``True`` if deleted, ``False`` if not found.
+        """
+        return await self.delete(scope_id, school_id=school_id, hard=True)
+
+    async def bulk_create_scopes(
+        self, school_id: int, scopes_data: list[dict[str, Any]],
+    ) -> list[ExamSubjectScope]:
+        """
+        Create multiple scope entries in a single flush.
+
+        Used during exam creation to auto-populate expected subjects
+        from the class_subjects mapping.
+
+        Args:
+            school_id: Owning school.
+            scopes_data: List of column → value dicts.
+
+        Returns:
+            List of newly created :class:`ExamSubjectScope` instances.
+        """
+        items = [{**data, "school_id": school_id} for data in scopes_data]
+        return await self.bulk_create(items, resource_type="ExamSubjectScope")
+
+    async def count_scopes(
+        self,
+        school_id: int,
+        exam_id: int | None = None,
+        class_id: int | None = None,
+        is_active: bool | None = True,
+    ) -> int:
+        """
+        Count scope entries for a school.
+
+        Args:
+            school_id: Tenant isolation key.
+            exam_id: Optional exam filter.
+            class_id: Optional class filter.
+            is_active: Optional active-status filter.
+
+        Returns:
+            Number of matching scope entries.
+        """
+        filters: dict[str, Any] = {}
+        if exam_id is not None:
+            filters["exam_id"] = exam_id
+        if class_id is not None:
+            filters["class_id"] = class_id
+        if is_active is not None:
+            filters["is_active"] = is_active
+        return await self.count(school_id=school_id, filters=filters)
+
+
+# ======================================================================
+# 21. FoundationalSkillEntryRepository
+# ======================================================================
+
+
+class FoundationalSkillEntryRepository(BaseRepository[FoundationalSkillEntry]):
+    """
+    Data-access layer for :class:`FoundationalSkillEntry`.
+
+    Manages pre-primary (Nursery–UKG) skill-based assessments.
+    School-scoped.  Unique: (student_id, exam_id, skill_domain, skill_name).
+    """
+
+    model = FoundationalSkillEntry
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "created_at"
+    default_order_desc = False
+
+    # ------------------------------------------------------------------
+    # Single-record lookups
+    # ------------------------------------------------------------------
+
+    async def get_entry(
+        self, entry_id: int, school_id: int,
+    ) -> FoundationalSkillEntry | None:
+        return await self.get(entry_id, school_id=school_id)
+
+    async def get_specific_entry(
+        self,
+        school_id: int,
+        student_id: int,
+        exam_id: int,
+        skill_domain: str,
+        skill_name: str,
+    ) -> FoundationalSkillEntry | None:
+        """Fetch a specific skill entry for upsert logic."""
+        conditions = [
+            FoundationalSkillEntry.school_id == school_id,
+            FoundationalSkillEntry.student_id == student_id,
+            FoundationalSkillEntry.skill_domain == skill_domain,
+            FoundationalSkillEntry.skill_name == skill_name,
+        ]
+        if exam_id is not None:
+            conditions.append(FoundationalSkillEntry.exam_id == exam_id)
+        else:
+            conditions.append(FoundationalSkillEntry.exam_id.is_(None))
+
+        stmt = self._base_query().where(*conditions)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    # ------------------------------------------------------------------
+    # Student + exam queries
+    # ------------------------------------------------------------------
+
+    async def list_by_student_exam(
+        self,
+        school_id: int,
+        student_id: int,
+        exam_id: int,
+    ) -> list[FoundationalSkillEntry]:
+        """All skill entries for a student in a specific exam."""
+        stmt = (
+            self._base_query()
+            .where(
+                FoundationalSkillEntry.school_id == school_id,
+                FoundationalSkillEntry.student_id == student_id,
+                FoundationalSkillEntry.exam_id == exam_id,
+            )
+            .order_by(
+                FoundationalSkillEntry.skill_domain.asc(),
+                FoundationalSkillEntry.skill_name.asc(),
+            )
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_students_exam(
+        self,
+        school_id: int,
+        student_ids: list[int],
+        exam_id: int,
+    ) -> list[FoundationalSkillEntry]:
+        """All skill entries for a set of students in a specific exam."""
+        if not student_ids:
+            return []
+        stmt = (
+            self._base_query()
+            .where(
+                FoundationalSkillEntry.school_id == school_id,
+                FoundationalSkillEntry.student_id.in_(student_ids),
+                FoundationalSkillEntry.exam_id == exam_id,
+            )
+            .order_by(
+                FoundationalSkillEntry.student_id.asc(),
+                FoundationalSkillEntry.skill_domain.asc(),
+                FoundationalSkillEntry.skill_name.asc(),
+            )
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_student_year(
+        self,
+        school_id: int,
+        student_id: int,
+        academic_year_id: int,
+    ) -> list[FoundationalSkillEntry]:
+        """All skill entries for a student across all exams in an academic year."""
+        stmt = (
+            self._base_query()
+            .where(
+                FoundationalSkillEntry.school_id == school_id,
+                FoundationalSkillEntry.student_id == student_id,
+                FoundationalSkillEntry.academic_year_id == academic_year_id,
+            )
+            .order_by(
+                FoundationalSkillEntry.exam_id.asc().nulls_last(),
+                FoundationalSkillEntry.skill_domain.asc(),
+                FoundationalSkillEntry.skill_name.asc(),
+            )
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    # ------------------------------------------------------------------
+    # Mutations
+    # ------------------------------------------------------------------
+
+    async def create_entry(
+        self, school_id: int, data: dict[str, Any],
+    ) -> FoundationalSkillEntry:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="FoundationalSkillEntry",
+            conflicting_field="(student_id, exam_id, skill_domain, skill_name)",
+        )
+
+    async def update_entry(
+        self, entry_id: int, school_id: int, updates: dict[str, Any],
+    ) -> FoundationalSkillEntry | None:
+        return await self.update(entry_id, updates, school_id=school_id)
+
+    async def delete_entry(
+        self, entry_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(entry_id, school_id=school_id, hard=True)
+
+    async def bulk_create_entries(
+        self, school_id: int, entries_data: list[dict[str, Any]],
+    ) -> list[FoundationalSkillEntry]:
+        items = [{**data, "school_id": school_id} for data in entries_data]
+        return await self.bulk_create(items, resource_type="FoundationalSkillEntry")
+
+
+# ======================================================================
+# 22. AssessmentPlanAssignmentRepository
+# ======================================================================
+
+
+class AssessmentPlanAssignmentRepository(BaseRepository[AssessmentPlanAssignment]):
+    """
+    Data-access layer for :class:`AssessmentPlanAssignment`.
+
+    Tracks which assessment plan preset was applied for a school+year.
+    School-scoped.  Unique: (school_id, academic_year_id).
+    """
+
+    model = AssessmentPlanAssignment
+    pk_field = "id"
+    school_id_field = "school_id"
+    supports_soft_delete = False
+    default_order_field = "applied_at"
+    default_order_desc = True
+
+    async def get_assignment(
+        self, assignment_id: int, school_id: int,
+    ) -> AssessmentPlanAssignment | None:
+        return await self.get(assignment_id, school_id=school_id)
+
+    async def get_active_plan(
+        self,
+        school_id: int,
+        academic_year_id: int,
+    ) -> AssessmentPlanAssignment | None:
+        """Fetch the active assessment plan for a school + year."""
+        stmt = (
+            self._base_query()
+            .where(
+                AssessmentPlanAssignment.school_id == school_id,
+                AssessmentPlanAssignment.academic_year_id == academic_year_id,
+                AssessmentPlanAssignment.is_active.is_(True),
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def create_assignment(
+        self, school_id: int, data: dict[str, Any],
+    ) -> AssessmentPlanAssignment:
+        return await self.create(
+            {**data, "school_id": school_id},
+            resource_type="AssessmentPlanAssignment",
+            conflicting_field="(school_id, academic_year_id)",
+        )
+
+    async def delete_assignment(
+        self, assignment_id: int, school_id: int,
+    ) -> bool:
+        return await self.delete(assignment_id, school_id=school_id, hard=True)
+
+    async def deactivate_plan(
+        self,
+        school_id: int,
+        academic_year_id: int,
+    ) -> bool:
+        """Soft-deactivate the current plan (set is_active=False)."""
+        stmt = (
+            update(AssessmentPlanAssignment)
+            .where(
+                AssessmentPlanAssignment.school_id == school_id,
+                AssessmentPlanAssignment.academic_year_id == academic_year_id,
+                AssessmentPlanAssignment.is_active.is_(True),
+            )
+            .values(is_active=False)
+        )
+        result = await self.session.execute(stmt)
+        await self.session.flush()
+        return result.rowcount > 0

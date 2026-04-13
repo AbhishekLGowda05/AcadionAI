@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 
 from app.modules.finance.schemas.base import BaseSchema
 
@@ -66,4 +66,6 @@ class ParticipantResponse(BaseSchema):
     ticket_id: int
     user_id: str        # UUID stored as string (matches profiles.user_id)
     school_id: int
-    created_at: dt.datetime
+    created_at: dt.datetime = Field(
+        validation_alias=AliasChoices("created_at", "added_at"),
+    )

@@ -1,0 +1,157 @@
+CRITICAL ISSUES STILL REMAIN (FINAL FIX REQUIRED)
+
+These are the last blockers before perfection.
+
+❌ 1. STILL RETURNING ORM OBJECTS (VERY CRITICAL)
+
+From :
+
+return stream
+
+👉 This is a hard violation
+
+Why this is dangerous:
+Breaks API contract
+Causes serialization issues
+Tight coupling with DB layer
+REQUIRED FIX:
+
+👉 ALL services must return:
+
+Pydantic schema OR
+clean dict
+
+❌ NEVER ORM
+
+❌ 2. DOMAIN SERVICES STILL USING REPOSITORIES DIRECTLY
+
+From :
+
+self._mark_repo = MarkRepository(session)
+
+👉 Domain service directly using repo ❌
+
+Why this is a problem:
+Breaks layering
+Duplicates logic
+Hard to maintain
+REQUIRED FIX:
+
+👉 STRICT RULE:
+
+Domain Service → Entity Service
+Entity Service → Repository
+
+❌ Domain → Repo (NOT allowed)
+
+❌ 3. TRANSACTION CONTROL IS STILL FRAGMENTED
+
+Even though improved:
+
+👉 Entity services still call commit() directly (see )
+
+Problem:
+If multiple services are chained → partial commits
+REQUIRED FIX:
+
+👉 Introduce:
+
+Entry-level commit control
+
+Options:
+
+API layer commits
+OR
+Dedicated “Application Service” layer
+❌ 4. N+1 QUERY STILL EXISTS (VERY IMPORTANT)
+
+From :
+
+for class_id in class_ids:
+    class_subjects = await self._class_subject_repo.list_by_class(...)
+
+👉 This is classic N+1
+
+REQUIRED FIX:
+Bulk fetch all class_subjects
+Group in memory
+❌ 5. BULK UPSERT IS NOT OPTIMIZED
+
+From :
+
+for entry in data.entries:
+    existing = await self._entry_repo.get_specific_entry(...)
+
+👉 Again N+1
+
+REQUIRED FIX:
+Fetch all existing entries in one query
+Map in memory
+❌ 6. AUTHORIZATION IS NOT UNIVERSALLY ENFORCED
+
+You added:
+
+✔ MarkService
+✔ ReportCard
+
+BUT missing:
+
+Exam creation
+Config updates
+Component changes
+REQUIRED FIX:
+
+👉 Every write operation must:
+
+validate role
+validate ownership
+❌ 7. RESPONSE CONTRACT NOT CENTRALIZED
+
+Right now:
+
+Some services → dict
+Some → ORM
+Some → schema
+REQUIRED FIX:
+
+👉 Create:
+
+Unified response policy
+
+Example:
+
+Entity services → schema
+Domain services → structured DTO
+❌ 8. NO IDEMPOTENCY GUARANTEE IN ALL WRITE PATHS
+
+Example:
+
+Preset → partially safe
+Others → not guaranteed
+REQUIRED FIX:
+Add idempotency checks everywhere:
+create
+bulk operations
+❌ 9. REPORT CARD — MISSING STRICT ORDERING GUARANTEE
+
+Even though partially handled:
+
+👉 Must enforce everywhere:
+
+subjects sorted
+components sorted
+exam sequence sorted
+❌ 10. OBSERVABILITY — STILL BASIC
+
+You have logging ✔
+
+Missing:
+
+structured logs (JSON)
+correlation IDs
+request tracing
+🟡 NON-BLOCKING BUT IMPORTANT
+No audit trail (who changed marks)
+No soft-delete strategy
+No rate limiting hooks
+No versioning in report response
