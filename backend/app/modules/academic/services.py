@@ -28,8 +28,10 @@ from app.core.exceptions import (
     InvalidDataError,
     ResourceNotFoundError,
     DuplicateResourceError,
+    InsufficientPermissionsError,
 )
 from app.core.logging import get_logger
+from app.modules.academic.authorization import assert_student_self_or_staff
 from app.modules.academic.repositories import (
     ClassPeriodRepository,
     ClassRepository,
@@ -58,6 +60,7 @@ from app.modules.academic.repositories import (
     CoScholasticGradeRepository,
     ReportCardTemplateRepository,
     StudentReportCardRepository,
+    ExamSubjectScopeRepository,
 )
 
 from app.modules.academic.models.objective_exams import QuestionBank
@@ -127,7 +130,7 @@ class StreamService:
             DuplicateResourceError: If the code already exists.
         """
         stream = await self.repo.create_stream(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created stream id=%s school_id=%s code=%s",
             stream.id, school_id, stream.code,
@@ -154,7 +157,7 @@ class StreamService:
                 resource_type="Stream",
                 resource_id=str(stream_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Updated stream id=%s school_id=%s", stream_id, school_id)
         return stream
 
@@ -173,7 +176,7 @@ class StreamService:
                 resource_type="Stream",
                 resource_id=str(stream_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Deleted stream id=%s school_id=%s", stream_id, school_id)
 
 
@@ -238,7 +241,7 @@ class SubjectService:
             DuplicateResourceError: If the short code already exists.
         """
         subject = await self.repo.create_subject(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created subject id=%s school_id=%s code=%s",
             subject.subject_id, school_id, subject.short_code,
@@ -264,7 +267,7 @@ class SubjectService:
                 resource_type="Subject",
                 resource_id=str(subject_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Updated subject id=%s school_id=%s", subject_id, school_id)
         return subject
 
@@ -283,26 +286,26 @@ class SubjectService:
                 resource_type="Subject",
                 resource_id=str(subject_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Deleted subject id=%s school_id=%s", subject_id, school_id)
 
     async def list_classes_for_subject(
         self, subject_id: int, school_id: int,
-    ) -> list[dict]:
-        """Return all classes that have this subject assigned."""
+    ) -> list:
+        """Return all class-subject mappings for this subject."""
         if not await self.repo.exists_subject(subject_id, school_id):
             raise ResourceNotFoundError(
                 resource_type="Subject",
                 resource_id=str(subject_id),
             )
-        return await self.repo.list_classes_for_subject(subject_id, school_id)
+        return await self.repo.list_class_subjects_for_subject(subject_id, school_id)
 
     async def bulk_create_subjects(
         self, school_id: int, subjects_data: list[dict],
     ) -> list:
         """Create multiple subjects in one go."""
         result = await self.repo.bulk_create_subjects(school_id, subjects_data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Bulk-created %d subjects for school_id=%s",
             len(result), school_id,
@@ -373,7 +376,7 @@ class StreamSubjectService:
             )
 
         mapping = await self.repo.create_mapping(data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created stream-subject mapping stream_id=%s subject_id=%s",
             data["stream_id"], data["subject_id"],
@@ -405,7 +408,7 @@ class StreamSubjectService:
                 resource_type="StreamSubject",
                 resource_id=f"{stream_id},{subject_id}",
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted stream-subject mapping stream_id=%s subject_id=%s",
             stream_id, subject_id,
@@ -490,7 +493,7 @@ class ClassService:
                 )
 
         cls = await self.repo.create_class(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created class id=%s school_id=%s grade=%s section=%s",
             cls.class_id, school_id, cls.grade_level, cls.section,
@@ -527,7 +530,7 @@ class ClassService:
                 resource_type="Class",
                 resource_id=str(class_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Updated class id=%s school_id=%s", class_id, school_id)
         return cls
 
@@ -546,7 +549,7 @@ class ClassService:
                 resource_type="Class",
                 resource_id=str(class_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Deleted class id=%s school_id=%s", class_id, school_id)
 
     async def list_students_in_class(
@@ -570,19 +573,28 @@ class ClassService:
         self, class_id: int, school_id: int,
     ) -> dict:
         """Get aggregated summary for a class."""
-        if not await self.repo.exists_class(class_id, school_id):
+        cls = await self.repo.get_class(class_id, school_id)
+        if cls is None:
             raise ResourceNotFoundError(
                 resource_type="Class",
                 resource_id=str(class_id),
             )
-        return await self.repo.get_class_summary(class_id, school_id)
+        student_count = await self.repo.count_students_in_class(class_id, school_id)
+        return {
+            "class_id": cls.class_id,
+            "grade_level": cls.grade_level,
+            "section": cls.section,
+            "student_count": student_count,
+            "class_teacher_id": cls.class_teacher_id,
+            "is_active": cls.is_active,
+        }
 
     async def bulk_create_classes(
         self, school_id: int, classes_data: list[dict],
     ) -> list:
         """Create multiple classes in one go."""
         result = await self.repo.bulk_create_classes(school_id, classes_data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Bulk-created %d classes for school_id=%s",
             len(result), school_id,
@@ -602,7 +614,7 @@ class ClassService:
         updated = await self.repo.update_class(
             class_id, school_id, {"class_teacher_id": teacher_id},
         )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Assigned teacher_id=%s to class_id=%s school_id=%s",
             teacher_id, class_id, school_id,
@@ -642,7 +654,7 @@ class ClassSubjectService:
                 resource_type="Class",
                 resource_id=str(class_id),
             )
-        return await self.repo.list_by_class(class_id)
+        return await self.repo.list_by_class(class_id, school_id=school_id)
 
     async def create_class_subject(
         self, school_id: int, data: dict[str, Any],
@@ -690,7 +702,7 @@ class ClassSubjectService:
                 )
 
         mapping = await self.repo.create_class_subject(data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created class-subject mapping class_id=%s subject_id=%s",
             data["class_id"], data["subject_id"],
@@ -742,7 +754,7 @@ class ClassSubjectService:
         mapping = await self.repo.update_class_subject(
             class_subject_id, filtered,
         )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated class-subject mapping id=%s", class_subject_id,
         )
@@ -776,7 +788,7 @@ class ClassSubjectService:
             )
 
         await self.repo.delete_class_subject(class_subject_id)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted class-subject mapping id=%s", class_subject_id,
         )
@@ -844,7 +856,7 @@ class ClassPeriodService:
             DuplicateResourceError: If the ordering slot is already taken.
         """
         period = await self.repo.create_period(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created period id=%s school_id=%s name=%s ordering=%s",
             period.period_id, school_id, period.name, period.ordering,
@@ -870,7 +882,7 @@ class ClassPeriodService:
                 resource_type="ClassPeriod",
                 resource_id=str(period_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Updated period id=%s school_id=%s", period_id, school_id)
         return period
 
@@ -889,7 +901,7 @@ class ClassPeriodService:
                 resource_type="ClassPeriod",
                 resource_id=str(period_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Deleted period id=%s school_id=%s", period_id, school_id)
 
 
@@ -916,7 +928,13 @@ class CurriculumStructureService:
         if subject is None:
             raise ResourceNotFoundError("Subject", data["subject_id"])
 
-        return await self._repo.create_curriculum(school_id, data)
+        obj = await self._repo.create_curriculum(school_id, data)
+        await self._session.commit()
+        logger.info(
+            "Created curriculum id=%s school_id=%s subject=%s",
+            obj.id, school_id, data["subject_id"],
+        )
+        return obj
 
     async def get_curriculum(self, curriculum_id: int, school_id: int) -> Any:
         obj = await self._repo.get_curriculum(curriculum_id, school_id)
@@ -957,12 +975,16 @@ class CurriculumStructureService:
         obj = await self._repo.update_curriculum(curriculum_id, school_id, filtered_data)
         if obj is None:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
+        await self._session.commit()
+        logger.info("Updated curriculum id=%s school_id=%s", curriculum_id, school_id)
         return obj
 
     async def delete_curriculum(self, curriculum_id: int, school_id: int) -> bool:
         deleted = await self._repo.delete_curriculum(curriculum_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("CurriculumStructure", curriculum_id)
+        await self._session.commit()
+        logger.info("Deleted curriculum id=%s school_id=%s", curriculum_id, school_id)
         return deleted
 
 # ...existing code...
@@ -989,7 +1011,13 @@ class TeachingPlanTemplateService:
             if subject is None:
                 raise ResourceNotFoundError("Subject", data["subject_id"])
 
-        return await self._repo.create_template(school_id, data)
+        obj = await self._repo.create_template(school_id, data)
+        await self._session.commit()
+        logger.info(
+            "Created teaching_plan_template id=%s school_id=%s",
+            obj.id, school_id,
+        )
+        return obj
 
     async def get_template(self, template_id: int, school_id: int) -> Any:
         obj = await self._repo.get_template(template_id, school_id)
@@ -1011,12 +1039,16 @@ class TeachingPlanTemplateService:
         obj = await self._repo.update_template(template_id, school_id, data)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlanTemplate", template_id)
+        await self._session.commit()
+        logger.info("Updated teaching_plan_template id=%s school_id=%s", template_id, school_id)
         return obj
 
     async def delete_template(self, template_id: int, school_id: int) -> bool:
         deleted = await self._repo.delete_template(template_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("TeachingPlanTemplate", template_id)
+        await self._session.commit()
+        logger.info("Deleted teaching_plan_template id=%s school_id=%s", template_id, school_id)
         return deleted
 
 # ...existing code...
@@ -1060,7 +1092,13 @@ class TeachingPlanService:
                 f"Invalid status. Must be one of: {', '.join(self.VALID_STATUSES)}"
             )
 
-        return await self._repo.create_plan(school_id, data)
+        obj = await self._repo.create_plan(school_id, data)
+        await self._session.commit()
+        logger.info(
+            "Created teaching_plan id=%s school_id=%s subject=%s",
+            obj.id, school_id, data["subject_id"],
+        )
+        return obj
 
     async def get_plan(self, plan_id: int, school_id: int) -> Any:
         obj = await self._repo.get_plan(plan_id, school_id)
@@ -1109,12 +1147,16 @@ class TeachingPlanService:
         obj = await self._repo.update_plan(plan_id, school_id, data)
         if obj is None:
             raise ResourceNotFoundError("TeachingPlan", plan_id)
+        await self._session.commit()
+        logger.info("Updated teaching_plan id=%s school_id=%s", plan_id, school_id)
         return obj
 
     async def delete_plan(self, plan_id: int, school_id: int) -> bool:
         deleted = await self._repo.delete_plan(plan_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("TeachingPlan", plan_id)
+        await self._session.commit()
+        logger.info("Deleted teaching_plan id=%s school_id=%s", plan_id, school_id)
         return deleted
 
 # ======================================================================
@@ -1154,7 +1196,13 @@ class SyllabusCoverageService:
                 f"Invalid status '{status}'. Must be one of: {self.VALID_STATUSES}",
             )
 
-        return await self._repo.create_coverage(school_id, data)
+        obj = await self._repo.create_coverage(school_id, data)
+        await self._session.commit()
+        logger.info(
+            "Created syllabus_coverage id=%s school_id=%s curriculum=%s class=%s",
+            obj.id, school_id, data["curriculum_id"], data["class_id"],
+        )
+        return obj
 
     async def get_coverage(self, coverage_id: int, school_id: int) -> Any:
         obj = await self._repo.get_coverage(coverage_id, school_id)
@@ -1226,12 +1274,16 @@ class SyllabusCoverageService:
         obj = await self._repo.update_coverage(coverage_id, school_id, updates)
         if obj is None:
             raise ResourceNotFoundError("SyllabusCoverage", coverage_id)
+        await self._session.commit()
+        logger.info("Updated syllabus_coverage id=%s school_id=%s", coverage_id, school_id)
         return obj
 
     async def delete_coverage(self, coverage_id: int, school_id: int) -> bool:
         deleted = await self._repo.delete_coverage(coverage_id, school_id)
         if not deleted:
             raise ResourceNotFoundError("SyllabusCoverage", coverage_id)
+        await self._session.commit()
+        logger.info("Deleted syllabus_coverage id=%s school_id=%s", coverage_id, school_id)
         return deleted
 
     async def get_coverage_summary(
@@ -1312,7 +1364,7 @@ class ExamTypeService:
             data,
         )
 
-        await self.session.commit()
+        await self.session.flush()
 
         logger.info(
             "Created exam_type id=%s school_id=%s code=%s",
@@ -1336,7 +1388,7 @@ class ExamTypeService:
                 resource_type="ExamType",
                 resource_id=str(exam_type_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated exam_type id=%s school_id=%s", exam_type_id, school_id,
         )
@@ -1351,7 +1403,7 @@ class ExamTypeService:
                 resource_type="ExamType",
                 resource_id=str(exam_type_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted exam_type id=%s school_id=%s", exam_type_id, school_id,
         )
@@ -1371,6 +1423,8 @@ class ExamService:
         self._exam_type_repo = ExamTypeRepository(session)
         self._mapping_repo = ExamClassMappingRepository(session)
         self._class_repo = ClassRepository(session)
+        self._scope_repo = ExamSubjectScopeRepository(session)
+        self._class_subject_repo = ClassSubjectRepository(session)
 
     async def get_exam(
         self, exam_id: int, school_id: int,
@@ -1474,6 +1528,18 @@ class ExamService:
                         resource_id=str(cid),
                     )
                 
+        ay = data.get("academic_year_id")
+        ename = data.get("exam_name")
+        if ay is not None and ename:
+            dup = await self.repo.get_exam_by_name_and_year(
+                school_id, int(ay), str(ename),
+            )
+            if dup is not None:
+                raise DuplicateResourceError(
+                    resource_type="Exam",
+                    conflicting_field="exam_name",
+                )
+
         exam = await self.repo.create_exam(school_id, data)
 
         # Create class mappings
@@ -1483,7 +1549,38 @@ class ExamService:
                     {"exam_id": exam.id, "class_id": cid},
                 )
 
-        await self.session.commit()
+            # Auto-populate exam subject scope from class-subject assignments
+            academic_year_id = data.get("academic_year_id")
+            if academic_year_id is not None:
+                scope_created = 0
+                for cid in class_ids:
+                    class_subjects = await self._class_subject_repo.list_by_class(
+                        cid, school_id,
+                    )
+                    for cs in class_subjects:
+                        existing = await self._scope_repo.get_specific_scope(
+                            school_id=school_id,
+                            exam_id=exam.id,
+                            class_id=cid,
+                            subject_id=cs.subject_id,
+                        )
+                        if existing is None:
+                            await self._scope_repo.create_scope(
+                                school_id,
+                                {
+                                    "exam_id": exam.id,
+                                    "class_id": cid,
+                                    "subject_id": cs.subject_id,
+                                    "academic_year_id": academic_year_id,
+                                },
+                            )
+                            scope_created += 1
+                logger.info(
+                    "Auto-populated %d scope entries for exam_id=%s",
+                    scope_created, exam.id,
+                )
+
+        await self.session.flush()
         logger.info(
             "Created exam id=%s school_id=%s name=%s classes=%s",
             exam.id, school_id, exam.exam_name, class_ids,
@@ -1514,7 +1611,7 @@ class ExamService:
                 resource_type="Exam",
                 resource_id=str(exam_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Updated exam id=%s school_id=%s", exam_id, school_id)
         return obj
 
@@ -1529,7 +1626,7 @@ class ExamService:
                 resource_type="Exam",
                 resource_id=str(exam_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Published exam id=%s school_id=%s", exam_id, school_id)
         return obj
 
@@ -1542,7 +1639,7 @@ class ExamService:
                 resource_type="Exam",
                 resource_id=str(exam_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Deleted exam id=%s school_id=%s", exam_id, school_id)
 
     async def get_exams_kpi(
@@ -1598,7 +1695,7 @@ class ExamClassMappingService:
             )
 
         mapping = await self.repo.create_mapping(data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created exam-class mapping exam_id=%s class_id=%s",
             data["exam_id"], data["class_id"],
@@ -1622,7 +1719,7 @@ class ExamClassMappingService:
                 resource_type="ExamClassMapping",
                 resource_id=f"{exam_id},{class_id}",
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted exam-class mapping exam_id=%s class_id=%s",
             exam_id, class_id,
@@ -1646,6 +1743,8 @@ class MarkService:
         self._subject_repo = SubjectRepository(session)
         self._grade_def_repo = GradeDefinitionRepository(session)
         self._grading_scale_repo = GradingScaleRepository(session)
+        self._class_subject_repo = ClassSubjectRepository(session)
+        self._scope_repo = ExamSubjectScopeRepository(session)
 
     async def get_mark(
         self, mark_id: int, school_id: int,
@@ -1663,8 +1762,17 @@ class MarkService:
         student_id: int,
         exam_id: int,
         school_id: int,
+        *,
+        user_role: str | None = None,
+        acting_student_id: int | None = None,
     ) -> list:
         """Report-card view: all marks for a student in an exam."""
+        if user_role is not None:
+            assert_student_self_or_staff(
+                role=user_role,
+                target_student_id=student_id,
+                acting_student_id=acting_student_id,
+            )
         # Validate exam belongs to school
         exam = await self._exam_repo.get_exam(exam_id, school_id)
         if exam is None:
@@ -1672,7 +1780,7 @@ class MarkService:
                 resource_type="Exam",
                 resource_id=str(exam_id),
             )
-        return await self.repo.list_by_student_exam(student_id, exam_id)
+        return await self.repo.list_by_student_exam(student_id, exam_id, school_id)
 
     async def list_by_exam_subject(
         self,
@@ -1705,7 +1813,43 @@ class MarkService:
 
     async def create_mark(
         self, school_id: int, data: dict[str, Any],
+        *,
+        teacher_id: int | None = None,
+        class_id: int | None = None,
+        user_role: str | None = None,
     ) -> Any:
+        if user_role and user_role.strip().lower() == "student":
+            raise InsufficientPermissionsError(
+                "Students cannot create mark entries.",
+            )
+        # Teacher authorization check (when caller is a teacher)
+        if teacher_id is not None and class_id is not None:
+            teacher_assignments = await self._class_subject_repo.list_by_teacher(
+                teacher_id, school_id,
+            )
+            is_authorized = any(
+                ta.class_id == class_id and ta.subject_id == data["subject_id"]
+                for ta in teacher_assignments
+            )
+            if not is_authorized:
+                raise InsufficientPermissionsError(
+                    "You are not assigned to teach this subject in this class.",
+                )
+
+        # Scope validation: check subject is expected for this exam
+        if class_id is not None:
+            scope_entry = await self._scope_repo.get_specific_scope(
+                school_id=school_id,
+                exam_id=data["exam_id"],
+                class_id=class_id,
+                subject_id=data["subject_id"],
+            )
+            if scope_entry is not None and not scope_entry.is_active:
+                raise InvalidDataError(
+                    "This subject is not expected for marks entry "
+                    "in this exam for this class.",
+                )
+
         # Validate exam belongs to school
         exam = await self._exam_repo.get_exam(data["exam_id"], school_id)
         if exam is None:
@@ -1743,7 +1887,7 @@ class MarkService:
         obj = await self.repo.create_mark(school_id, data)
         await self.session.flush()
         obj = await self.auto_assign_grade(obj.id, school_id)
-        await self.session.commit()
+        await self.session.flush()
 
         logger.info(
             "Created mark id=%s school_id=%s student=%s exam=%s subject=%s",
@@ -1770,7 +1914,7 @@ class MarkService:
             mark_id,
             school_id,
         )   
-        await self.session.commit()
+        await self.session.flush()
 
         logger.info("Updated mark id=%s school_id=%s", mark_id, school_id)
         return obj
@@ -1784,7 +1928,7 @@ class MarkService:
                 resource_type="Mark",
                 resource_id=str(mark_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Deleted mark id=%s school_id=%s", mark_id, school_id)
 
     async def get_subject_statistics(
@@ -1808,8 +1952,32 @@ class MarkService:
         self,
         school_id: int,
         marks_data: list[dict[str, Any]],
+        *,
+        teacher_id: int | None = None,
+        class_id: int | None = None,
+        user_role: str | None = None,
     ) -> int:
         """Bulk insert/update marks. Returns number of rows affected."""
+        if user_role and user_role.strip().lower() == "student":
+            raise InsufficientPermissionsError(
+                "Students cannot bulk upsert marks.",
+            )
+        # Teacher authorization check
+        if teacher_id is not None and class_id is not None:
+            teacher_assignments = await self._class_subject_repo.list_by_teacher(
+                teacher_id, school_id,
+            )
+            teacher_subject_set = {
+                (ta.class_id, ta.subject_id) for ta in teacher_assignments
+            }
+            for entry in marks_data:
+                key = (class_id, entry.get("subject_id"))
+                if key not in teacher_subject_set:
+                    raise InsufficientPermissionsError(
+                        f"You are not assigned to teach subject_id={entry.get('subject_id')} "
+                        f"in class_id={class_id}.",
+                    )
+
         # Validate all exam_ids belong to school (deduplicate)
         exam_ids = {entry["exam_id"] for entry in marks_data}
         for eid in exam_ids:
@@ -1820,21 +1988,17 @@ class MarkService:
                     resource_id=str(eid),
                 )
 
-        count = await self.repo.bulk_upsert_marks(school_id, marks_data)
+        mark_ids = await self.repo.bulk_upsert_marks(school_id, marks_data)
         await self.session.flush()
 
-        for entry in marks_data:
+        for mid in mark_ids:
+            await self.auto_assign_grade(mid, school_id)
 
-            await self.auto_assign_grade(
-                entry["mark_id"],
-                school_id,
-            )
-
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
-            "Bulk upserted %d marks school_id=%s", count, school_id,
+            "Bulk upserted %d marks school_id=%s", len(mark_ids), school_id,
         )
-        return count
+        return len(mark_ids)
 
     async def auto_assign_grade(
         self,
@@ -1876,8 +2040,8 @@ class MarkService:
                     "grade_point": grade_def.grade_point,
                 },
             )
-
-            await self.session.commit()
+            # NOTE: NO commit() here — caller owns the transaction boundary
+            await self.session.flush()
             return obj
 
         return mark
@@ -2003,7 +2167,7 @@ class GradingScaleService:
             )
 
         obj = await self.repo.create_scale(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created grading_scale id=%s school_id=%s name=%s",
             obj.id, school_id, obj.name,
@@ -2031,7 +2195,7 @@ class GradingScaleService:
                 resource_type="GradingScale",
                 resource_id=str(scale_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Updated grading_scale id=%s school_id=%s", scale_id, school_id)
         return obj
 
@@ -2044,7 +2208,7 @@ class GradingScaleService:
                 resource_type="GradingScale",
                 resource_id=str(scale_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info("Deleted grading_scale id=%s school_id=%s", scale_id, school_id)
 
 
@@ -2123,7 +2287,7 @@ class GradeDefinitionService:
         )
 
         obj = await self.repo.create_definition(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created grade_definition id=%s school_id=%s name=%s",
             obj.id, school_id, obj.grade_name,
@@ -2145,7 +2309,7 @@ class GradeDefinitionService:
                 resource_type="GradeDefinition",
                 resource_id=str(definition_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated grade_definition id=%s school_id=%s",
             definition_id, school_id,
@@ -2161,7 +2325,7 @@ class GradeDefinitionService:
                 resource_type="GradeDefinition",
                 resource_id=str(definition_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted grade_definition id=%s school_id=%s",
             definition_id, school_id,
@@ -2298,7 +2462,7 @@ class QuestionBankService:
                 )
 
         obj = await self.repo.create_question(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created question id=%s school_id=%s type=%s",
             obj.question_id, school_id, obj.question_type,
@@ -2326,7 +2490,7 @@ class QuestionBankService:
                 resource_type="QuestionBank",
                 resource_id=str(question_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated question id=%s school_id=%s", question_id, school_id,
         )
@@ -2341,7 +2505,7 @@ class QuestionBankService:
                 resource_type="QuestionBank",
                 resource_id=str(question_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted question id=%s school_id=%s", question_id, school_id,
         )
@@ -2365,7 +2529,7 @@ class QuestionBankService:
                 )
 
         result = await self.repo.bulk_create_questions(school_id, questions)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Bulk created %d questions school_id=%s", len(result), school_id,
         )
@@ -2468,7 +2632,7 @@ class ObjectiveExamService:
 
             await self._question_link_repo.bulk_create_links(links)
 
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created objective_exam id=%s school_id=%s title=%s questions=%d",
             exam.exam_id, school_id, exam.title,
@@ -2489,7 +2653,7 @@ class ObjectiveExamService:
                 resource_type="ObjectiveExam",
                 resource_id=str(exam_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated objective_exam id=%s school_id=%s", exam_id, school_id,
         )
@@ -2513,7 +2677,7 @@ class ObjectiveExamService:
                 resource_type="ObjectiveExam",
                 resource_id=str(exam_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Published objective_exam id=%s school_id=%s", exam_id, school_id,
         )
@@ -2528,7 +2692,7 @@ class ObjectiveExamService:
                 resource_type="ObjectiveExam",
                 resource_id=str(exam_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted objective_exam id=%s school_id=%s", exam_id, school_id,
         )
@@ -2563,7 +2727,7 @@ class ObjectiveExamService:
             link_data["marks_assigned"] = marks_assigned
 
         link = await self._question_link_repo.create_link(link_data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Added question %d to objective_exam %d", question_id, exam_id,
         )
@@ -2583,7 +2747,7 @@ class ObjectiveExamService:
                 resource_type="ObjectiveExamQuestion",
                 resource_id=f"{exam_id},{question_id}",
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Removed question %d from objective_exam %d",
             question_id, exam_id,
@@ -2682,7 +2846,7 @@ class StudentObjectiveAnswerService:
         data["answered_at"] = datetime.utcnow()
 
         obj = await self.repo.create_answer(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Student %d answered q=%d in exam=%d (is_correct=%s, marks=%.2f)",
             data["student_id"], data["question_id"], data["exam_id"],
@@ -2760,7 +2924,7 @@ class StudentObjectiveAnswerService:
             school_id,
             evaluated_answers
         )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Bulk submitted %d answers student=%d exam=%d school=%d",
             len(result), student_id, exam_id, school_id,
@@ -2871,7 +3035,7 @@ class ObjectiveExamResultService:
             )
 
         obj = await self.repo.create_result(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created result id=%s exam=%s student=%s school=%s",
             obj.id, obj.exam_id, obj.student_id, school_id,
@@ -2937,7 +3101,7 @@ class ObjectiveExamResultService:
         else:
             obj = await self.repo.create_result(school_id, result_data)
 
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Evaluated student=%d exam=%d → marks=%.2f pct=%.2f",
             student_id, exam_id, marks_obtained, percentage,
@@ -2956,7 +3120,7 @@ class ObjectiveExamResultService:
             )
 
         count = await self.repo.compute_ranks(school_id, exam_id)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Computed ranks for %d results exam=%d school=%d",
             count, exam_id, school_id,
@@ -2972,7 +3136,7 @@ class ObjectiveExamResultService:
                 resource_type="ObjectiveExamResult",
                 resource_id=str(result_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted result id=%s school_id=%s", result_id, school_id,
         )
@@ -3026,7 +3190,7 @@ class BaselineAssessmentService:
             raise InvalidDataError("grade_level must be positive")
 
         obj = await self.repo.create_assessment(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created baseline_assessment id=%s school_id=%s name=%s",
             obj.id, school_id, obj.name,
@@ -3046,7 +3210,7 @@ class BaselineAssessmentService:
                 resource_type="BaselineAssessment",
                 resource_id=str(assessment_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated baseline_assessment id=%s school_id=%s",
             assessment_id, school_id,
@@ -3062,7 +3226,7 @@ class BaselineAssessmentService:
                 resource_type="BaselineAssessment",
                 resource_id=str(assessment_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted baseline_assessment id=%s school_id=%s",
             assessment_id, school_id,
@@ -3140,7 +3304,7 @@ class BaselineAssessmentScoreService:
             )
 
         obj = await self.repo.create_score(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created baseline_score id=%s baseline=%s student=%s",
             obj.id, obj.baseline_id, obj.student_id,
@@ -3167,7 +3331,7 @@ class BaselineAssessmentScoreService:
                 resource_type="BaselineAssessmentScore",
                 resource_id=str(score_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated baseline_score id=%s school_id=%s", score_id, school_id,
         )
@@ -3182,7 +3346,7 @@ class BaselineAssessmentScoreService:
                 resource_type="BaselineAssessmentScore",
                 resource_id=str(score_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted baseline_score id=%s school_id=%s", score_id, school_id,
         )
@@ -3211,7 +3375,7 @@ class BaselineAssessmentScoreService:
                 )
 
         result = await self.repo.bulk_create_scores(school_id, scores)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Bulk created %d baseline_scores baseline=%s school=%s",
             len(result), baseline_id, school_id,
@@ -3292,7 +3456,7 @@ class CoScholasticAreaService:
             )
 
         obj = await self.repo.create_area(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created co_scholastic_area id=%s school_id=%s name=%s",
             obj.id, school_id, obj.area_name,
@@ -3319,7 +3483,7 @@ class CoScholasticAreaService:
                 resource_type="CoScholasticArea",
                 resource_id=str(area_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated co_scholastic_area id=%s school_id=%s",
             area_id, school_id,
@@ -3335,7 +3499,7 @@ class CoScholasticAreaService:
                 resource_type="CoScholasticArea",
                 resource_id=str(area_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted co_scholastic_area id=%s school_id=%s",
             area_id, school_id,
@@ -3423,7 +3587,7 @@ class CoScholasticGradeService:
                 )
 
         obj = await self.repo.create_grade(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created co_scholastic_grade id=%s student=%s area=%s",
             obj.id, obj.student_id, obj.co_scholastic_area_id,
@@ -3443,7 +3607,7 @@ class CoScholasticGradeService:
                 resource_type="CoScholasticGrade",
                 resource_id=str(grade_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated co_scholastic_grade id=%s school_id=%s",
             grade_id, school_id,
@@ -3459,7 +3623,7 @@ class CoScholasticGradeService:
                 resource_type="CoScholasticGrade",
                 resource_id=str(grade_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted co_scholastic_grade id=%s school_id=%s",
             grade_id, school_id,
@@ -3491,7 +3655,7 @@ class CoScholasticGradeService:
             school_id,
             records,
         )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Bulk created %d co_scholastic_grades school=%s",
             len(result),
@@ -3553,7 +3717,7 @@ class ReportCardTemplateService:
         self, school_id: int, data: dict[str, Any],
     ) -> Any:
         obj = await self.repo.create_template(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created report_card_template id=%s school_id=%s name=%s",
             obj.id, school_id, obj.name,
@@ -3573,7 +3737,7 @@ class ReportCardTemplateService:
                 resource_type="ReportCardTemplate",
                 resource_id=str(template_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated report_card_template id=%s school_id=%s",
             template_id, school_id,
@@ -3589,7 +3753,7 @@ class ReportCardTemplateService:
                 resource_type="ReportCardTemplate",
                 resource_id=str(template_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Set default template id=%s school_id=%s", template_id, school_id,
         )
@@ -3604,7 +3768,7 @@ class ReportCardTemplateService:
                 resource_type="ReportCardTemplate",
                 resource_id=str(template_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted report_card_template id=%s school_id=%s",
             template_id, school_id,
@@ -3701,7 +3865,7 @@ class StudentReportCardService:
                 )
 
         obj = await self.repo.create_report(school_id, data)
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Created report_card id=%s student=%s exam=%s school=%s",
             obj.id, obj.student_id, obj.exam_id, school_id,
@@ -3725,7 +3889,7 @@ class StudentReportCardService:
                 resource_type="StudentReportCard",
                 resource_id=str(report_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Updated report_card id=%s school_id=%s", report_id, school_id,
         )
@@ -3741,7 +3905,7 @@ class StudentReportCardService:
         count = await self.repo.publish_batch(
             school_id, class_id, exam_id, published_by,
         )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Published %d report_cards class=%s exam=%s school=%s",
             count, class_id, exam_id, school_id,
@@ -3754,7 +3918,7 @@ class StudentReportCardService:
         count = await self.repo.compute_class_ranks(
             school_id, class_id, exam_id,
         )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Computed ranks for %d reports class=%s exam=%s school=%s",
             count, class_id, exam_id, school_id,
@@ -3770,7 +3934,7 @@ class StudentReportCardService:
                 resource_type="StudentReportCard",
                 resource_id=str(report_id),
             )
-        await self.session.commit()
+        await self.session.flush()
         logger.info(
             "Deleted report_card id=%s school_id=%s", report_id, school_id,
         )

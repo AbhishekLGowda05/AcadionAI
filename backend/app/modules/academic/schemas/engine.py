@@ -368,6 +368,16 @@ class ReportCardResponse(BaseModel):
     # ── Meta ────────────────────────────
     generated_at: dt.datetime | None = None
     is_published: bool = False
+    response_version: str = Field(default="1.0", min_length=1, max_length=32)
+    result_status: str = Field(
+        default="complete",
+        description="complete or incomplete (missing marks/config)",
+    )
+    template_id: int | None = None
+    template_resolved: bool = Field(
+        default=False,
+        description="Whether a report HTML template was resolved for this school/year",
+    )
 
     @field_validator(
         "total_marks_obtained", "total_max_marks", "percentage", "grade_point",
