@@ -34,10 +34,16 @@ from app.modules.academic.schemas import (
     ClassAssessmentConfigResponse,
     ClassResponse,
     ClassSubjectResponse,
+    CoScholasticGradeResponse,
     ExamResponse,
     ExamSubjectScopeResponse,
+    ExamTypeResponse,
     FoundationalSkillEntryResponse,
+    GradeDefinitionResponse,
+    GradingScaleResponse,
     MarkResponse,
+    ReportCardTemplateResponse,
+    StudentReportCardResponse,
     SubjectResponse,
     SubjectExamComponentCreate,
     SubjectExamComponentResponse,
@@ -62,20 +68,22 @@ class ExamTypeEntityService:
     def __init__(self, session: AsyncSession) -> None:
         self._repo = ExamTypeRepository(session)
 
-    async def list_exam_types(self, school_id: int, *, limit: int = 200) -> list[Any]:
-        return await self._repo.list_exam_types(school_id, limit=limit)
+    async def list_exam_types(self, school_id: int, *, limit: int = 200) -> list[ExamTypeResponse]:
+        rows = await self._repo.list_exam_types(school_id, limit=limit)
+        return [ExamTypeResponse.model_validate(r) for r in rows]
 
-    async def get_exam_type(self, exam_type_id: int, school_id: int) -> Any:
+    async def get_exam_type(self, exam_type_id: int, school_id: int) -> ExamTypeResponse:
         obj = await self._repo.get_exam_type(exam_type_id, school_id)
         if obj is None:
             raise ResourceNotFoundError(
                 resource_type="ExamType",
                 resource_id=str(exam_type_id),
             )
-        return obj
+        return ExamTypeResponse.model_validate(obj)
 
-    async def create_exam_type(self, school_id: int, data: dict[str, Any]) -> Any:
-        return await self._repo.create_exam_type(school_id, data)
+    async def create_exam_type(self, school_id: int, data: dict[str, Any]) -> ExamTypeResponse:
+        obj = await self._repo.create_exam_type(school_id, data)
+        return ExamTypeResponse.model_validate(obj)
 
 
 class AssessmentPlanAssignmentEntityService:
@@ -84,8 +92,11 @@ class AssessmentPlanAssignmentEntityService:
 
     async def get_active_plan(
         self, school_id: int, academic_year_id: int,
-    ) -> Any | None:
-        return await self._repo.get_active_plan(school_id, academic_year_id)
+    ) -> AssessmentPlanAssignmentResponse | None:
+        obj = await self._repo.get_active_plan(school_id, academic_year_id)
+        if obj is None:
+            return None
+        return AssessmentPlanAssignmentResponse.model_validate(obj)
 
     async def create_assignment(
         self, school_id: int, data: dict[str, Any],
@@ -155,10 +166,11 @@ class ClassAssessmentConfigEntityService:
         academic_year_id: int,
         grade_level_min: int,
         grade_level_max: int,
-    ) -> list[Any]:
-        return await self._repo.list_configs_by_grade_range(
+    ) -> list[ClassAssessmentConfigResponse]:
+        rows = await self._repo.list_configs_by_grade_range(
             school_id, academic_year_id, grade_level_min, grade_level_max,
         )
+        return [ClassAssessmentConfigResponse.model_validate(r) for r in rows]
 
     async def create_config(
         self,
@@ -169,13 +181,19 @@ class ClassAssessmentConfigEntityService:
         obj = await self._repo.create_config(school_id, payload)
         return ClassAssessmentConfigResponse.model_validate(obj)
 
-    async def get_config(self, config_id: int, school_id: int) -> Any | None:
-        return await self._repo.get_config(config_id, school_id)
+    async def get_config(self, config_id: int, school_id: int) -> ClassAssessmentConfigResponse | None:
+        obj = await self._repo.get_config(config_id, school_id)
+        if obj is None:
+            return None
+        return ClassAssessmentConfigResponse.model_validate(obj)
 
     async def update_config(
         self, config_id: int, school_id: int, updates: dict[str, Any],
-    ) -> Any | None:
-        return await self._repo.update_config(config_id, school_id, updates)
+    ) -> ClassAssessmentConfigResponse | None:
+        obj = await self._repo.update_config(config_id, school_id, updates)
+        if obj is None:
+            return None
+        return ClassAssessmentConfigResponse.model_validate(obj)
 
     async def delete_config(self, config_id: int, school_id: int) -> bool:
         return await self._repo.delete_config(config_id, school_id)
@@ -243,14 +261,15 @@ class SubjectExamComponentEntityService:
         is_active: bool | None = True,
         limit: int = 100,
         offset: int = 0,
-    ) -> list[Any]:
-        return await self._repo.list_components_by_subject(
+    ) -> list[SubjectExamComponentResponse]:
+        rows = await self._repo.list_components_by_subject(
             school_id,
             subject_id,
             is_active=is_active,
             limit=limit,
             offset=offset,
         )
+        return [SubjectExamComponentResponse.model_validate(r) for r in rows]
 
     async def bulk_create_components(
         self,
@@ -268,13 +287,19 @@ class SubjectExamComponentEntityService:
         )
         return SubjectExamComponentResponse.model_validate(obj)
 
-    async def get_component(self, component_id: int, school_id: int) -> Any | None:
-        return await self._repo.get_component(component_id, school_id)
+    async def get_component(self, component_id: int, school_id: int) -> SubjectExamComponentResponse | None:
+        obj = await self._repo.get_component(component_id, school_id)
+        if obj is None:
+            return None
+        return SubjectExamComponentResponse.model_validate(obj)
 
     async def update_component(
         self, component_id: int, school_id: int, updates: dict[str, Any],
-    ) -> Any | None:
-        return await self._repo.update_component(component_id, school_id, updates)
+    ) -> SubjectExamComponentResponse | None:
+        obj = await self._repo.update_component(component_id, school_id, updates)
+        if obj is None:
+            return None
+        return SubjectExamComponentResponse.model_validate(obj)
 
     async def delete_component(self, component_id: int, school_id: int) -> bool:
         return await self._repo.delete_component(component_id, school_id)
@@ -289,10 +314,11 @@ class ExamSubjectScopeEntityService:
         school_id: int,
         exam_id: int,
         class_ids: list[int],
-    ) -> list[Any]:
-        return await self._repo.list_scopes_for_exam_classes(
+    ) -> list[ExamSubjectScopeResponse]:
+        rows = await self._repo.list_scopes_for_exam_classes(
             school_id, exam_id, class_ids,
         )
+        return [ExamSubjectScopeResponse.model_validate(r) for r in rows]
 
     async def get_subjects_for_exam_class(
         self, school_id: int, exam_id: int, class_id: int,
@@ -308,10 +334,13 @@ class ExamSubjectScopeEntityService:
         exam_id: int,
         class_id: int,
         subject_id: int,
-    ) -> Any | None:
-        return await self._repo.get_specific_scope(
+    ) -> ExamSubjectScopeResponse | None:
+        obj = await self._repo.get_specific_scope(
             school_id, exam_id, class_id, subject_id,
         )
+        if obj is None:
+            return None
+        return ExamSubjectScopeResponse.model_validate(obj)
 
     async def bulk_create_scopes(
         self,
@@ -323,8 +352,11 @@ class ExamSubjectScopeEntityService:
 
     async def update_scope(
         self, scope_id: int, school_id: int, updates: dict[str, Any],
-    ) -> Any | None:
-        return await self._repo.update_scope(scope_id, school_id, updates)
+    ) -> ExamSubjectScopeResponse | None:
+        obj = await self._repo.update_scope(scope_id, school_id, updates)
+        if obj is None:
+            return None
+        return ExamSubjectScopeResponse.model_validate(obj)
 
 
 class ClassSubjectEntityService:
@@ -346,16 +378,18 @@ class FoundationalSkillEntryEntityService:
 
     async def list_by_students_exam(
         self, school_id: int, student_ids: list[int], exam_id: int,
-    ) -> list[Any]:
-        return await self._repo.list_by_students_exam(school_id, student_ids, exam_id)
+    ) -> list[FoundationalSkillEntryResponse]:
+        rows = await self._repo.list_by_students_exam(school_id, student_ids, exam_id)
+        return [FoundationalSkillEntryResponse.model_validate(r) for r in rows]
 
     async def list_by_student_year(
         self,
         school_id: int,
         student_id: int,
         academic_year_id: int,
-    ) -> list[Any]:
-        return await self._repo.list_by_student_year(school_id, student_id, academic_year_id)
+    ) -> list[FoundationalSkillEntryResponse]:
+        rows = await self._repo.list_by_student_year(school_id, student_id, academic_year_id)
+        return [FoundationalSkillEntryResponse.model_validate(r) for r in rows]
 
     async def bulk_create(
         self, school_id: int, rows: list[dict[str, Any]],
@@ -393,11 +427,11 @@ class GradingScaleEntityService:
     def __init__(self, session: AsyncSession) -> None:
         self._repo = GradingScaleRepository(session)
 
-    async def get_scale(self, school_id: int, scale_id: int) -> Any:
+    async def get_scale(self, school_id: int, scale_id: int) -> GradingScaleResponse:
         obj = await self._repo.get_scale(scale_id, school_id)
         if obj is None:
             raise ResourceNotFoundError(resource_type="GradingScale", resource_id=str(scale_id))
-        return obj
+        return GradingScaleResponse.model_validate(obj)
 
 
 class MarkEntityService:
@@ -415,32 +449,40 @@ class GradeDefinitionEntityService:
     def __init__(self, session: AsyncSession) -> None:
         self._repo = GradeDefinitionRepository(session)
 
-    async def list_definitions(self, school_id: int) -> list[Any]:
-        return await self._repo.list_definitions(school_id, limit=500)
+    async def list_definitions(self, school_id: int) -> list[GradeDefinitionResponse]:
+        rows = await self._repo.list_definitions(school_id, limit=500)
+        return [GradeDefinitionResponse.model_validate(r) for r in rows]
 
 
 class CoScholasticGradeEntityService:
     def __init__(self, session: AsyncSession) -> None:
         self._repo = CoScholasticGradeRepository(session)
 
-    async def list_by_student(self, school_id: int, student_id: int, *, exam_id: int) -> list[Any]:
-        return await self._repo.list_by_student(school_id, student_id, exam_id=exam_id)
+    async def list_by_student(self, school_id: int, student_id: int, *, exam_id: int) -> list[CoScholasticGradeResponse]:
+        rows = await self._repo.list_by_student(school_id, student_id, exam_id=exam_id)
+        return [CoScholasticGradeResponse.model_validate(r) for r in rows]
 
 
 class ReportCardTemplateEntityService:
     def __init__(self, session: AsyncSession) -> None:
         self._repo = ReportCardTemplateRepository(session)
 
-    async def get_default_template(self, school_id: int, *, academic_year_id: int) -> Any | None:
-        return await self._repo.get_default_template(school_id, academic_year_id=academic_year_id)
+    async def get_default_template(self, school_id: int, *, academic_year_id: int) -> ReportCardTemplateResponse | None:
+        obj = await self._repo.get_default_template(school_id, academic_year_id=academic_year_id)
+        if obj is None:
+            return None
+        return ReportCardTemplateResponse.model_validate(obj)
 
 
 class StudentReportCardEntityService:
     def __init__(self, session: AsyncSession) -> None:
         self._repo = StudentReportCardRepository(session)
 
-    async def get_by_student_exam(self, school_id: int, student_id: int, exam_id: int) -> Any | None:
-        return await self._repo.get_by_student_exam(student_id, exam_id, school_id)
+    async def get_by_student_exam(self, school_id: int, student_id: int, exam_id: int) -> StudentReportCardResponse | None:
+        obj = await self._repo.get_by_student_exam(student_id, exam_id, school_id)
+        if obj is None:
+            return None
+        return StudentReportCardResponse.model_validate(obj)
 
 
 class ClassEntityService:

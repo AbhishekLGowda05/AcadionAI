@@ -1,0 +1,509 @@
+
+# 🚨 GOLDEN PRINCIPLE
+
+> **API layer = orchestration + validation + exposure**
+> **NOT business logic**
+
+---
+
+# 🧱 1. LAYERING RULE (ABSOLUTE)
+
+---
+
+## ✅ API → Service → Repository
+
+From your architecture:
+
+* Services already contain business logic 
+* Repos are pure data access 
+
+---
+
+## ❌ NEVER DO THIS IN API:
+
+* Call repository directly
+* Write SQL
+* Add business rules
+
+---
+
+## ✅ ALWAYS:
+
+* Call service
+* Return response
+
+---
+
+# 🔐 2. SECURITY & MULTI-TENANCY (CRITICAL)
+
+---
+
+## RULE: NEVER TRUST CLIENT INPUT
+
+From your API:
+
+* JWT → user context 
+
+---
+
+## ❌ NEVER ACCEPT:
+
+* school_id from body
+* role from body
+
+---
+
+## ✅ ALWAYS:
+
+* Extract school_id from JWT
+* Pass it to service
+
+---
+
+## 🔥 MANDATORY:
+
+Every endpoint must enforce:
+
+* school isolation
+* role-based access
+
+Using:
+
+*
+
+---
+
+# 🧱 3. RESPONSE CONTRACT RULE
+
+---
+
+## RULE:
+
+API responses must be:
+
+✔ deterministic
+✔ schema-based
+✔ stable
+
+---
+
+## ❌ NEVER:
+
+* return raw dict randomly
+* return ORM
+* return mixed types
+
+---
+
+## ✅ ALWAYS:
+
+* return schema (Pydantic)
+* ensure consistent structure
+
+---
+
+# 🧠 4. USE-CASE DRIVEN DESIGN (NOT CRUD)
+
+---
+
+## ❌ BAD:
+
+* `/create_mark`
+* `/get_marks`
+
+---
+
+## ✅ GOOD:
+
+* `/marks/student/{id}/exam/{id}`
+* `/report-cards/generate`
+
+---
+
+## RULE:
+
+Endpoints must represent:
+
+👉 **user actions, not database actions**
+
+---
+
+# ⚙️ 5. SERVICE USAGE RULE
+
+---
+
+## RULE:
+
+* ONE endpoint = ONE orchestrator service
+* DO NOT chain multiple services randomly
+
+---
+
+## ❌ BAD:
+
+API calls:
+
+* 3 services
+* does logic
+
+---
+
+## ✅ GOOD:
+
+API calls:
+
+* 1 domain service
+* service handles orchestration
+
+---
+
+# 🔄 6. TRANSACTION RULE
+
+---
+
+From your service design:
+
+* services manage transactions
+
+---
+
+## API MUST:
+
+* NEVER call commit
+* NEVER manage DB transaction
+
+---
+
+## RULE:
+
+API = stateless
+
+---
+
+# 📦 7. BULK-FIRST DESIGN
+
+---
+
+## RULE:
+
+Every write-heavy endpoint must support bulk
+
+---
+
+## MUST HAVE:
+
+* bulk marks entry
+* bulk subjects
+* bulk skills
+
+---
+
+## WHY:
+
+* reduces API calls
+* improves performance
+
+---
+
+# 🚫 8. NO N+1 AT API LEVEL
+
+---
+
+Even though services handle this:
+
+## API MUST NOT:
+
+* loop and call service repeatedly
+
+---
+
+## ❌ BAD:
+
+for student in students:
+call service
+
+---
+
+## ✅ GOOD:
+
+single service call → bulk response
+
+---
+
+# 🧩 9. CONSISTENT ROUTE STRUCTURE
+
+---
+
+From your router:
+
+
+---
+
+## RULE:
+
+Group endpoints logically:
+
+---
+
+### STRUCTURE:
+
+* `/academic/streams`
+* `/academic/subjects`
+* `/academic/exams`
+* `/academic/marks`
+* `/academic/report-cards`
+
+---
+
+## ❌ NEVER:
+
+* mix unrelated endpoints
+* create flat chaos
+
+---
+
+# 🧠 10. VALIDATION RULE
+
+---
+
+## API MUST:
+
+* validate request schema (Pydantic)
+* reject invalid input early
+
+---
+
+## ❌ DO NOT:
+
+* rely on service to validate everything
+
+---
+
+## ✅ DO:
+
+* use schema strictly
+
+---
+
+# 🔐 11. AUTHORIZATION RULE (VERY IMPORTANT)
+
+---
+
+## EVERY ENDPOINT MUST CHECK:
+
+---
+
+### CASES:
+
+* Teacher → assigned class/subject
+* Student → own data
+* Admin → full
+
+---
+
+## USE:
+
+
+
+---
+
+## ❌ NEVER SKIP THIS
+
+This is your biggest production risk.
+
+---
+
+# 📊 12. PAGINATION & FILTERING
+
+---
+
+## RULE:
+
+ALL list endpoints MUST support:
+
+* limit
+* offset
+* filters
+
+---
+
+## ❌ NEVER:
+
+* return full dataset
+
+---
+
+# ⚡ 13. PERFORMANCE RULES
+
+---
+
+## MUST:
+
+* use async properly
+* avoid blocking calls
+
+---
+
+## FUTURE READY:
+
+* cache-heavy endpoints (report cards)
+
+Using:
+
+
+---
+
+# 🧾 14. ERROR HANDLING RULE
+
+---
+
+From your system:
+
+* global exception handlers exist 
+
+---
+
+## API MUST:
+
+* NOT swallow exceptions
+* NOT return custom error formats
+
+---
+
+## ✅ DO:
+
+* let service throw
+* let global handler respond
+
+---
+
+# 🔍 15. LOGGING & TRACEABILITY
+
+---
+
+## RULE:
+
+Log only:
+
+* important actions
+* failures
+
+---
+
+## INCLUDE:
+
+* school_id
+* user_id
+* entity_id
+
+---
+
+# 🧠 16. IDEMPOTENCY RULE
+
+---
+
+## RULE:
+
+Endpoints must be safe to retry
+
+---
+
+### Example:
+
+* applying preset twice → should not break
+* bulk marks → should not duplicate
+
+---
+
+# 🧪 17. TESTABILITY RULE
+
+---
+
+## API MUST:
+
+* be deterministic
+* not depend on hidden state
+
+---
+
+## RESULT:
+
+Easy to test
+Easy to debug
+
+---
+
+# 🚀 18. FUTURE SCALABILITY RULE
+
+---
+
+## DESIGN FOR:
+
+* mobile apps
+* dashboards
+* analytics
+
+---
+
+## RULE:
+
+Responses must be:
+
+* reusable
+* composable
+
+---
+
+# 🧱 19. SEPARATION OF CONCERNS
+
+---
+
+## API MUST NOT:
+
+* generate report templates
+* compute marks
+* apply grading
+
+---
+
+## ALL THAT = SERVICE LAYER
+
+---
+
+# 🧨 20. FINAL “NO MISTAKE” RULE
+
+---
+
+Before adding ANY endpoint, ask:
+
+---
+
+### ✅ CHECKLIST:
+
+* Is this a user action?
+* Does this call only service?
+* Is auth enforced?
+* Is response schema correct?
+* Is it scalable?
+
+---
+
+If ANY answer = NO → fix before writing
+
+---
+
+# 🏁 FINAL SUMMARY
+
+---
+
+If you follow these rules:
+
+👉 Your API layer will be:
+
+✔ clean
+✔ scalable
+✔ secure
+✔ maintainable
+✔ production-grade
+
+
