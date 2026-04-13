@@ -19,6 +19,7 @@ Participant uniqueness:
 from __future__ import annotations
 
 import datetime as dt
+from uuid import UUID
 
 from pydantic import AliasChoices, Field
 
@@ -56,7 +57,9 @@ class ParticipantResponse(BaseSchema):
     """
     Single ticket participant row returned after add or list operations.
 
-    user_id is the UUID of the participating user (from profiles).
+    user_id is typed as UUID to match the UUID object returned by the
+    ORM model (profiles.user_id is a PostgreSQL UUID column). Pydantic
+    will serialise it to a string in the JSON response automatically.
     school_id is denormalised on the row for RLS enforcement.
     created_at reflects when the participant was added to the ticket —
     not when the ticket itself was created.
@@ -64,7 +67,7 @@ class ParticipantResponse(BaseSchema):
 
     id: int
     ticket_id: int
-    user_id: str        # UUID stored as string (matches profiles.user_id)
+    user_id: UUID       # UUID object from ORM — serialised to string in JSON response
     school_id: int
     created_at: dt.datetime = Field(
         validation_alias=AliasChoices("created_at", "added_at"),

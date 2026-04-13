@@ -59,12 +59,7 @@ jinja2==3.1.4
 weasyprint==62.3
 
 # Development & Testing
-pytest==7.4.4
-# >=0.24: loop_scope on fixtures; >=0.26: asyncio_default_* ini keys. 0.23.x cannot mix session engine + function async fixtures.
-pytest-asyncio>=0.26.0
-pytest-xdist==3.5.0
-pytest-mock==3.12.0
-faker==24.0.0
+
 PyJWT
 
 
