@@ -14,10 +14,10 @@ CRITICAL: school_id is ALWAYS extracted from the verified JWT.
 Never trust school_id from request body, query params, or headers.
 
 Exempted paths:
-- /health
-- /docs, /redoc, /openapi.json (API documentation)
-- /webhooks/* (webhook endpoints use HMAC signature verification)
-- /auth/* (login, signup, password reset)
+- /health, docs, static assets (see PUBLIC_PATHS / PUBLIC_PATH_PREFIXES)
+- /webhooks/* (HMAC-verified webhooks)
+- Only these /api/v1/auth/* routes (no JWT): login, refresh, forgot-password, verify-otp, reset-password.
+  GET /api/v1/auth/me and other authenticated auth routes require Bearer JWT and populate request.state.
 
 Performance: ~1-2 ms per request (JWT verification is fast).
 """
@@ -52,9 +52,21 @@ PUBLIC_PATHS = {
     "/openapi.json",
 }
 
-# Path prefixes that bypass authentication
+# Auth routes that must NOT require JWT on the middleware (body-based or pre-login).
+# NOTE: Do not use prefix "/api/v1/auth/" — that would exempt GET /auth/me and break
+# request.state.school_id for SchoolContextMiddleware (403 + "school_id missing" warnings).
+PUBLIC_AUTH_UNAUTHENTICATED_PATHS: frozenset[str] = frozenset(
+    {
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/forgot-password",
+        "/api/v1/auth/verify-otp",
+        "/api/v1/auth/reset-password",
+    }
+)
+
+# Path prefixes that bypass authentication (non-auth)
 PUBLIC_PATH_PREFIXES = (
-    "/api/v1/auth/",  # Login, signup, password reset
     "/webhooks/",  # Webhook handlers (use HMAC verification)
     "/static/",  # Static files (if any)
 )
@@ -110,7 +122,11 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
 
         if path in BYPASS_PATHS or path.startswith("/static"):
             return await call_next(request)
-    
+
+        # CORS preflight: no Authorization header (browser-controlled). Must pass through to CORSMiddleware.
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         # ---- Step 1: Check if path is public ----
         if self._is_public_path(request.url.path):
             logger.debug("Public path accessed: %s", request.url.path)
@@ -218,6 +234,10 @@ class AuthenticationMiddleware(BaseHTTPMiddleware):
         """
         # Exact match for public paths
         if path in PUBLIC_PATHS:
+            return True
+
+        # Explicit unauthenticated auth endpoints (login, refresh, password reset)
+        if path in PUBLIC_AUTH_UNAUTHENTICATED_PATHS:
             return True
 
         # Prefix match for public path groups
