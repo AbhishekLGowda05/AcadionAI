@@ -2612,8 +2612,8 @@ class ObjectiveExamService:
             )
         return ObjectiveExamResponse.model_validate(obj)
 
-    async def get_by_exam_key(self, exam_key: str) -> ObjectiveExamResponse:
-        obj = await self.repo.get_by_exam_key(exam_key)
+    async def get_by_exam_key(self, exam_key: str, school_id: int) -> ObjectiveExamResponse:
+        obj = await self.repo.get_by_exam_key(exam_key, school_id)
         if obj is None:
             raise ResourceNotFoundError(
                 resource_type="ObjectiveExam",

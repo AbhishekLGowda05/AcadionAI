@@ -45,3 +45,11 @@ Middleware → Dependencies → Services → Repositories → Database
 * Avoid N+1 queries
 * Use Redis for frequently accessed data
 * DB only on cache miss
+
+school_id must be:
+- mandatory in ALL repository methods
+- of type int ONLY
+- NEVER optional
+- NEVER inferred from request body
+
+Violation = critical security failure

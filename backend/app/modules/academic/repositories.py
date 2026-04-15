@@ -352,7 +352,7 @@ class SubjectRepository(BaseRepository[Subject]):
                 Subject.school_id == school_id,
                 Subject.subject_id.in_(subject_ids),
             )
-            .order_by(Subject.subject_name.asc(), Subject.subject_id)
+            .order_by(Subject.name.asc(), Subject.subject_id)
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
@@ -997,20 +997,18 @@ class ClassSubjectRepository(BaseRepository[ClassSubject]):
     # ------------------------------------------------------------------
 
     async def get_class_subject(
-        self, class_subject_id: int, *, school_id: int | None = None,
+        self, class_subject_id: int, *, school_id: int,
     ) -> ClassSubject | None:
         """
         Get a class-subject mapping by ID.
 
         Args:
             class_subject_id: Primary key.
-            school_id: When set, restricts via Class and Subject ``school_id``.
+            school_id: Restricts via Class and Subject ``school_id``.
 
         Returns:
             :class:`ClassSubject` or ``None``.
         """
-        if school_id is None:
-            return await self.get(class_subject_id)
         stmt = (
             select(ClassSubject)
             .join(Class, ClassSubject.class_id == Class.class_id)
@@ -3154,9 +3152,12 @@ class ObjectiveExamRepository(BaseRepository[ObjectiveExam]):
         return await self.get(exam_id, school_id=school_id)
 
     async def get_by_exam_key(
-        self, exam_key: str,
+        self, exam_key: str, school_id: int,
     ) -> ObjectiveExam | None:
-        stmt = select(ObjectiveExam).where(ObjectiveExam.exam_key == exam_key)
+        stmt = select(ObjectiveExam).where(
+            ObjectiveExam.exam_key == exam_key,
+            ObjectiveExam.school_id == school_id,
+        )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 

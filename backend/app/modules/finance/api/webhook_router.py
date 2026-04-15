@@ -35,7 +35,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.db.session import get_db
-from app.dependencies.auth import get_current_user
 from app.modules.finance.services.razorpay_service import RazorpayService
 from app.modules.finance.services.razorpay_webhook_service import (
     RazorpayWebhookService,
@@ -47,7 +46,6 @@ router = APIRouter(prefix="/webhooks", tags=["Finance — Webhooks"])
 
 logger = get_logger(__name__)
 DB: TypeAlias = Annotated[AsyncSession, Depends(get_db)]
-CurrentUser: TypeAlias = Annotated[dict, Depends(get_current_user)]
 
 
 @router.post(
@@ -138,7 +136,6 @@ async def razorpay_webhook(
         event_id=event_id,
         event_type=event_type,
         payload=payload,
-        raw_body=raw_body,
     )
 
     if is_duplicate:
@@ -155,6 +152,7 @@ async def razorpay_webhook(
         db_event_id,
         event_type,
         payload,
+        school_id,
     )
 
     logger.info(

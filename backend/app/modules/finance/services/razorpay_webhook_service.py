@@ -79,7 +79,6 @@ class RazorpayWebhookService:
         event_id: str,
         event_type: str,
         payload: dict[str, Any],
-        raw_body: bytes,
     ) -> tuple[bool, int | None]:
         """
         Store the entire webhook payload in gateway_webhook_events.
@@ -136,6 +135,7 @@ class RazorpayWebhookService:
         db_event_id: int,
         event_type: str,
         payload: dict[str, Any],
+        school_id: int | None = None,
     ) -> None:
         """
         Process the webhook event asynchronously.
@@ -153,11 +153,11 @@ class RazorpayWebhookService:
             svc = RazorpayWebhookService(session)
             try:
                 if event_type == "payment.captured":
-                    await svc._handle_payment_captured(db_event_id, payload)
+                    await svc._handle_payment_captured(db_event_id, payload, school_id)
                 elif event_type == "payment.failed":
                     await svc._handle_payment_failed(db_event_id, payload)
                 elif event_type == "refund.created":
-                    await svc._handle_refund_created(db_event_id, payload)
+                    await svc._handle_refund_created(db_event_id, payload, school_id)
                 else:
                     logger.info(
                         "Unhandled Razorpay webhook event_type='%s' db_event_id=%d",
@@ -184,6 +184,7 @@ class RazorpayWebhookService:
         self,
         db_event_id: int,
         payload: dict[str, Any],
+        school_id: int | None = None,
     ) -> None:
         """
         payment.captured — the main success event.
@@ -203,17 +204,36 @@ class RazorpayWebhookService:
         amount_paise: int = int(entity.get("amount", 0))
         payment_date = datetime.now(tz=timezone.utc).date()
 
-        # Find invoice by gateway_order_id
-        stmt = sa_text(
-            """
-            SELECT id, school_id, student_id, total_amount, academic_year_id
-            FROM invoices
-            WHERE gateway_order_id = :order_id
-            """
-        )
-        result = await self.session.execute(
-            stmt, {"order_id": razorpay_order_id}
-        )
+        # Find invoice by gateway_order_id (school_id filter for multi-tenant isolation)
+        if school_id is not None:
+            stmt = sa_text(
+                """
+                SELECT id, school_id, student_id, total_amount, academic_year_id
+                FROM invoices
+                WHERE gateway_order_id = :order_id AND school_id = :school_id
+                """
+            )
+            result = await self.session.execute(
+                stmt, {"order_id": razorpay_order_id, "school_id": school_id}
+            )
+        else:
+            # Fallback for legacy events without school_id — log warning
+            logger.warning(
+                "WEBHOOK: processing payment.captured without school_id filter "
+                "gateway_order_id='%s' db_event=%d",
+                razorpay_order_id,
+                db_event_id,
+            )
+            stmt = sa_text(
+                """
+                SELECT id, school_id, student_id, total_amount, academic_year_id
+                FROM invoices
+                WHERE gateway_order_id = :order_id
+                """
+            )
+            result = await self.session.execute(
+                stmt, {"order_id": razorpay_order_id}
+            )
         row = result.one_or_none()
 
         if row is None:
@@ -301,6 +321,7 @@ class RazorpayWebhookService:
         self,
         db_event_id: int,
         payload: dict[str, Any],
+        school_id: int | None = None,
     ) -> None:
         """
         refund.created — Razorpay has initiated a refund.
@@ -311,21 +332,44 @@ class RazorpayWebhookService:
         razorpay_refund_id = entity.get("id", "")
         razorpay_payment_id = entity.get("payment_id", "")
 
-        # Update refund record status
-        stmt = sa_text(
-            """
-            UPDATE refunds
-            SET status = 'processing', gateway_refund_id = :refund_id
-            WHERE gateway_payment_id = :payment_id
-            """
-        )
-        await self.session.execute(
-            stmt,
-            {
-                "refund_id": razorpay_refund_id,
-                "payment_id": razorpay_payment_id,
-            },
-        )
+        # Update refund record status (school_id filter for multi-tenant isolation)
+        if school_id is not None:
+            stmt = sa_text(
+                """
+                UPDATE refunds
+                SET status = 'processing', gateway_refund_id = :refund_id
+                WHERE gateway_payment_id = :payment_id AND school_id = :school_id
+                """
+            )
+            await self.session.execute(
+                stmt,
+                {
+                    "refund_id": razorpay_refund_id,
+                    "payment_id": razorpay_payment_id,
+                    "school_id": school_id,
+                },
+            )
+        else:
+            logger.warning(
+                "WEBHOOK: processing refund.created without school_id filter "
+                "gateway_payment_id='%s' db_event=%d",
+                razorpay_payment_id,
+                db_event_id,
+            )
+            stmt = sa_text(
+                """
+                UPDATE refunds
+                SET status = 'processing', gateway_refund_id = :refund_id
+                WHERE gateway_payment_id = :payment_id
+                """
+            )
+            await self.session.execute(
+                stmt,
+                {
+                    "refund_id": razorpay_refund_id,
+                    "payment_id": razorpay_payment_id,
+                },
+            )
 
         await self._mark_event_status(db_event_id, "processed")
 

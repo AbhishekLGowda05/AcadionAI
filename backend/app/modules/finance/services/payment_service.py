@@ -97,10 +97,10 @@ class PaymentService:
         invoice_id: int,
         amount: Decimal,
         channel: str,
-        academic_year_id: int,
-        student_id: int,
         payment_date: Any,
         recorded_by: str,
+        academic_year_id: int | None = None,
+        student_id: int | None = None,
         method: str | None = None,
         reference_number: str | None = None,
         cheque_number: str | None = None,
@@ -157,6 +157,12 @@ class PaymentService:
 
         if invoice.status not in _PAYABLE_STATUSES:
             raise InvoiceTerminalError(invoice_id, invoice.status)
+
+        # Resolve student_id and academic_year_id from invoice if not provided
+        if student_id is None:
+            student_id = invoice.student_id
+        if academic_year_id is None:
+            academic_year_id = invoice.academic_year_id
 
         balance_due = Decimal(str(invoice.balance_due))
         if amount > balance_due:
@@ -572,7 +578,7 @@ class PaymentService:
             "invoice_id": invoice_id,
             "academic_year_id": academic_year_id,
             "amount": amount,
-            "channel": channel,
+            "payment_channel": channel,
             "is_offline": False,
             "payment_date": payment_date,
             "receipt_number": None,

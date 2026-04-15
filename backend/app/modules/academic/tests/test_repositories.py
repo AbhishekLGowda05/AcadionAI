@@ -2366,7 +2366,7 @@ class TestObjectiveExamRepository:
         key = f"EK-{uuid4().hex[:8]}"
         await make_objective_exam(school_id=school_a.school_id, exam_key=key)
         repo = ObjectiveExamRepository(db_session)
-        result = await repo.get_by_exam_key(key)
+        result = await repo.get_by_exam_key(key, school_a.school_id)
         assert result is not None
         assert result.exam_key == key
 

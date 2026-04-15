@@ -552,7 +552,7 @@ class InvoiceGenerationService:
             fee_term_id=fee_term.id,
         )
 
-        existing = await self.invoice_repo.get_by_idempotency_key(idempotency_key)
+        existing = await self.invoice_repo.get_by_idempotency_key(idempotency_key, school_id)
         if existing is not None:
             logger.info(
                 "Invoice already exists for key='%s' id=%s — returning existing",
@@ -671,7 +671,7 @@ class InvoiceGenerationService:
             # Race condition: another concurrent request inserted first
             # Fetch and return the existing invoice (idempotent)
             await self.session.rollback()
-            existing = await self.invoice_repo.get_by_idempotency_key(idempotency_key)
+            existing = await self.invoice_repo.get_by_idempotency_key(idempotency_key, school_id)
             if existing:
                 return InvoiceGenerateResult(invoice=existing, already_existed=True)
             raise

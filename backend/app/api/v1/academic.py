@@ -2231,7 +2231,7 @@ async def get_objective_exam_by_key(
     user: JwtUserClaims = Depends(get_academic_staff),
 ) -> ObjectiveExamResponse:
     svc = ObjectiveExamService(db)
-    exam = await svc.get_by_exam_key(exam_key)
+    exam = await svc.get_by_exam_key(exam_key, get_school_id(user))
     return ObjectiveExamResponse.model_validate(exam)
 
 

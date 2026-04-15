@@ -2250,11 +2250,11 @@ class TestObjectiveExamService:
 
     @pytest.mark.asyncio
     async def test_get_by_exam_key_not_found(
-        self, db_session: AsyncSession,
+        self, db_session: AsyncSession, school_a: School,
     ) -> None:
         svc = ObjectiveExamService(db_session)
         with pytest.raises(ResourceNotFoundError):
-            await svc.get_by_exam_key("nonexistent-key")
+            await svc.get_by_exam_key("nonexistent-key", school_a.school_id)
 
     @pytest.mark.asyncio
     async def test_delete_exam_not_found(
