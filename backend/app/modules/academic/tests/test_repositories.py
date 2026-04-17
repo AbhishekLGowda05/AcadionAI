@@ -821,7 +821,7 @@ class TestClassSubjectRepository:
         await repo.create_class_subject(
             {"class_id": cls.class_id, "subject_id": sub2.subject_id},
         )
-        mappings = await repo.list_by_class(cls.class_id)
+        mappings = await repo.list_by_class(cls.class_id, school_a.school_id)
         assert len(mappings) == 2
 
     @pytest.mark.asyncio
@@ -890,7 +890,7 @@ class TestClassSubjectRepository:
             {"class_id": cls.class_id, "subject_id": subject.subject_id},
         )
         assert await repo.delete_class_subject(mapping.id) is True
-        assert await repo.get_class_subject(mapping.id) is None
+        assert await repo.get_class_subject(mapping.id, school_id=school_a.school_id) is None
 
     @pytest.mark.asyncio
     async def test_count_by_class(
@@ -914,7 +914,7 @@ class TestClassSubjectRepository:
         await repo.create_class_subject(
             {"class_id": cls.class_id, "subject_id": sub2.subject_id},
         )
-        assert await repo.count_by_class(cls.class_id) == 2
+        assert await repo.count_by_class(cls.class_id, school_a.school_id) == 2
 
 
 # ======================================================================
@@ -1914,7 +1914,7 @@ class TestExamClassMappingRepository:
         repo = ExamClassMappingRepository(db_session)
         await repo.create_mapping({"exam_id": exam.id, "class_id": c1.class_id})
         await repo.create_mapping({"exam_id": exam.id, "class_id": c2.class_id})
-        results = await repo.list_by_exam(exam.id)
+        results = await repo.list_by_exam(exam.id, school_a.school_id)
         assert len(results) == 2
 
     @pytest.mark.asyncio
@@ -1939,8 +1939,8 @@ class TestExamClassMappingRepository:
         )
         repo = ExamClassMappingRepository(db_session)
         await repo.create_mapping({"exam_id": exam.id, "class_id": cls.class_id})
-        assert await repo.delete_mapping(exam.id, cls.class_id) is True
-        assert await repo.get_by_exam_class(exam.id, cls.class_id) is None
+        assert await repo.delete_mapping(exam.id, cls.class_id, school_a.school_id) is True
+        assert await repo.get_by_exam_class(exam.id, cls.class_id, school_a.school_id) is None
 
     @pytest.mark.asyncio
     async def test_duplicate_mapping_rejected(
@@ -2464,7 +2464,7 @@ class TestObjectiveExamQuestionRepository:
         await repo.create_link(
             {"exam_id": exam.exam_id, "question_id": q2.question_id, "question_order": 2},
         )
-        results = await repo.list_by_exam(exam.exam_id)
+        results = await repo.list_by_exam(exam.exam_id, school_a.school_id)
         assert len(results) == 2
         assert results[0].question_order < results[1].question_order
 
@@ -2484,8 +2484,8 @@ class TestObjectiveExamQuestionRepository:
         await repo.create_link(
             {"exam_id": exam.exam_id, "question_id": q.question_id, "question_order": 1},
         )
-        assert await repo.delete_link(exam.exam_id, q.question_id) is True
-        assert await repo.get_by_exam_question(exam.exam_id, q.question_id) is None
+        assert await repo.delete_link(exam.exam_id, q.question_id, school_a.school_id) is True
+        assert await repo.get_by_exam_question(exam.exam_id, q.question_id, school_a.school_id) is None
 
     @pytest.mark.asyncio
     async def test_count_by_exam(
@@ -2511,7 +2511,7 @@ class TestObjectiveExamQuestionRepository:
         await repo.create_link(
             {"exam_id": exam.exam_id, "question_id": q2.question_id, "question_order": 2},
         )
-        assert await repo.count_by_exam(exam.exam_id) == 2
+        assert await repo.count_by_exam(exam.exam_id, school_a.school_id) == 2
 
     @pytest.mark.asyncio
     async def test_delete_all_by_exam(
@@ -2537,9 +2537,9 @@ class TestObjectiveExamQuestionRepository:
         await repo.create_link(
             {"exam_id": exam.exam_id, "question_id": q2.question_id, "question_order": 2},
         )
-        deleted = await repo.delete_all_by_exam(exam.exam_id)
+        deleted = await repo.delete_all_by_exam(exam.exam_id, school_a.school_id)
         assert deleted == 2
-        assert await repo.count_by_exam(exam.exam_id) == 0
+        assert await repo.count_by_exam(exam.exam_id, school_a.school_id) == 0
 
 
 # ======================================================================

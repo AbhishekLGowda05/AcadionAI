@@ -757,7 +757,7 @@ class ClassSubjectService:
             ResourceNotFoundError: If the mapping or class does not exist.
         """
         # First get the existing mapping to verify ownership
-        existing = await self.repo.get_class_subject(class_subject_id)
+        existing = await self.repo.get_class_subject(class_subject_id, school_id=school_id)
         if existing is None:
             raise ResourceNotFoundError(
                 resource_type="ClassSubject",
@@ -808,7 +808,7 @@ class ClassSubjectService:
             ResourceNotFoundError: If the mapping or class does not exist.
         """
         # First get the existing mapping to verify ownership
-        existing = await self.repo.get_class_subject(class_subject_id)
+        existing = await self.repo.get_class_subject(class_subject_id, school_id=school_id)
         if existing is None:
             raise ResourceNotFoundError(
                 resource_type="ClassSubject",
@@ -1718,7 +1718,7 @@ class ExamClassMappingService:
                 resource_type="Exam",
                 resource_id=str(exam_id),
             )
-        rows = await self.repo.list_by_exam(exam_id)
+        rows = await self.repo.list_by_exam(exam_id, school_id=school_id)
         return [ExamClassMappingResponse.model_validate(r) for r in rows]
 
     async def add_mapping(
@@ -1759,7 +1759,7 @@ class ExamClassMappingService:
                 resource_id=str(exam_id),
             )
 
-        deleted = await self.repo.delete_mapping(exam_id, class_id)
+        deleted = await self.repo.delete_mapping(exam_id, class_id, school_id=school_id)
         if not deleted:
             raise ResourceNotFoundError(
                 resource_type="ExamClassMapping",
@@ -2715,7 +2715,7 @@ class ObjectiveExamService:
         self, exam_id: int, school_id: int,
     ) -> ObjectiveExamResponse:
         # Ensure at least one question is linked
-        count = await self._question_link_repo.count_by_exam(exam_id)
+        count = await self._question_link_repo.count_by_exam(exam_id, school_id=school_id)
         if count == 0:
             raise InvalidDataError(
                 "Cannot publish an exam with zero questions",
@@ -2792,7 +2792,7 @@ class ObjectiveExamService:
         await self.get_exam(exam_id, school_id)
 
         deleted = await self._question_link_repo.delete_link(
-            exam_id, question_id,
+            exam_id, question_id, school_id=school_id,
         )
         if not deleted:
             raise ResourceNotFoundError(
@@ -2815,7 +2815,7 @@ class ObjectiveExamService:
     ) -> list[ObjectiveExamQuestionResponse]:
         await self.get_exam(exam_id, school_id)
         rows = await self._question_link_repo.list_by_exam(
-            exam_id, offset=offset, limit=limit,
+            exam_id, school_id=school_id, offset=offset, limit=limit,
         )
         return [ObjectiveExamQuestionResponse.model_validate(r) for r in rows]
 
@@ -2870,7 +2870,7 @@ class StudentObjectiveAnswerService:
 
         # Validate question is linked to this exam
         link = await self._question_link_repo.get_by_exam_question(
-            data["exam_id"], data["question_id"],
+            data["exam_id"], data["question_id"], school_id=school_id,
         )
         if link is None:
             raise ResourceNotFoundError(
@@ -2937,8 +2937,7 @@ class StudentObjectiveAnswerService:
         for ans in answers:
             # Validate question link
             link = await self._question_link_repo.get_by_exam_question(
-                exam_id,
-                ans["question_id"]
+                exam_id, ans["question_id"], school_id=school_id,
             )
             if link is None:
                 raise ResourceNotFoundError(

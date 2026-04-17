@@ -78,7 +78,7 @@ class Exam(Base):
         "ExamClassMapping", back_populates="exam", lazy="selectin",
     )
     marks: Mapped[list["Mark"]] = relationship(
-        "Mark", back_populates="exam", lazy="selectin",
+        "Mark", back_populates="exam", lazy="noload",
     )
     subject_scopes: Mapped[list["ExamSubjectScope"]] = relationship(
         "ExamSubjectScope",

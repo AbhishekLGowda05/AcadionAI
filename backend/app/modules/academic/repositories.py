@@ -1023,134 +1023,106 @@ class ClassSubjectRepository(BaseRepository[ClassSubject]):
         return result.scalar_one_or_none()
 
     async def list_by_class(
-        self, class_id: int, *, school_id: int | None = None,
+        self, class_id: int, school_id: int,
     ) -> list[ClassSubject]:
         """
         List all subjects assigned to a class.
 
         Args:
             class_id: Target class.
-            school_id: When set, enforces ``Class.school_id`` at the DB level.
+            school_id: Enforces ``Class.school_id`` at the DB level.
 
         Returns:
             List of :class:`ClassSubject` instances.
         """
-        if school_id is None:
-            stmt = (
-                select(ClassSubject)
-                .where(ClassSubject.class_id == class_id)
-                .order_by(ClassSubject.subject_id)
+        stmt = (
+            select(ClassSubject)
+            .join(Class, ClassSubject.class_id == Class.class_id)
+            .where(
+                ClassSubject.class_id == class_id,
+                Class.school_id == school_id,
             )
-        else:
-            stmt = (
-                select(ClassSubject)
-                .join(Class, ClassSubject.class_id == Class.class_id)
-                .where(
-                    ClassSubject.class_id == class_id,
-                    Class.school_id == school_id,
-                )
-                .order_by(ClassSubject.subject_id)
-            )
+            .order_by(ClassSubject.subject_id)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
     async def list_by_classes(
         self,
         class_ids: list[int],
-        *,
-        school_id: int | None = None,
+        school_id: int,
     ) -> list[ClassSubject]:
         """
         List subjects assigned to a set of classes.
 
         Args:
             class_ids: Target classes.
-            school_id: When set, enforces ``Class.school_id`` at the DB level.
+            school_id: Enforces ``Class.school_id`` at the DB level.
 
         Returns:
             List of :class:`ClassSubject` instances.
         """
         if not class_ids:
             return []
-        if school_id is None:
-            stmt = (
-                select(ClassSubject)
-                .where(ClassSubject.class_id.in_(class_ids))
-                .order_by(ClassSubject.class_id, ClassSubject.subject_id)
+        stmt = (
+            select(ClassSubject)
+            .join(Class, ClassSubject.class_id == Class.class_id)
+            .where(
+                ClassSubject.class_id.in_(class_ids),
+                Class.school_id == school_id,
             )
-        else:
-            stmt = (
-                select(ClassSubject)
-                .join(Class, ClassSubject.class_id == Class.class_id)
-                .where(
-                    ClassSubject.class_id.in_(class_ids),
-                    Class.school_id == school_id,
-                )
-                .order_by(ClassSubject.class_id, ClassSubject.subject_id)
-            )
+            .order_by(ClassSubject.class_id, ClassSubject.subject_id)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
     async def list_by_subject(
-        self, subject_id: int, *, school_id: int | None = None,
+        self, subject_id: int, school_id: int,
     ) -> list[ClassSubject]:
         """
         List all classes that teach a given subject.
 
         Args:
             subject_id: Target subject.
-            school_id: When set, enforces ``Subject.school_id`` at the DB level.
+            school_id: Enforces ``Subject.school_id`` at the DB level.
 
         Returns:
             List of :class:`ClassSubject` instances.
         """
-        if school_id is None:
-            stmt = (
-                select(ClassSubject)
-                .where(ClassSubject.subject_id == subject_id)
-                .order_by(ClassSubject.class_id)
+        stmt = (
+            select(ClassSubject)
+            .join(Subject, ClassSubject.subject_id == Subject.subject_id)
+            .where(
+                ClassSubject.subject_id == subject_id,
+                Subject.school_id == school_id,
             )
-        else:
-            stmt = (
-                select(ClassSubject)
-                .join(Subject, ClassSubject.subject_id == Subject.subject_id)
-                .where(
-                    ClassSubject.subject_id == subject_id,
-                    Subject.school_id == school_id,
-                )
-                .order_by(ClassSubject.class_id)
-            )
+            .order_by(ClassSubject.class_id)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
     async def list_by_teacher(
-        self, teacher_id: int, *, school_id: int | None = None,
+        self, teacher_id: int, school_id: int,
     ) -> list[ClassSubject]:
         """
         List all class-subject assignments for a teacher.
 
         Args:
             teacher_id: Target teacher.
+            school_id: Enforces ``Class.school_id`` at the DB level.
 
         Returns:
             List of :class:`ClassSubject` instances.
         """
-        if school_id is None:
-            stmt = (
-                select(ClassSubject)
-                .where(ClassSubject.primary_teacher_id == teacher_id)
-                .order_by(ClassSubject.class_id)
+        stmt = (
+            select(ClassSubject)
+            .join(Class, ClassSubject.class_id == Class.class_id)
+            .where(
+                ClassSubject.primary_teacher_id == teacher_id,
+                Class.school_id == school_id,
             )
-        else:
-            stmt = (
-                select(ClassSubject)
-                .join(Class, ClassSubject.class_id == Class.class_id)
-                .where(
-                    ClassSubject.primary_teacher_id == teacher_id,
-                    Class.school_id == school_id,
-                )
-                .order_by(ClassSubject.class_id)
-            )
+            .order_by(ClassSubject.class_id)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
@@ -1207,40 +1179,34 @@ class ClassSubjectRepository(BaseRepository[ClassSubject]):
         return await self.delete(class_subject_id, hard=True)
 
     async def exists_class_subject(
-        self, class_id: int, subject_id: int, *, school_id: int | None = None,
+        self, class_id: int, subject_id: int, school_id: int,
     ) -> bool:
         """Check whether a class-subject mapping exists."""
-        if school_id is None:
-            stmt = (
-                select(func.count())
-                .select_from(ClassSubject)
-                .where(
-                    ClassSubject.class_id == class_id,
-                    ClassSubject.subject_id == subject_id,
-                )
+        stmt = (
+            select(func.count())
+            .select_from(ClassSubject)
+            .join(Class, ClassSubject.class_id == Class.class_id)
+            .join(Subject, ClassSubject.subject_id == Subject.subject_id)
+            .where(
+                ClassSubject.class_id == class_id,
+                ClassSubject.subject_id == subject_id,
+                Class.school_id == school_id,
+                Subject.school_id == school_id,
             )
-        else:
-            stmt = (
-                select(func.count())
-                .select_from(ClassSubject)
-                .join(Class, ClassSubject.class_id == Class.class_id)
-                .join(Subject, ClassSubject.subject_id == Subject.subject_id)
-                .where(
-                    ClassSubject.class_id == class_id,
-                    ClassSubject.subject_id == subject_id,
-                    Class.school_id == school_id,
-                    Subject.school_id == school_id,
-                )
-            )
+        )
         result = await self.session.execute(stmt)
         return result.scalar_one() > 0
 
-    async def count_by_class(self, class_id: int) -> int:
+    async def count_by_class(self, class_id: int, school_id: int) -> int:
         """Count subjects assigned to a class."""
         stmt = (
             select(func.count())
             .select_from(ClassSubject)
-            .where(ClassSubject.class_id == class_id)
+            .join(Class, ClassSubject.class_id == Class.class_id)
+            .where(
+                ClassSubject.class_id == class_id,
+                Class.school_id == school_id,
+            )
         )
         result = await self.session.execute(stmt)
         return result.scalar_one()
@@ -2140,10 +2106,8 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
     default_order_desc = True
 
     async def get_mapping(
-        self, mapping_id: int, *, school_id: int | None = None,
+        self, mapping_id: int, school_id: int,
     ) -> ExamClassMapping | None:
-        if school_id is None:
-            return await self.get(mapping_id)
         stmt = (
             select(ExamClassMapping)
             .join(Exam, ExamClassMapping.exam_id == Exam.id)
@@ -2156,50 +2120,50 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
         return result.scalar_one_or_none()
 
     async def get_by_exam_class(
-        self, exam_id: int, class_id: int, *, school_id: int | None = None,
+        self, exam_id: int, class_id: int, school_id: int,
     ) -> ExamClassMapping | None:
-        if school_id is None:
-            stmt = select(ExamClassMapping).where(
+        stmt = (
+            select(ExamClassMapping)
+            .join(Exam, ExamClassMapping.exam_id == Exam.id)
+            .where(
                 ExamClassMapping.exam_id == exam_id,
                 ExamClassMapping.class_id == class_id,
+                Exam.school_id == school_id,
             )
-        else:
-            stmt = (
-                select(ExamClassMapping)
-                .join(Exam, ExamClassMapping.exam_id == Exam.id)
-                .where(
-                    ExamClassMapping.exam_id == exam_id,
-                    ExamClassMapping.class_id == class_id,
-                    Exam.school_id == school_id,
-                )
-            )
+        )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
     async def list_by_exam(
-        self, exam_id: int, *, school_id: int | None = None,
+        self, exam_id: int, school_id: int,
     ) -> list[ExamClassMapping]:
-        stmt = select(ExamClassMapping).where(ExamClassMapping.exam_id == exam_id)
-        if school_id is not None:
-            stmt = stmt.join(Exam, ExamClassMapping.exam_id == Exam.id).where(
+        stmt = (
+            select(ExamClassMapping)
+            .join(Exam, ExamClassMapping.exam_id == Exam.id)
+            .where(
+                ExamClassMapping.exam_id == exam_id,
                 Exam.school_id == school_id,
             )
-        stmt = stmt.order_by(ExamClassMapping.class_id)
+            .order_by(ExamClassMapping.class_id)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
     async def list_by_class(
         self,
         class_id: int,
+        school_id: int,
         *,
         is_active: bool | None = None,
-        school_id: int | None = None,
     ) -> list[ExamClassMapping]:
-        stmt = select(ExamClassMapping).where(ExamClassMapping.class_id == class_id)
-        if school_id is not None:
-            stmt = stmt.join(Class, ExamClassMapping.class_id == Class.class_id).where(
+        stmt = (
+            select(ExamClassMapping)
+            .join(Class, ExamClassMapping.class_id == Class.class_id)
+            .where(
+                ExamClassMapping.class_id == class_id,
                 Class.school_id == school_id,
             )
+        )
         if is_active is not None:
             stmt = stmt.where(ExamClassMapping.is_active == is_active)
         stmt = stmt.order_by(ExamClassMapping.exam_id)
@@ -2216,7 +2180,7 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
         )
 
     async def delete_mapping(
-        self, exam_id: int, class_id: int, *, school_id: int | None = None,
+        self, exam_id: int, class_id: int, school_id: int,
     ) -> bool:
         from sqlalchemy import delete as sa_delete
 
@@ -2225,10 +2189,6 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
             .where(
                 ExamClassMapping.exam_id == exam_id,
                 ExamClassMapping.class_id == class_id,
-            )
-        )
-        if school_id is not None:
-            stmt = stmt.where(
                 exists(
                     select(Exam.id).where(
                         Exam.id == exam_id,
@@ -2236,25 +2196,24 @@ class ExamClassMappingRepository(BaseRepository[ExamClassMapping]):
                     ),
                 ),
             )
+        )
         result = await self.session.execute(stmt)
         await self.session.flush()
         return result.rowcount > 0
 
     async def exists_mapping(
-        self, exam_id: int, class_id: int, *, school_id: int | None = None,
+        self, exam_id: int, class_id: int, school_id: int,
     ) -> bool:
         stmt = (
             select(func.count())
             .select_from(ExamClassMapping)
+            .join(Exam, ExamClassMapping.exam_id == Exam.id)
             .where(
                 ExamClassMapping.exam_id == exam_id,
                 ExamClassMapping.class_id == class_id,
-            )
-        )
-        if school_id is not None:
-            stmt = stmt.join(Exam, ExamClassMapping.exam_id == Exam.id).where(
                 Exam.school_id == school_id,
             )
+        )
         result = await self.session.execute(stmt)
         return result.scalar_one() > 0
 
@@ -3239,10 +3198,8 @@ class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
     default_order_desc = False
 
     async def get_link(
-        self, link_id: int, *, school_id: int | None = None,
+        self, link_id: int, school_id: int,
     ) -> ObjectiveExamQuestion | None:
-        if school_id is None:
-            return await self.get(link_id)
         stmt = (
             select(ObjectiveExamQuestion)
             .join(
@@ -3258,53 +3215,42 @@ class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
         return result.scalar_one_or_none()
 
     async def get_by_exam_question(
-        self, exam_id: int, question_id: int, *, school_id: int | None = None,
+        self, exam_id: int, question_id: int, school_id: int,
     ) -> ObjectiveExamQuestion | None:
-        if school_id is None:
-            stmt = select(ObjectiveExamQuestion).where(
+        stmt = (
+            select(ObjectiveExamQuestion)
+            .join(
+                ObjectiveExam,
+                ObjectiveExamQuestion.exam_id == ObjectiveExam.exam_id,
+            )
+            .where(
                 ObjectiveExamQuestion.exam_id == exam_id,
                 ObjectiveExamQuestion.question_id == question_id,
+                ObjectiveExam.school_id == school_id,
             )
-        else:
-            stmt = (
-                select(ObjectiveExamQuestion)
-                .join(
-                    ObjectiveExam,
-                    ObjectiveExamQuestion.exam_id == ObjectiveExam.exam_id,
-                )
-                .where(
-                    ObjectiveExamQuestion.exam_id == exam_id,
-                    ObjectiveExamQuestion.question_id == question_id,
-                    ObjectiveExam.school_id == school_id,
-                )
-            )
+        )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
     async def list_by_exam(
         self,
         exam_id: int,
+        school_id: int,
         *,
-        school_id: int | None = None,
         offset: int = 0,
         limit: int = 200,
     ) -> list[ObjectiveExamQuestion]:
-        if school_id is None:
-            stmt = select(ObjectiveExamQuestion).where(
+        stmt = (
+            select(ObjectiveExamQuestion)
+            .join(
+                ObjectiveExam,
+                ObjectiveExamQuestion.exam_id == ObjectiveExam.exam_id,
+            )
+            .where(
                 ObjectiveExamQuestion.exam_id == exam_id,
+                ObjectiveExam.school_id == school_id,
             )
-        else:
-            stmt = (
-                select(ObjectiveExamQuestion)
-                .join(
-                    ObjectiveExam,
-                    ObjectiveExamQuestion.exam_id == ObjectiveExam.exam_id,
-                )
-                .where(
-                    ObjectiveExamQuestion.exam_id == exam_id,
-                    ObjectiveExam.school_id == school_id,
-                )
-            )
+        )
         stmt = stmt.order_by(
             ObjectiveExamQuestion.question_order.asc().nulls_last(),
             ObjectiveExamQuestion.id,
@@ -3323,7 +3269,7 @@ class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
         )
 
     async def delete_link(
-        self, exam_id: int, question_id: int,
+        self, exam_id: int, question_id: int, school_id: int,
     ) -> bool:
         from sqlalchemy import delete as sa_delete
 
@@ -3332,6 +3278,12 @@ class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
             .where(
                 ObjectiveExamQuestion.exam_id == exam_id,
                 ObjectiveExamQuestion.question_id == question_id,
+                exists(
+                    select(ObjectiveExam.exam_id).where(
+                        ObjectiveExam.exam_id == exam_id,
+                        ObjectiveExam.school_id == school_id,
+                    ),
+                ),
             )
         )
         result = await self.session.execute(stmt)
@@ -3343,22 +3295,37 @@ class ObjectiveExamQuestionRepository(BaseRepository[ObjectiveExamQuestion]):
     ) -> list[ObjectiveExamQuestion]:
         return await self.bulk_create(links, resource_type="ObjectiveExamQuestion")
 
-    async def count_by_exam(self, exam_id: int) -> int:
+    async def count_by_exam(self, exam_id: int, school_id: int) -> int:
         stmt = (
             select(func.count())
             .select_from(ObjectiveExamQuestion)
-            .where(ObjectiveExamQuestion.exam_id == exam_id)
+            .join(
+                ObjectiveExam,
+                ObjectiveExamQuestion.exam_id == ObjectiveExam.exam_id,
+            )
+            .where(
+                ObjectiveExamQuestion.exam_id == exam_id,
+                ObjectiveExam.school_id == school_id,
+            )
         )
         result = await self.session.execute(stmt)
         return result.scalar_one()
 
-    async def delete_all_by_exam(self, exam_id: int) -> int:
+    async def delete_all_by_exam(self, exam_id: int, school_id: int) -> int:
         """Remove all question links for an exam. Returns count deleted."""
         from sqlalchemy import delete as sa_delete
 
         stmt = (
             sa_delete(ObjectiveExamQuestion)
-            .where(ObjectiveExamQuestion.exam_id == exam_id)
+            .where(
+                ObjectiveExamQuestion.exam_id == exam_id,
+                exists(
+                    select(ObjectiveExam.exam_id).where(
+                        ObjectiveExam.exam_id == exam_id,
+                        ObjectiveExam.school_id == school_id,
+                    ),
+                ),
+            )
         )
         result = await self.session.execute(stmt)
         await self.session.flush()
