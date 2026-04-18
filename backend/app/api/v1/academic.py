@@ -126,6 +126,7 @@ from app.modules.academic.schemas import (
     StudentReportCardUpdate,
     StudentReportCardResponse,
     PublishBatchRequest,
+    ReportCardResponse,
 )
 from app.modules.academic.services import (
     StreamService,
@@ -155,6 +156,7 @@ from app.modules.academic.services import (
     ReportCardTemplateService,
     StudentReportCardService,
 )
+from app.modules.academic.domain_services import ReportCardRendererService
 
 
 class JwtUserClaims(BaseModel):
@@ -2391,22 +2393,6 @@ async def submit_student_answer(
     result = await svc.submit_answer(get_school_id(user), data)
     return StudentObjectiveAnswerResponse.model_validate(result)
 
-@router.get(
-    "/students/{student_id}/objective-exams/{exam_id}/answers",
-    response_model=list[StudentObjectiveAnswerResponse],
-    summary="List student answers for an objective exam",
-)
-async def list_student_objective_answers(
-    student_id: int,
-    exam_id: int,
-    db: AsyncSession = Depends(get_db),
-    user: JwtUserClaims = Depends(get_academic_teacher),
-) -> list[StudentObjectiveAnswerResponse]:
-    svc = StudentObjectiveAnswerService(db)
-    answers = await svc.list_by_student_exam(get_school_id(user), student_id, exam_id)
-    return [StudentObjectiveAnswerResponse.model_validate(a) for a in answers]
-
-
 @router.post(
     "/students/{student_id}/objective-exams/{exam_id}/answers/bulk",
     response_model=list[StudentObjectiveAnswerResponse],
@@ -2423,26 +2409,26 @@ async def bulk_submit_student_answers(
 ) -> list[StudentObjectiveAnswerResponse]:
     """
     Bulk submit multiple answers for a student in an exam.
-    
+
     ✅ Each answer's is_correct and marks_obtained are auto-calculated server-side.
     ✅ Validates that all questions are linked to the exam.
     ✅ Validates that the exam is published.
     ✅ Returns detailed response with timestamp for each answer.
-    
+
     Args:
         student_id: Student ID
         exam_id: Exam ID
         payload: List of answers with question_id and selected_option_id
-        
+
     Returns:
         List of StudentObjectiveAnswerResponse with calculated fields
-        
+
     Raises:
         404: If exam or question link not found
         400: If exam is not published
     """
     svc = StudentObjectiveAnswerService(db)
-    
+
     results = await svc.bulk_submit_answers(
         get_school_id(user),
         exam_id,
@@ -2450,6 +2436,22 @@ async def bulk_submit_student_answers(
         [a.model_dump() for a in payload.answers]
     )
     return [StudentObjectiveAnswerResponse.model_validate(r) for r in results]
+
+
+@router.get(
+    "/students/{student_id}/objective-exams/{exam_id}/answers",
+    response_model=list[StudentObjectiveAnswerResponse],
+    summary="List student answers for an objective exam",
+)
+async def list_student_objective_answers(
+    student_id: int,
+    exam_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: JwtUserClaims = Depends(get_academic_teacher),
+) -> list[StudentObjectiveAnswerResponse]:
+    svc = StudentObjectiveAnswerService(db)
+    answers = await svc.list_by_student_exam(get_school_id(user), student_id, exam_id)
+    return [StudentObjectiveAnswerResponse.model_validate(a) for a in answers]
 
 
 @router.get(
@@ -3224,6 +3226,31 @@ async def create_report_card(
 
 
 @router.get(
+    "/report-cards/generate",
+    response_model=ReportCardResponse,
+    summary="Generate a complete report card (read-only computation)",
+    description=(
+        "Orchestrates marks, components, grading, co-scholastic data, and "
+        "attendance to produce a fully structured report card response. "
+        "This endpoint NEVER writes to the database."
+    ),
+)
+async def generate_report_card(
+    student_id: int = Query(...),
+    exam_id: int = Query(...),
+    db: AsyncSession = Depends(get_db),
+    user: JwtUserClaims = Depends(get_academic_staff),
+) -> ReportCardResponse:
+    svc = ReportCardRendererService(db)
+    return await svc.generate_report_card_data(
+        school_id=get_school_id(user),
+        student_id=student_id,
+        exam_id=exam_id,
+        user_role=user.role,
+    )
+
+
+@router.get(
     "/report-cards/{report_id}",
     response_model=StudentReportCardResponse,
     summary="Get a report card by ID",
@@ -3386,7 +3413,6 @@ from app.modules.academic.domain_services import (
     SubjectExamComponentService,
     ExamSubjectScopeService,
     FoundationalSkillEntryService,
-    ReportCardRendererService,
 )
 from app.modules.academic.schemas import (
     # Assessment presets
@@ -3409,8 +3435,6 @@ from app.modules.academic.schemas import (
     FoundationalSkillBulkCreate,
     FoundationalSkillEntryResponse,
     StudentSkillReport,
-    # Engine report card
-    ReportCardResponse,
 )
 
 
@@ -3898,31 +3922,6 @@ async def list_student_skills_by_year(
     )
 
 
-# ===========================================================================
-# 32. REPORT CARD ENGINE — GENERATE (PRODUCT CORE)
-# ===========================================================================
 
-
-@router.get(
-    "/report-cards/generate",
-    response_model=ReportCardResponse,
-    summary="Generate a complete report card (read-only computation)",
-    description=(
-        "Orchestrates marks, components, grading, co-scholastic data, and "
-        "attendance to produce a fully structured report card response. "
-        "This endpoint NEVER writes to the database."
-    ),
-)
-async def generate_report_card(
-    student_id: int = Query(...),
-    exam_id: int = Query(...),
-    db: AsyncSession = Depends(get_db),
-    user: JwtUserClaims = Depends(get_academic_staff),
-) -> ReportCardResponse:
-    svc = ReportCardRendererService(db)
-    return await svc.generate_report_card_data(
-        school_id=get_school_id(user),
-        student_id=student_id,
-        exam_id=exam_id,
-        user_role=user.role,
-    )
+# NOTE: GET /report-cards/generate is registered above GET /report-cards/{report_id}
+# to prevent FastAPI from matching "generate" as a report_id path parameter.

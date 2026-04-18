@@ -3507,6 +3507,50 @@ class StudentObjectiveAnswerRepository(BaseRepository[StudentObjectiveAnswer]):
         result = await self.session.execute(stmt)
         return result.scalar_one()
 
+    async def get_correctness_summary(
+        self,
+        school_id: int,
+        student_id: int,
+        exam_id: int,
+    ) -> dict[str, int]:
+        """
+        Return an aggregated correctness summary in a single DB round-trip.
+
+        Args:
+            school_id: Tenant isolation key.
+            student_id: Target student.
+            exam_id: Target exam.
+
+        Returns:
+            Dict with keys: total, attempted, correct, wrong.
+        """
+        base_filter = [
+            StudentObjectiveAnswer.school_id == school_id,
+            StudentObjectiveAnswer.student_id == student_id,
+            StudentObjectiveAnswer.exam_id == exam_id,
+        ]
+        stmt = select(
+            func.count().label("total"),
+            func.count(StudentObjectiveAnswer.selected_option_id).label("attempted"),
+            func.sum(
+                sa_case(
+                    (StudentObjectiveAnswer.is_correct == True, 1),  # noqa: E712
+                    else_=0,
+                )
+            ).label("correct"),
+        ).select_from(StudentObjectiveAnswer).where(*base_filter)
+
+        result = await self.session.execute(stmt)
+        row = result.one()
+        correct = row.correct or 0
+        attempted = row.attempted or 0
+        return {
+            "total": row.total,
+            "attempted": attempted,
+            "correct": correct,
+            "wrong": attempted - correct,
+        }
+
 
 # ======================================================================
 # ObjectiveExamResultRepository - FIXED
