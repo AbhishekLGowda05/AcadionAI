@@ -13,7 +13,7 @@ Comprehensive REST API for all academic structure management including:
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Query, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_current_user, get_db, require_module, require_role
@@ -164,10 +164,17 @@ class JwtUserClaims(BaseModel):
 
     user_id: str
     email: str = ""
-    school_id: str | int | None = None
+    school_id: int  # MUST be int — academic module always requires a school
     role: str
     is_active: bool = True
     exp: int | None = None
+
+    @field_validator("school_id", mode="before")
+    @classmethod
+    def coerce_school_id(cls, v: Any) -> int:
+        if v is None:
+            raise ValueError("school_id is required for academic module access")
+        return int(v)
 
 
 async def get_jwt_user_claims(
@@ -244,8 +251,8 @@ router = APIRouter(
 # ===========================================================================
 # Helper to extract school_id from current user
 # ===========================================================================
-def get_school_id(user: JwtUserClaims) -> str | int | None:
-    """Extract school_id from JWT payload."""
+def get_school_id(user: JwtUserClaims) -> int:
+    """Extract school_id from JWT payload — guaranteed int by JwtUserClaims validator."""
     return user.school_id
 
 
