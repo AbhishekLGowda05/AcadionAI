@@ -1,5 +1,5 @@
 -- Create table
-CREATE TABLE student_credit_ledger (
+CREATE TABLE IF NOT EXISTS public.student_credit_ledger (
     id BIGSERIAL PRIMARY KEY,
 
     school_id INTEGER NOT NULL,
@@ -52,11 +52,11 @@ CREATE TABLE student_credit_ledger (
 );
 
 -- Indexes
-CREATE INDEX ix_credit_ledger_student_school_year
-ON student_credit_ledger (student_id, school_id, academic_year_id);
+CREATE INDEX IF NOT EXISTS ix_credit_ledger_student_school_year
+ON public.student_credit_ledger (student_id, school_id, academic_year_id);
 
-CREATE INDEX ix_credit_ledger_school_year
-ON student_credit_ledger (school_id, academic_year_id);
+CREATE INDEX IF NOT EXISTS ix_credit_ledger_school_year
+ON public.student_credit_ledger (school_id, academic_year_id);
 
 
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -67,7 +67,9 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS set_updated_at ON public.student_credit_ledger;
+
 CREATE TRIGGER set_updated_at
-BEFORE UPDATE ON student_credit_ledger
+BEFORE UPDATE ON public.student_credit_ledger
 FOR EACH ROW
 EXECUTE FUNCTION update_updated_at_column();

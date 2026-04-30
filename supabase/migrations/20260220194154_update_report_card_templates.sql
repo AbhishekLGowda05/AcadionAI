@@ -4,6 +4,9 @@
 
 BEGIN;
 
+DELETE FROM supabase_migrations.schema_migrations
+WHERE version = 20260220194154;
+
 -- ----------------------------------------------------------------------------
 -- 1. Add new columns to report_card_templates
 -- ----------------------------------------------------------------------------

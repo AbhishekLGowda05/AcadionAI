@@ -62,7 +62,7 @@ ALTER TABLE public.schools
     ALTER COLUMN school_code SET NOT NULL;
 
 DROP INDEX IF EXISTS public.uq_schools_school_code;
-CREATE UNIQUE INDEX uq_schools_school_code ON public.schools (school_code);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_schools_school_code ON public.schools (school_code);
 
 COMMENT ON COLUMN public.schools.school_code IS
 'Short uppercase code used as invoice number prefix. e.g. DPS, BS, RMS. Unique across all schools.
