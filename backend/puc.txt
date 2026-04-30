@@ -1,0 +1,102 @@
+**Here is a comprehensive, research-based overview of the requirements for an ERP system to support First PUC (11th grade) and Second PUC (12th grade) colleges in Bangalore/Karnataka under the Department of Pre-University Education (now under Department of School Education – Pre-University) and KSEAB (Karnataka School Examination and Assessment Board).**
+
+This draws from official department guidelines, college operational practices, examination rules (including 2025-26 updates), and Karnataka Pre-University Education Rules. PUC operates as a distinct **junior college** system (not school), with students choosing specialized **streams/combinations** after SSLC (10th). Your existing Acadian AI school ERP (built for uniform K-10/SSLC operations) will need significant extensions for flexibility in subject combinations, per-subject tracking, board-level compliance (especially for 1st & 2nd PUC board exams), and college-specific administration.
+
+### 1. Curriculum & Subject Management (Major Difference from Schools)
+Schools have mostly uniform subjects up to 10th. PUC requires **6 subjects per student** (Part I: 2 languages + Part II: 4 optionals) with **stream-specific combinations**. ERP must support dynamic, validated combinations.
+
+- **Core Structure** (same for 1st & 2nd PUC):
+  - **Part I (Languages)**: English (compulsory) + 1 second language (Kannada, Hindi, Sanskrit, Tamil, Telugu, French, etc.).
+  - **Part II (Optionals)**: 4 subjects from approved combinations.
+
+- **Science Stream** (most common in Bangalore colleges):
+  - PCMB: Physics, Chemistry, Mathematics, Biology
+  - PCMC: Physics, Chemistry, Mathematics, Computer Science
+  - PCME: Physics, Chemistry, Mathematics, Electronics
+
+- **Commerce Stream**:
+  - SEBA: Statistics, Economics, Business Studies, Accountancy
+  - EBAC/CEBA/EBACs: Economics, Business Studies, Accountancy, Computer Science (or variants like CEBA)
+  - Others: HEBA, MEBA (Basic Mathematics variant), GEBA, CSBA, MSBA, etc.
+
+- **Arts/Humanities** (less common but supported): HEPyS, EPPyS, etc.
+
+**ERP Requirements**:
+- Flexible **combination engine**: At admission, allow selection/validation of valid combos only (prevent invalid mixes like Bio + Electronics without approval).
+- **Separate syllabi** for 1st PUC vs 2nd PUC per subject (syllabus available on pue.karnataka.gov.in → Student Corner → Syllabus; some updates for 2025-26 in Psychology/CS/Home Science).
+- Lesson plans, timetables, and resources **per combination** (e.g., Bio lab vs CS lab vs Electronics lab schedules differ).
+- Support for medium of instruction (Kannada/English primarily).
+- **Difference from school ERP**: No more single “class syllabus” — every student batch can have unique subject sets. Add module for combination-wise sectioning.
+
+### 2. Admissions & Student Lifecycle
+- **Eligibility**: SSLC pass (or equivalent) for 1st PUC; 1st PUC pass (or equivalent) for 2nd PUC.
+- Process often merit-based or through college portals; some data upload to **SATS portal** (Student Achievement Tracking System).
+
+**ERP Requirements**:
+- Capture detailed SSLC marks/roll no., previous school details, stream preference, and combination choice.
+- Support **promotion/migration** from 1st to 2nd PUC (with bridge courses if late joiners).
+- Separate student lifecycle tracking for 1st vs 2nd PUC (different exam cycles).
+- **Difference from school ERP**: Schools have annual progression in one board; here, two distinct years with potential re-admission or combo change (limited).
+
+### 3. Attendance Management (Critical Compliance Feature)
+- **Mandatory**: Minimum **75% attendance in each subject** (theory + practical separately) to be eligible for board exams. Shortfall = ineligibility (no relaxation in standard rules; some past pandemic exceptions).
+
+**ERP Requirements**:
+- **Per-subject, per-session tracking** (not just daily class attendance) — includes practical/lab hours.
+- Automated eligibility reports, deficiency lists, and parent alerts.
+- Integration with biometric/facial recognition (increasingly used in government/aided colleges for staff/students).
+- **Difference from school ERP**: Schools often use overall/class attendance; PUC enforces **subject-wise** for exam eligibility (labs count separately).
+
+### 4. Assessment, Examinations & Grading (Biggest Operational Shift)
+- **1st PUC**: Board-level public exams (recent introduction).
+- **2nd PUC**: KSEAB board exams. **Three annual exam opportunities** (Exam 1, 2, 3) — students take best score for improvement/failure.
+- **Pattern** (varies by subject):
+  - Theory: 70/80/100 marks.
+  - Practicals (Science): 30 marks.
+  - Internal Assessment: 20 marks (unit tests, projects, assignments, viva, record books).
+- **Passing Criteria (2025-26 onwards updates)**: 30% in each subject (theory + internal/practical combined); 33% aggregate overall. Specifics: e.g., 21/70 theory + internals for practical subjects; 24/80 for non-practical.
+- Practical record books, minimum experiments required.
+
+**ERP Requirements**:
+- Internal assessment module aligned to board blueprints (calculate 20 internal marks automatically).
+- Support for **multiple exam cycles** per year (registration, hall tickets, results import).
+- Practical/lab record tracking + marks upload.
+- Marks card generation in official PUC format; result processing with revaluation/improvement.
+- **Difference from school ERP**: Schools have simpler annual exams; PUC requires handling **board exam registration, multiple attempts, practical internals, and exact passing formulas**. No more “one final exam” mindset.
+
+### 5. Fee, Finance & Scholarships
+- Fees often **stream/combination-specific** (Science higher due to labs; Commerce lower).
+- Aided vs private colleges have different grant/fee rules.
+
+**ERP Requirements**:
+- Fee structures per combination/year (1st vs 2nd PUC).
+- Scholarship tracking and compliance reporting.
+- **Difference from school ERP**: More variable fee slabs and potential aided-grant integration.
+
+### 6. Compliance, Reporting & Infrastructure
+- Colleges must maintain registers (admission, attendance, lab stock, etc.) per PUE rules.
+- Minimum 220 working days; specific teaching hours (e.g., 5 hrs/week/science subject incl. practicals).
+- Labs: Dedicated equipment/registers for practical subjects.
+- Affiliation/inspection reports: Student strength per combination, infrastructure usage.
+
+**ERP Requirements**:
+- Digitize all mandatory registers and generate reports for board inspections/recognition.
+- Lab inventory + practical experiment tracking per student.
+- Data export/upload to SATS or board portals for enrollment/exams.
+- Staff pattern compliance (lecturers + lab attendants).
+- **Difference from school ERP**: PUC has stricter **per-subject lab/practical compliance** and board affiliation reporting (not needed in SSLC schools).
+
+### 7. Other Key Differences & Nice-to-Haves for Bangalore PUC Colleges
+- **Student profile**: Older students (16-19 yrs); different discipline/anti-ragging modules.
+- **Focus on competitive exams**: Many Bangalore colleges integrate JEE/NEET/KCET prep — optional ERP add-on for test series.
+- **E-governance**: Online fee payment for new combinations/sections; possible integration with Seva Sindhu/Pragathi portals.
+- **Hostel/residential** (common in some colleges): Separate module if applicable.
+- **Overall ERP Overhaul Needed**:
+  - Modular subject/combination architecture (core change from school ERP).
+  - Advanced attendance + internal assessment engine.
+  - Multi-cycle board exam support.
+  - PUC-specific reports/certificates.
+
+**Implementation Priority**: Start with combination engine + subject-wise attendance + internal assessment + board exam module. These cover ~80% of compliance gaps.
+
+This setup ensures full compliance for any Bangalore PUC college (government/aided/private) offering the listed streams. Your Acadian AI academics module can be extended rather than rebuilt — focus on configurability for PUC rules (which evolve, e.g., recent passing/ exam changes). If you share specific modules from your current ERP, I can map exact customizations needed. Let me know how to proceed!
