@@ -114,6 +114,9 @@ class SchoolContextMiddleware(BaseHTTPMiddleware):
             SchoolNotFoundError (404): If school doesn't exist.
             SchoolSuspendedError (403): If school is suspended.
         """
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         # ---- Step 1: Check if path needs school context ----
         if self._should_bypass(request.url.path):
             logger.debug("Bypassing school context for path: %s", request.url.path)

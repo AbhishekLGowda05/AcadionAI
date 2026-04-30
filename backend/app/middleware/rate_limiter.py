@@ -194,11 +194,13 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
         """
         path = request.url.path
 
+
         # ---- Pre-auth IP check: runs before bypass and JWT verification ----
         if path.startswith(AUTH_PATH_PREFIXES):
             response = await self._check_auth_rate_limit(request)
             if response is not None:
                 return response
+
 
         # ---- Step 1: Check if path is exempt ----
         if self._should_bypass(path):
