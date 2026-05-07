@@ -1,0 +1,525 @@
+# PUC ORM MODEL NOTES — ARCHITECTURAL REFERENCE
+
+This document serves as a **long-term reference for the PUC ORM layer**. It captures design decisions, constraints, edge cases, and behavioral nuances that must be preserved as the system evolves.
+
+---
+
+# 1. CORE ARCHITECTURAL PRINCIPLES
+
+## 1.1 Parallel Academic Engine
+
+The PUC system is **not an extension of the school (K–10) system**.
+
+It is a **parallel academic engine**:
+
+* K10 → class-based
+* PUC → subject-offering-based
+
+There must be **no coupling between these two systems**.
+
+---
+
+## 1.2 Source of Truth Hierarchy
+
+| Concept          | Source of Truth           |
+| ---------------- | ------------------------- |
+| Student subjects | `puc_student_subjects`    |
+| Teaching groups  | `puc_subject_offerings`   |
+| Attendance       | `puc_subject_attendance`  |
+| IA config        | `puc_ia_config`           |
+| Exams            | `puc_board_exam_attempts` |
+
+---
+
+## 1.3 Design Philosophy
+
+* Isolation over reuse
+* Additive changes only
+* No modification to existing school system
+* Service layer enforces domain logic (not DB)
+
+---
+
+# 2. RELATIONSHIP DESIGN
+
+## 2.1 Bidirectional Relationships
+
+All relationships must follow:
+
+* `back_populates` on BOTH sides
+* No one-sided relationships
+
+Example:
+
+Parent:
+
+```python
+offering_students = relationship(
+    "PucOfferingStudent",
+    back_populates="offering",
+    cascade="all, delete-orphan",
+    lazy="noload"
+)
+```
+
+Child:
+
+```python
+offering = relationship(
+    "PucSubjectOffering",
+    back_populates="offering_students",
+    lazy="noload"
+)
+```
+
+---
+
+## 2.2 Why This Matters
+
+Without symmetry:
+
+* ORM joins behave unpredictably
+* deletes may not cascade correctly
+* debugging becomes extremely difficult
+
+---
+
+## 2.3 No Cross-Module Reverse Relationships
+
+We intentionally DO NOT define:
+
+```python
+Student.puc_subjects
+```
+
+Reason:
+
+* avoids tight coupling
+* keeps PUC isolated
+* forces repository-driven access
+
+---
+
+# 3. CASCADE STRATEGY
+
+## 3.1 Where Cascade is Allowed
+
+Only in **parent → child relationships inside PUC module**
+
+Examples:
+
+* Combination → Subjects
+* Combination → StudentSubjects
+* Offering → Students
+* Offering → Sessions
+* Offering → Attendance
+* Session → Attendance
+
+---
+
+## 3.2 Where Cascade is FORBIDDEN
+
+Never cascade into:
+
+* School
+* Student
+* Subject
+* Teacher
+* AcademicYear
+
+Reason:
+These are **shared system entities**
+
+---
+
+## 3.3 Cascade Rule Used
+
+```python
+cascade="all, delete-orphan"
+```
+
+This ensures:
+
+* children deleted when parent removed
+* no orphan rows
+* consistent cleanup
+
+---
+
+# 4. PARTITIONED TABLE CONSTRAINT (CRITICAL)
+
+## 4.1 Affected Table
+
+`puc_subject_attendance`
+
+---
+
+## 4.2 Primary Key Design
+
+Composite:
+
+```plaintext
+(id, attendance_date)
+```
+
+---
+
+## 4.3 Consequence
+
+ORM identity requires BOTH:
+
+```python
+session.get(PucSubjectAttendance, (id, attendance_date))
+```
+
+NOT:
+
+```python
+session.get(PucSubjectAttendance, id)  # ❌ INVALID
+```
+
+---
+
+## 4.4 Important Rule
+
+Never design:
+
+* FK referencing only `id`
+* queries assuming single-column PK
+
+---
+
+# 5. OFFERING MODEL (CRITICAL CONCEPT)
+
+## 5.1 Definition
+
+An offering represents:
+
+> subject × teacher × group × academic year
+
+---
+
+## 5.2 Purpose
+
+Solves:
+
+* multi-section mixing
+* subject grouping
+* teacher assignment
+* scaling (90+ students → multiple batches)
+
+---
+
+## 5.3 Example
+
+Physics:
+
+* Physics-A (Teacher X)
+* Physics-B (Teacher Y)
+
+Students are assigned to ONE offering per subject.
+
+---
+
+## 5.4 Constraints
+
+* one student → one offering per subject per year
+* enforced via partial unique index (DB)
+
+---
+
+# 6. ATTENDANCE MODEL
+
+## 6.1 Structure
+
+* per session
+* per subject
+* per student
+
+---
+
+## 6.2 Cascade System
+
+Fields:
+
+```plaintext
+is_cascade
+cascade_source
+```
+
+---
+
+## 6.3 Logic
+
+Priority:
+
+1. subject attendance
+2. fallback to daily attendance (if implemented)
+3. else unknown
+
+---
+
+## 6.4 No Direct FK to student_subject
+
+This is intentional:
+
+* avoids tight coupling
+* allows flexible session modeling
+
+---
+
+# 7. INTERNAL ASSESSMENT (IA)
+
+## 7.1 Dynamic Components
+
+Defined in:
+
+`puc_ia_config`
+
+---
+
+## 7.2 Key Design
+
+```plaintext
+component_key (string)
+```
+
+NOT ENUM.
+
+---
+
+## 7.3 Why
+
+Allows:
+
+* unit tests
+* assignments
+* viva
+* custom components
+
+without schema change
+
+---
+
+## 7.4 Validation
+
+* regex enforced: `^[a-z0-9_]+$`
+* weightage > 0
+* max_marks > 0
+
+---
+
+## 7.5 Locking Model
+
+Soft lock:
+
+```plaintext
+is_locked
+change_log
+last_modified_by
+```
+
+No hard freeze.
+
+---
+
+# 8. BOARD EXAMS
+
+## 8.1 Attempt Model
+
+Up to 3 attempts:
+
+```plaintext
+attempt_number (1–3)
+```
+
+---
+
+## 8.2 Best Attempt
+
+```plaintext
+is_best_attempt
+```
+
+---
+
+## 8.3 Computed Fields
+
+```plaintext
+total_marks
+total_max
+```
+
+---
+
+## 8.4 Important Behavior
+
+These fields:
+
+* computed at DB level
+* NOT available before flush
+
+---
+
+# 9. PRACTICAL RECORDS
+
+Tracks:
+
+* experiments
+* viva
+* record submission
+
+---
+
+## Validation
+
+* marks within bounds
+* optional fields allowed
+
+---
+
+# 10. ELIGIBILITY SNAPSHOT
+
+## Purpose
+
+Snapshot of:
+
+* attendance
+* IA
+* eligibility status
+
+---
+
+## Important
+
+Even though system is editable:
+
+* snapshot preserves historical state
+
+---
+
+# 11. ENUM STRATEGY
+
+Defined in:
+
+`db_enums.py`
+
+---
+
+## Rules
+
+* `create_type=False`
+* DB is source of truth
+* never recreate enums in ORM
+
+---
+
+# 12. QUERY STRATEGY
+
+All relationships use:
+
+```plaintext
+lazy="noload"
+```
+
+---
+
+## Reason
+
+Prevents:
+
+* accidental joins
+* N+1 queries
+* performance degradation
+
+---
+
+## Implication
+
+All fetching must be:
+
+* explicit
+* repository-driven
+
+---
+
+# 13. IMPORTANT EDGE CASES
+
+## 13.1 Reassignment of offering
+
+Handled via:
+
+```plaintext
+is_active + partial unique index
+```
+
+---
+
+## 13.2 Multiple batches
+
+Handled via:
+
+```plaintext
+group_name
+group_code
+```
+
+---
+
+## 13.3 Hybrid institutions
+
+Handled at service layer:
+
+```python
+if grade <= 10:
+    school logic
+else:
+    puc logic
+```
+
+---
+
+# 14. WHAT NOT TO DO
+
+Never:
+
+* modify timetable logic
+* link PUC models to class tables
+* introduce ENUM for IA components
+* remove composite PK from attendance
+* add cascade to shared entities
+
+---
+
+# 15. FINAL PRINCIPLE
+
+This system is:
+
+> a subject-driven academic engine with offering-based grouping
+
+NOT:
+
+* class-driven
+* timetable-driven
+* rigid schema
+
+---
+
+# 16. FUTURE EXTENSIONS
+
+Safe additions:
+
+* analytics
+* reporting
+* dashboards
+* notifications
+
+Risky changes:
+
+* modifying relationships
+* changing PK structure
+* altering cascade rules
+
+---
+
+# END OF DOCUMENT

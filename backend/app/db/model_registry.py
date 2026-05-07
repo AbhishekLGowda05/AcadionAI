@@ -33,6 +33,21 @@ from app.modules.communication.models.ticket_message import TicketMessage
 from app.modules.communication.models.ticket_participant import TicketParticipant
 from app.modules.communication.models.ticket_sequence import TicketNumberSequence
 
+# PUC MODULE MODELS
+import app.modules.puc.models.combination
+import app.modules.puc.models.combination_subject
+import app.modules.puc.models.student_subject
+import app.modules.puc.models.subject_offering
+import app.modules.puc.models.offering_student
+import app.modules.puc.models.instructional_session
+import app.modules.puc.models.subject_attendance
+import app.modules.puc.models.ia_config
+import app.modules.puc.models.internal_assessment
+import app.modules.puc.models.practical_record
+import app.modules.puc.models.board_exam_attempt
+import app.modules.puc.models.eligibility_snapshot
+import app.modules.puc.models.schedule
+
 
 __all__ = [
     # core

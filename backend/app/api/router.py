@@ -28,6 +28,7 @@ from app.api.v1.student_management import router as student_management_router
 from app.modules.auth.api.auth_router import router as auth_router
 from app.modules.finance.api import router as finance_router
 from app.api.v1.communication import router as communication_router
+from app.modules.puc.api import router as puc_router
 api_router = APIRouter()
 
 # ── 0. Auth ─────────────────────────────────────────────────────────────────
@@ -76,6 +77,14 @@ api_router.include_router(
     prefix="/v1/communication",
     tags=["Communication"],
 )
+
+# ── PUC Module ─────────────────────────────────────────────────────────────
+api_router.include_router(
+    puc_router,
+    prefix="/v1/puc",
+    tags=["PUC"],
+)
+
 # ── 4–10. Future Modules ───────────────────────────────────────────────────
 # Register sub-routers here as modules are implemented:
 #
