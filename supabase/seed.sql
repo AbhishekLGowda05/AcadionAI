@@ -93,7 +93,8 @@ INSERT INTO public.schools (
   website,
   configuration,
   is_active,
-  is_suspended
+  is_suspended,
+  school_code
 ) VALUES (
   2,
   'Springfield Academy',
@@ -114,7 +115,8 @@ INSERT INTO public.schools (
     "established_year": 2020
   }'::jsonb,
   true,
-  false
+  false,
+  'SPRFLD'
 )
 ON CONFLICT (school_id) DO UPDATE SET
   name          = EXCLUDED.name,
@@ -122,7 +124,8 @@ ON CONFLICT (school_id) DO UPDATE SET
   phone_number  = EXCLUDED.phone_number,
   email         = EXCLUDED.email,
   configuration = EXCLUDED.configuration,
-  is_active     = EXCLUDED.is_active;
+  is_active     = EXCLUDED.is_active,
+  school_code   = COALESCE(public.schools.school_code, EXCLUDED.school_code);
 
 SELECT setval('schools_school_id_seq', GREATEST(10, (SELECT MAX(school_id) FROM public.schools)));
 
