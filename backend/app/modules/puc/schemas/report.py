@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime as dt
 from decimal import Decimal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -24,7 +25,8 @@ class EligibilitySnapshotCreate(BaseModel):
     attended_practical_sessions: int | None = Field(default=None, ge=0)
     practical_attendance_pct: Decimal | None = Field(default=None, ge=0, le=100)
     ia_marks_frozen: Decimal | None = None
-    is_eligible: bool
+    # Phase 1: use computed_eligible; is_eligible is a generated column
+    computed_eligible: bool
     ineligibility_reason: str | None = None
 
     @field_validator("ia_marks_frozen")
@@ -65,8 +67,14 @@ class EligibilitySnapshotResponse(BaseModel):
     attended_practical_sessions: int | None
     practical_attendance_pct: Decimal | None
     ia_marks_frozen: Decimal | None
+    # Generated column (backward compat): COALESCE(overridden_eligible, computed_eligible)
     is_eligible: bool
     ineligibility_reason: str | None
+    # Phase 1: override fields
+    computed_eligible: bool
+    overridden_eligible: bool | None
+    override_reason: str | None
+    override_by: UUID | None
     created_at: dt.datetime
 
 

@@ -1,3 +1,4 @@
+from app.modules.puc.services.calendar_service import PucCalendarService
 from app.modules.puc.services.attendance_service import (
     BulkAttendanceResult,
     CascadeResult,
@@ -25,6 +26,7 @@ from app.modules.puc.services.schedule_service import (
 
 __all__ = [
     "BulkAttendanceResult",
+    "PucCalendarService",
     "CascadeResult",
     "ConflictDetail",
     "GenerationResult",

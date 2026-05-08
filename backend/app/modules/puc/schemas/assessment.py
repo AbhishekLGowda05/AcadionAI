@@ -197,9 +197,20 @@ class EligibilitySnapshotResponse(BaseModel):
     attended_practical_sessions: int | None
     practical_attendance_pct: Decimal | None
     ia_marks_frozen: Decimal | None
+    # Phase 0 field — now a generated column: COALESCE(overridden_eligible, computed_eligible)
     is_eligible: bool
     ineligibility_reason: str | None
+    # Phase 1: override fields
+    computed_eligible: bool
+    overridden_eligible: bool | None
+    override_reason: str | None
+    override_by: UUID | None
     created_at: dt.datetime
+
+
+class EligibilityOverrideRequest(BaseModel):
+    overridden_eligible: bool
+    override_reason: str = Field(min_length=1, max_length=500)
 
 
 # ---------------------------------------------------------------------------
@@ -332,6 +343,7 @@ __all__ = [
     "InternalAssessmentUpdate",
     "InternalAssessmentResponse",
     "EligibilitySnapshotResponse",
+    "EligibilityOverrideRequest",
     "PracticalRecordCreate",
     "PracticalRecordUpdate",
     "PracticalRecordResponse",

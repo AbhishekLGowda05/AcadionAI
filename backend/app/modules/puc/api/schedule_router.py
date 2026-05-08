@@ -15,7 +15,8 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InvalidDataError, ResourceNotFoundError
-from app.dependencies import get_current_user, get_db, require_module
+from app.dependencies import get_current_user, get_db, require_module, require_role
+from app.modules.puc.schemas.calendar import BulkCancelResponse
 from app.modules.puc.schemas.schedule import (
     ScheduleCreate,
     ScheduleResponse,
@@ -32,6 +33,7 @@ router = APIRouter(prefix="/schedule", tags=["PUC — Schedule"])
 DB: TypeAlias = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser: TypeAlias = Annotated[dict, Depends(get_current_user)]
 _module = Depends(require_module("puc"))
+_admin_or_principal = Depends(require_role("admin", "principal"))
 
 
 def _schedule_svc(db: DB) -> PucScheduleService:
@@ -208,3 +210,39 @@ async def generate_sessions(
         "skipped_count": result.skipped_count,
         "errors": result.errors,
     }
+
+
+# ---------------------------------------------------------------------------
+# POST /puc/schedule/bulk-cancel-sessions
+# ---------------------------------------------------------------------------
+
+class BulkCancelRequest(BaseModel):
+    target_date: dt.date
+
+
+@router.post(
+    "/bulk-cancel-sessions",
+    response_model=BulkCancelResponse,
+    dependencies=[_module, _admin_or_principal],
+    summary="Bulk cancel all sessions on a date (admin/principal only)",
+    description=(
+        "Sets is_cancelled=True for every non-cancelled session on the given date. "
+        "Existing attendance records are retained for audit. "
+        "Returns the number of sessions cancelled."
+    ),
+)
+async def bulk_cancel_sessions(
+    body: BulkCancelRequest,
+    current_user: CurrentUser,
+    svc: Annotated[PucSessionGenerationService, Depends(_session_svc)],
+) -> BulkCancelResponse:
+    try:
+        cancelled_count = await svc.cancel_sessions_by_date(
+            school_id=_sid(current_user),
+            target_date=body.target_date,
+            actor_id=_actor(current_user),
+        )
+    except InvalidDataError as e:
+        raise HTTPException(status_code=422, detail=e.message) from e
+
+    return BulkCancelResponse(cancelled_count=cancelled_count, date=body.target_date)

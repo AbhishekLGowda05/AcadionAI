@@ -31,6 +31,9 @@ for _module_path in (
     "app.modules.puc.api.exam_router",
     "app.modules.puc.api.schedule_router",
     "app.modules.puc.api.report_router",
+    # Phase 1
+    "app.modules.puc.api.calendar_router",
+    "app.modules.puc.api.eligibility_router",
 ):
     _r = _load_router(_module_path)
     if _r is not None:

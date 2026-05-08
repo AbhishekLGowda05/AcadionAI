@@ -248,7 +248,7 @@ class PucEligibilityService:
                 "attended_practical_sessions": attended_practical,
                 "practical_attendance_pct": practical_pct,
                 "ia_marks_frozen": ia_total,
-                "is_eligible": is_eligible,
+                "computed_eligible": is_eligible,
                 "ineligibility_reason": reason,
             })
 
@@ -472,6 +472,7 @@ class PucEligibilityService:
                 )
 
         # 7. Build snapshot data
+        # Note: is_eligible is a generated column — must not be set on INSERT.
         return {
             "school_id": school_id,
             "student_id": student_id,
@@ -485,9 +486,65 @@ class PucEligibilityService:
             "attended_practical_sessions": attended_practical,
             "practical_attendance_pct": practical_pct,
             "ia_marks_frozen": ia_total,
-            "is_eligible": is_eligible,
+            "computed_eligible": is_eligible,
             "ineligibility_reason": reason,
         }
+
+    # ------------------------------------------------------------------
+    # Step 22+: Eligibility Override (Phase 1)
+    # ------------------------------------------------------------------
+
+    async def override_eligibility(
+        self,
+        school_id: int,
+        snapshot_id: int,
+        overridden_eligible: bool,
+        override_reason: str,
+        actor_id: UUID,
+    ) -> EligibilitySnapshotResponse:
+        """Admin/Principal override of computed eligibility.
+
+        Sets overridden_eligible and override_reason on the snapshot.
+        The generated column is_eligible resolves as
+        COALESCE(overridden_eligible, computed_eligible) — the override takes
+        precedence immediately without re-computing attendance.
+
+        This does NOT block exam attempts; eligibility is informational.
+        """
+        logger.info(
+            "PUC::EligibilityService::override_eligibility "
+            "school_id=%d snapshot_id=%d override=%s actor=%s",
+            school_id,
+            snapshot_id,
+            overridden_eligible,
+            actor_id,
+        )
+        snapshot = await self.eligibility_repo.get(snapshot_id, school_id=school_id)
+        if snapshot is None:
+            raise ResourceNotFoundError(resource_type="PucEligibilitySnapshot")
+
+        try:
+            updated = await self.eligibility_repo.update(
+                snapshot_id,
+                {
+                    "overridden_eligible": overridden_eligible,
+                    "override_reason": override_reason,
+                    "override_by": str(actor_id),
+                },
+                school_id=school_id,
+            )
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            logger.exception(
+                "PUC::EligibilityService::override_eligibility failed "
+                "school_id=%d snapshot_id=%d",
+                school_id,
+                snapshot_id,
+            )
+            raise
+
+        return EligibilitySnapshotResponse.model_validate(updated)
 
 
 __all__ = ["PucEligibilityService"]

@@ -1,3 +1,11 @@
+from app.modules.puc.schemas.calendar import (
+    BulkCancelRequest,
+    BulkCancelResponse,
+    CalendarEventCreate,
+    CalendarEventResponse,
+    CalendarEventUpdate,
+    PucCalendarEventType,
+)
 from app.modules.puc.schemas.constants import (
     AttemptNumber,
     PucAttendanceStatus,
@@ -10,6 +18,7 @@ from app.modules.puc.schemas.constants import (
     quantize_marks_decimal,
 )
 from app.modules.puc.schemas.assessment import (
+    EligibilityOverrideRequest,
     IaConfigCreate,
     IaConfigListCreate,
     IaConfigResponse,
@@ -69,6 +78,13 @@ from app.modules.puc.schemas.schedule import (
 )
 
 __all__ = [
+    # calendar
+    "PucCalendarEventType",
+    "CalendarEventCreate",
+    "CalendarEventUpdate",
+    "CalendarEventResponse",
+    "BulkCancelRequest",
+    "BulkCancelResponse",
     # combination
     "PucPartType",
     "PucSubjectRole",
@@ -100,7 +116,8 @@ __all__ = [
     "SubjectAttendanceUpdate",
     "SubjectAttendanceResponse",
     "BulkAttendanceCreate",
-    # assessment
+    # assessment + eligibility override
+    "EligibilityOverrideRequest",
     "IaConfigCreate",
     "IaConfigUpdate",
     "IaConfigResponse",

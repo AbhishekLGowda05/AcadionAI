@@ -18,6 +18,9 @@
 - [Section 6 — Board Exams](#section-6--board-exams)
 - [Section 7 — Reports](#section-7--reports)
 - [Section 8 — End-to-End Test Story](#section-8--end-to-end-test-story)
+- [Section 9 — Calendar Events](#section-9--calendar-events)
+- [Section 10 — Eligibility Override](#section-10--eligibility-override)
+- [Section 11 — Bulk Session Cancellation](#section-11--bulk-session-cancellation)
 
 ---
 
@@ -44,6 +47,8 @@ These IDs are used consistently across all examples. Adjust to match your local 
 | `config_id` (IA config, after create) | 1 |
 | `attempt_id` (exam attempt, after create) | 1 |
 | `schedule_id` (after create) | 1 |
+| `event_id` (calendar event, after create) | 1 |
+| `snapshot_id` (eligibility snapshot, after compute) | 1 |
 
 ---
 
@@ -684,6 +689,12 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 A **Schedule** defines a weekly recurring slot (day + time + offering). **Sessions** are concrete instances generated from the schedule for a date range.
 
+### Key Behaviors (Phase 1 hardening)
+
+- **Holiday awareness:** `generate-sessions` automatically skips any date that has a full-day `holiday` entry in `puc_calendar_events` for the school. Dates with `event_type = 'partial'` or `'special'` are NOT skipped — only `'holiday'` type.
+- **Daily automation:** A background worker (`generate_puc_sessions_daily`) runs every day at 01:00 UTC and auto-generates sessions 7 days ahead for every PUC-enabled school. The manual API endpoint is kept as a fallback for on-demand generation.
+- **Idempotency:** Both the API endpoint and the worker skip already-generated sessions (`skipped_count` increments instead of inserting duplicates).
+
 ### Prerequisites
 - A `SubjectOffering` must exist (`offering_id: 1`). Create one via the offerings endpoint if not already seeded.
 - Combination and enrollment should be complete before generating sessions.
@@ -923,6 +934,8 @@ Content-Type: application/json
 - If you call this endpoint twice with the same range, `skipped_count` will be non-zero and `created_count` will be 0 (already exists guard).
 - `offering_id` is optional. If omitted, sessions are generated for ALL active offerings.
 - Date range must be within the academic year bounds.
+- Any date with a `holiday`-type calendar event in `puc_calendar_events` is automatically skipped. Create test holidays via Section 9 to verify this behavior.
+- The daily worker (`puc_session_generation_daily`) runs at 01:00 UTC and calls the same underlying logic. You do not need to call this endpoint unless generating sessions outside the 7-day lookahead window.
 
 ---
 
@@ -2051,6 +2064,21 @@ Create a Tuesday Period 2 slot for offering 1 (Physics theory) as shown in Secti
 
 ---
 
+### Step 3b — Create a Calendar Holiday (Optional — tests holiday skip)
+
+**Endpoint:** `POST /api/v1/puc/calendar`
+
+Create a holiday event on one of the Tuesdays in June 2026 (e.g., `2026-06-10`). See Section 9.1 for full payload.
+
+**What this validates:**
+- Calendar event creation
+- That `generate-sessions` will skip this date
+
+**Expected outcome:**
+- `HTTP 201` with `"event_type": "holiday"` and `"event_id": 1`
+
+---
+
 ### Step 4 — Generate Sessions
 
 **Endpoint:** `POST /api/v1/puc/schedule/generate-sessions`
@@ -2061,11 +2089,15 @@ Generate sessions for June 2026 from the weekly schedule as shown in Section 3.5
 - Session generation from weekly template
 - Date range boundary enforcement
 - Idempotency (re-running same range does not duplicate)
+- Holiday skip (if Step 3b was run, `2026-06-10` session should NOT be created)
 
-**Expected outcome:**
+**Expected outcome (without holiday):**
 - `HTTP 200` with `"created_count": 4` (4 Tuesdays in June), `"errors": []`
 
-**Data flow:** Schedule slot (day=1) + date range → Service expands to individual date sessions → Sessions stored in DB → Session IDs available for attendance.
+**Expected outcome (with holiday on 2026-06-10):**
+- `HTTP 200` with `"created_count": 3` (3 Tuesdays + 1 skipped as holiday), `"errors": []`
+
+**Data flow:** Schedule slot (day=1) + date range → Service fetches holiday dates → Expands to individual sessions (skipping holidays) → Sessions stored in DB → Session IDs available for attendance.
 
 ---
 
@@ -2084,6 +2116,28 @@ Mark attendance for all students in session 1 as shown in Section 4.2.
 - `HTTP 200` with `"created_count": 3`, `"updated_count": 0`, `"errors": []`
 
 **Data flow:** Session 1 + student IDs + statuses → `SubjectAttendance` rows created → Visible in student-summary query.
+
+---
+
+### Step 5b — Compute and Override Eligibility (Optional — tests override flow)
+
+**Step 5b-i — Compute eligibility**  
+`POST /api/v1/puc/eligibility/compute` with `{ "student_id": 101, "academic_year_id": 1 }`
+
+This saves eligibility snapshots based on attendance. `computed_eligible` will reflect whether the student meets the 75% threshold. `is_eligible` (the effective value) equals `computed_eligible` until an override is applied.
+
+**Step 5b-ii — Override eligibility for a subject**  
+`PATCH /api/v1/puc/eligibility/{snapshot_id}/override` (admin/principal only, see Section 10.3)
+
+Apply `overridden_eligible: true` with a `override_reason` if the student has a medical exemption.
+
+**What this validates:**
+- `overridden_eligible` takes precedence over `computed_eligible` in the `is_eligible` response field
+- Requires admin/principal role (403 for teacher token)
+- `override_reason` is mandatory (min 1 char)
+
+**Expected outcome:**
+- After override: `"is_eligible": true`, `"overridden_eligible": true`, `"computed_eligible": false` (if attendance was low)
 
 ---
 
@@ -2174,13 +2228,22 @@ Enrollment (Section 2) → Exam Attempts (Section 6) → IA Marks (Section 5) �
 [STUDENT ENROLLED] ────────────────────────────────────┐
         |                                               |
         v                                               |
+[CALENDAR HOLIDAY CREATED (optional)]                   |
+        |                                               |
+        v                                               |
 [SCHEDULE CREATED]                                      |
         |                                               |
         v                                               |
-[SESSIONS GENERATED]                                    |
+[SESSIONS GENERATED] ── holiday dates skipped ──────────|
         |                                               |
         v                                               |
 [ATTENDANCE MARKED] ──> [STUDENT SUMMARY QUERY]         |
+        |                                               |
+        v                                               |
+[ELIGIBILITY COMPUTED]                                  |
+        |                                               |
+        v                                               |
+[ELIGIBILITY OVERRIDE (if needed, admin only)]          |
                                                         |
 [IA CONFIG CREATED]                                     |
         |                                               |
@@ -2214,6 +2277,486 @@ To reset the test environment, run deletions in reverse dependency order:
 5. DELETE schedule slot: `DELETE /api/v1/puc/schedule/1`
 6. DELETE enrollment: `DELETE /api/v1/puc/enrollments?student_id=101&academic_year_id=1`
 7. DELETE combination: `DELETE /api/v1/puc/combinations/1`
+
+---
+
+---
+
+## Section 9 — Calendar Events
+
+Calendar events mark dates that affect session generation. A `holiday`-type event on a date causes `generate-sessions` (and the daily worker) to skip that date. `partial` and `special` events are informational only — sessions are still generated.
+
+### Prerequisites
+- Admin or principal JWT (mutations require `admin`/`principal` role)
+- PUC module enabled for the school
+
+---
+
+### 9.1 — Create Calendar Event
+
+**Method:** POST  
+**URL:** `http://localhost:8000/api/v1/puc/calendar`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
+```
+**Body:**
+```json
+{
+  "academic_year_id": 1,
+  "event_date": "2026-06-10",
+  "event_type": "holiday",
+  "description": "Rajyotsava Day — school closed",
+  "is_active": true
+}
+```
+
+**Valid values for `event_type`:** `"holiday"`, `"partial"`, `"special"`
+
+**Success Response (201 Created):**
+```json
+{
+  "event_id": 1,
+  "school_id": 1,
+  "academic_year_id": 1,
+  "event_date": "2026-06-10",
+  "event_type": "holiday",
+  "description": "Rajyotsava Day — school closed",
+  "is_active": true,
+  "created_at": "2026-05-08T09:00:00.000Z",
+  "updated_at": "2026-05-08T09:00:00.000Z"
+}
+```
+
+**Success Meaning:** `2026-06-10` is marked as a full-day holiday. Any call to `generate-sessions` covering this date will skip it and increment `skipped_count`.
+
+**Success Criteria:**
+- HTTP status is `201`
+- `"event_id"` is non-null integer (save as `event_id: 1`)
+- `"event_type": "holiday"`
+- `"school_id"` matches JWT school claim
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 401 | Missing or expired token |
+| 403 | Token role is `teacher` or `staff` (not admin/principal) |
+| 403 | PUC module not enabled |
+| 409 | An event of the same `event_type` already exists for this school + date |
+| 422 | `event_type` is not one of `holiday`, `partial`, `special` |
+| 422 | `event_date` format invalid (must be `YYYY-MM-DD`) |
+
+**Debug Notes:**
+- The unique constraint is `(school_id, event_date, event_type)`. You can have a `holiday` and a `special` event on the same date.
+- Only `holiday` type is checked by the session generation logic. Other types are stored for informational display.
+
+---
+
+### 9.2 — List Calendar Events
+
+**Method:** GET  
+**URL:** `http://localhost:8000/api/v1/puc/calendar?academic_year_id=1&start_date=2026-06-01&end_date=2026-06-30`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+**Optional filters:** `event_type=holiday`, `is_active=true`
+
+**Success Response (200):**
+```json
+[
+  {
+    "event_id": 1,
+    "school_id": 1,
+    "academic_year_id": 1,
+    "event_date": "2026-06-10",
+    "event_type": "holiday",
+    "description": "Rajyotsava Day — school closed",
+    "is_active": true,
+    "created_at": "2026-05-08T09:00:00.000Z",
+    "updated_at": "2026-05-08T09:00:00.000Z"
+  }
+]
+```
+
+**Success Criteria:**
+- HTTP status is `200`
+- Returns only events for the authenticated school
+- Empty array if no events in range
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 422 | `academic_year_id` missing |
+| 422 | `start_date` after `end_date` |
+
+---
+
+### 9.3 — Get Calendar Event by ID
+
+**Method:** GET  
+**URL:** `http://localhost:8000/api/v1/puc/calendar/1`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+**Success Response (200):** Same shape as 9.1 response.
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 404 | Event ID 1 not found for this school |
+
+---
+
+### 9.4 — Update Calendar Event
+
+**Method:** PATCH  
+**URL:** `http://localhost:8000/api/v1/puc/calendar/1`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
+```
+**Body:**
+```json
+{
+  "description": "Rajyotsava Day — updated description",
+  "is_active": true
+}
+```
+
+**Success Response (200):** Updated event object.
+
+**Success Criteria:**
+- HTTP status is `200`
+- `"updated_at"` newer than `"created_at"`
+- `"description"` reflects new value
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 403 | Non-admin/principal token |
+| 404 | Event not found |
+
+**Debug Notes:**
+- All PATCH fields are optional. Send only the fields you wish to change.
+- Changing `is_active: false` deactivates the event — sessions will no longer skip this date on future generation runs.
+
+---
+
+### 9.5 — Delete Calendar Event
+
+**Method:** DELETE  
+**URL:** `http://localhost:8000/api/v1/puc/calendar/1`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+**Success Response:** `204 No Content`
+
+**Success Criteria:**
+- HTTP status is `204`
+- No response body
+- Subsequent GET `/calendar/1` returns 404
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 403 | Non-admin/principal token |
+| 404 | Event ID 1 not found |
+
+---
+
+## Section 10 — Eligibility Override
+
+Eligibility snapshots are computed from attendance data. The system supports an admin override path for edge cases (medical leave, transfer students, etc.).
+
+### How eligibility works
+
+- `computed_eligible` — derived from attendance (75% threshold by default)
+- `overridden_eligible` — set by admin/principal; overrides the computed value
+- `is_eligible` — the **effective** value used by the report engine: `COALESCE(overridden_eligible, computed_eligible)`
+  - If `overridden_eligible` is `null`: `is_eligible = computed_eligible`
+  - If `overridden_eligible` is set: `is_eligible = overridden_eligible` (regardless of attendance)
+
+**Note:** Eligibility does NOT block board exam attempt creation. The `is_eligible` field is informational for reports.
+
+### Prerequisites
+- Student enrolled (Section 2.1)
+- Attendance marked (Section 4.x)
+
+---
+
+### 10.1 — Get Student Eligibility
+
+**Method:** GET  
+**URL:** `http://localhost:8000/api/v1/puc/eligibility/student?student_id=101&academic_year_id=1`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+**Success Response (200):**
+```json
+[
+  {
+    "id": 1,
+    "school_id": 1,
+    "student_id": 101,
+    "academic_year_id": 1,
+    "subject_id": 3,
+    "computed_eligible": false,
+    "overridden_eligible": null,
+    "override_reason": null,
+    "override_by": null,
+    "is_eligible": false,
+    "attendance_percentage": "68.75",
+    "computed_at": "2026-05-08T10:00:00.000Z"
+  }
+]
+```
+
+**Success Meaning:** Student 101 has a computed eligibility snapshot per subject. Subject 3 (Physics) shows 68.75% attendance → `computed_eligible: false`. No override applied → `is_eligible: false`.
+
+**Success Criteria:**
+- HTTP status is `200`
+- One item per enrolled subject
+- `is_eligible` = `overridden_eligible ?? computed_eligible` (PostgreSQL COALESCE)
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 422 | `student_id` or `academic_year_id` missing |
+| 200 + empty array | No snapshots computed yet — run `/compute` first |
+
+---
+
+### 10.2 — Get Defaulters List
+
+**Method:** GET  
+**URL:** `http://localhost:8000/api/v1/puc/eligibility/defaulters?academic_year_id=1`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+**Optional filter:** `subject_id=3` to narrow to a specific subject.
+
+**Success Response (200):**
+```json
+[
+  {
+    "id": 1,
+    "school_id": 1,
+    "student_id": 101,
+    "academic_year_id": 1,
+    "subject_id": 3,
+    "computed_eligible": false,
+    "overridden_eligible": null,
+    "override_reason": null,
+    "override_by": null,
+    "is_eligible": false,
+    "attendance_percentage": "68.75",
+    "computed_at": "2026-05-08T10:00:00.000Z"
+  }
+]
+```
+
+**Success Meaning:** All students who are currently ineligible (`is_eligible = false`) for academic year 1. Filters to subject 3 if `subject_id` is provided.
+
+**Success Criteria:**
+- HTTP status is `200`
+- All items have `"is_eligible": false`
+- After applying an override (10.3), the student no longer appears in this list
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 422 | `academic_year_id` missing |
+
+---
+
+### 10.3 — Compute Eligibility Snapshots
+
+**Method:** POST  
+**URL:** `http://localhost:8000/api/v1/puc/eligibility/compute`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
+```
+**Body:**
+```json
+{
+  "student_id": 101,
+  "academic_year_id": 1
+}
+```
+
+**Success Response (200):**
+```json
+[
+  {
+    "id": 1,
+    "school_id": 1,
+    "student_id": 101,
+    "academic_year_id": 1,
+    "subject_id": 3,
+    "computed_eligible": false,
+    "overridden_eligible": null,
+    "override_reason": null,
+    "override_by": null,
+    "is_eligible": false,
+    "attendance_percentage": "68.75",
+    "computed_at": "2026-05-08T10:00:00.000Z"
+  }
+]
+```
+
+**Success Meaning:** Triggers re-computation of eligibility from current attendance data. Upserts snapshots per subject. `snapshot_id` values are now available for override.
+
+**Success Criteria:**
+- HTTP status is `200`
+- Returns array of snapshots — one per enrolled subject
+- `computed_eligible` reflects current attendance percentage vs. threshold
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 404 | Student 101 not enrolled in any subject for academic year 1 |
+| 422 | `student_id` or `academic_year_id` missing |
+
+---
+
+### 10.4 — Override Eligibility (Admin/Principal Only)
+
+**Method:** PATCH  
+**URL:** `http://localhost:8000/api/v1/puc/eligibility/1/override`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
+```
+**Body:**
+```json
+{
+  "overridden_eligible": true,
+  "override_reason": "Medical leave documented — principal approved"
+}
+```
+
+**Success Response (200):**
+```json
+{
+  "id": 1,
+  "school_id": 1,
+  "student_id": 101,
+  "academic_year_id": 1,
+  "subject_id": 3,
+  "computed_eligible": false,
+  "overridden_eligible": true,
+  "override_reason": "Medical leave documented — principal approved",
+  "override_by": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "is_eligible": true,
+  "attendance_percentage": "68.75",
+  "computed_at": "2026-05-08T10:00:00.000Z"
+}
+```
+
+**Success Meaning:** Despite 68.75% attendance (`computed_eligible: false`), the admin has granted eligibility. `is_eligible` is now `true` via the COALESCE override. The `override_by` field records the admin's UUID automatically from the JWT.
+
+**Success Criteria:**
+- HTTP status is `200`
+- `"overridden_eligible": true`
+- `"is_eligible": true` (effective value updated)
+- `"override_reason"` is non-empty
+- `"override_by"` is the authenticated user's UUID
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 403 | Token role is `teacher` or `staff` (not admin/principal) |
+| 404 | Snapshot ID 1 not found for this school |
+| 422 | `override_reason` is empty string or missing |
+| 422 | `overridden_eligible` field missing |
+
+**Debug Notes:**
+- To clear an override (revert to computed value), send `overridden_eligible: null`. The `override_reason` should explain the reversion.
+- The `override_by` is set to the authenticated user's UUID automatically — you do not send it in the request body.
+- After override, the defaulters list (`GET /eligibility/defaulters`) will no longer include this student for the overridden subject.
+
+---
+
+## Section 11 — Bulk Session Cancellation
+
+Cancels all non-cancelled sessions on a specific date in a single operation. Use this for unplanned closures (strikes, emergencies) where holiday creation is not appropriate (holiday events affect future session generation; bulk cancel affects already-generated sessions).
+
+### Prerequisites
+- Admin or principal JWT
+- Sessions must already exist for the target date (generated via Section 3.5 or daily worker)
+
+---
+
+### 11.1 — Bulk Cancel Sessions on a Date
+
+**Method:** POST  
+**URL:** `http://localhost:8000/api/v1/puc/schedule/bulk-cancel-sessions`  
+**Headers:**
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
+```
+**Body:**
+```json
+{
+  "target_date": "2026-06-03"
+}
+```
+
+**Success Response (200):**
+```json
+{
+  "cancelled_count": 6,
+  "date": "2026-06-03"
+}
+```
+
+**Success Meaning:** All 6 non-cancelled sessions on `2026-06-03` (across all offerings) are now marked `is_cancelled = true`. Existing attendance records are preserved for audit purposes.
+
+**Success Criteria:**
+- HTTP status is `200`
+- `"cancelled_count"` is a non-negative integer equal to the number of sessions that were active on that date
+- `"date"` matches the request body
+- Calling this endpoint again for the same date returns `"cancelled_count": 0` (all already cancelled — idempotent)
+
+**Failure Cases:**
+
+| Code | Trigger |
+|---|---|
+| 403 | Token role is `teacher` or `staff` (not admin/principal) |
+| 403 | PUC module not enabled |
+| 422 | `target_date` format invalid |
+| 200 + `cancelled_count: 0` | No active (non-cancelled) sessions existed on that date |
+
+**Debug Notes:**
+- This operation cancels sessions for ALL offerings on the given date, not just one subject.
+- Attendance records already recorded for these sessions are NOT deleted — they remain for audit trails.
+- This does NOT affect future session generation. To prevent generation of future sessions on a recurring date, create a `holiday` calendar event instead (Section 9.1).
+- To cancel only one offering's session, use a subject-specific cancel endpoint if available, or update the session directly.
 
 ---
 
@@ -2252,3 +2795,13 @@ To reset the test environment, run deletions in reverse dependency order:
 | GET | `http://localhost:8000/api/v1/puc/report/subject?student_id=101&subject_id=3&academic_year_id=1` | 7.1 |
 | GET | `http://localhost:8000/api/v1/puc/report/student?student_id=101&academic_year_id=1&puc_year=2` | 7.2 |
 | GET | `http://localhost:8000/api/v1/puc/report/aggregate?academic_year_id=1&puc_year=2` | 7.3 |
+| POST | `http://localhost:8000/api/v1/puc/calendar` | 9.1 |
+| GET | `http://localhost:8000/api/v1/puc/calendar?academic_year_id=1&start_date=2026-06-01&end_date=2026-06-30` | 9.2 |
+| GET | `http://localhost:8000/api/v1/puc/calendar/1` | 9.3 |
+| PATCH | `http://localhost:8000/api/v1/puc/calendar/1` | 9.4 |
+| DELETE | `http://localhost:8000/api/v1/puc/calendar/1` | 9.5 |
+| GET | `http://localhost:8000/api/v1/puc/eligibility/student?student_id=101&academic_year_id=1` | 10.1 |
+| GET | `http://localhost:8000/api/v1/puc/eligibility/defaulters?academic_year_id=1` | 10.2 |
+| POST | `http://localhost:8000/api/v1/puc/eligibility/compute` | 10.3 |
+| PATCH | `http://localhost:8000/api/v1/puc/eligibility/1/override` | 10.4 |
+| POST | `http://localhost:8000/api/v1/puc/schedule/bulk-cancel-sessions` | 11.1 |

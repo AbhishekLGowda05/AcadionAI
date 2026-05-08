@@ -142,6 +142,7 @@ CRON_RESET_MONTHLY_QUOTAS = "0 0 1 * *"        # 1st of month at midnight
 CRON_CREATE_PARTITIONS = "0 2 25 * *"          # 25th at 02:00 — before month end
 CRON_CLEANUP_SESSIONS = "0 3 * * *"            # Daily at 03:00
 CRON_ROTATE_KEYS = "0 4 1 */3 *"              # Quarterly — 1st of Jan/Apr/Jul/Oct
+CRON_PUC_SESSION_GENERATION = "0 1 * * *"      # Daily at 01:00 UTC — 1hr before cleanup
 
 # ======================================================================
 # Misc Defaults

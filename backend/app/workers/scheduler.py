@@ -38,6 +38,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from app.core.config import settings
 from app.core.constants import (
     CRON_CREATE_PARTITIONS,
+    CRON_PUC_SESSION_GENERATION,
     CRON_RESET_MONTHLY_QUOTAS,
     CRON_ROTATE_KEYS,
     CRON_SYNC_REDIS_TO_DB,
@@ -122,6 +123,7 @@ def register_jobs(scheduler: AsyncIOScheduler) -> None:
 
     from app.workers.key_rotation import rotate_expired_keys
     from app.workers.partition_maintenance import verify_partitions
+    from app.workers.puc_session_generation import generate_puc_sessions_daily
     from app.workers.quota_reset import reset_monthly_quotas
     from app.workers.report_generation import generate_nightly_reports
     from app.workers.usage_sync import sync_usage_to_database
@@ -183,6 +185,17 @@ def register_jobs(scheduler: AsyncIOScheduler) -> None:
         max_instances=1,
     )
     logger.info("✓ Registered: Nightly AI reports (daily at 02:00 UTC)")
+
+    # ---- Job 6: PUC daily session generation ----
+    scheduler.add_job(
+        func=generate_puc_sessions_daily,
+        trigger=CronTrigger.from_crontab(CRON_PUC_SESSION_GENERATION),
+        id="puc_session_generation_daily",
+        name="PUC Daily Session Generation",
+        replace_existing=True,
+        max_instances=1,
+    )
+    logger.info("✓ Registered: PUC session generation (%s)", CRON_PUC_SESSION_GENERATION)
 
     logger.info("All background jobs registered successfully")
 

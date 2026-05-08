@@ -36,6 +36,7 @@ from app.core.exceptions import (
     InvalidDataError,
     ResourceNotFoundError,
 )
+from app.modules.puc.repositories.calendar_repository import PucCalendarRepository
 from app.modules.puc.repositories.offering_repository import PucOfferingRepository
 from app.modules.puc.repositories.schedule_repository import PucScheduleRepository
 from app.modules.puc.repositories.session_repository import PucSessionRepository
@@ -435,13 +436,14 @@ class PucSessionGenerationService:
         zero new rows and is safe to call repeatedly.
     """
 
-    __slots__ = ("session", "schedule_repo", "session_repo", "offering_repo")
+    __slots__ = ("session", "schedule_repo", "session_repo", "offering_repo", "calendar_repo")
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.schedule_repo = PucScheduleRepository(session)
         self.session_repo = PucSessionRepository(session)
         self.offering_repo = PucOfferingRepository(session)
+        self.calendar_repo = PucCalendarRepository(session)
 
     # ------------------------------------------------------------------
     # Public API
@@ -542,12 +544,29 @@ class PucSessionGenerationService:
             for s in schedules:
                 day_map.setdefault(s.day_of_week, []).append(s)
 
+            # Fetch full-day holiday dates — sessions are NOT generated on these days.
+            holiday_dates = await self.calendar_repo.get_holidays_in_range(
+                school_id, start_date, end_date,
+            )
+            if holiday_dates:
+                logger.info(
+                    "PUC::SessionGenerationService::generate_sessions "
+                    "skipping %d holiday date(s) school_id=%d",
+                    len(holiday_dates),
+                    school_id,
+                )
+
             # Iterate dates and collect new sessions to insert.
             new_sessions: list[dict[str, Any]] = []
             result = GenerationResult()
 
             current = start_date
             while current <= end_date:
+                # Skip full-day holidays — no sessions generated on these dates.
+                if current in holiday_dates:
+                    current += dt.timedelta(days=1)
+                    continue
+
                 dow = current.weekday()  # 0=Monday … 6=Sunday
                 for sched in day_map.get(dow, []):
                     key = (sched.offering_id, current, sched.period_number)
@@ -652,6 +671,50 @@ class PucSessionGenerationService:
 
         updated = await self.session_repo.get_by_id(session_id, school_id)
         return InstructionalSessionResponse.model_validate(updated)
+
+    async def cancel_sessions_by_date(
+        self,
+        school_id: int,
+        target_date: dt.date,
+        actor_id: UUID,
+    ) -> int:
+        """Bulk cancel all non-cancelled sessions on a given date.
+
+        Sets is_cancelled=True for every active session on target_date for the
+        school. Existing attendance records are NOT deleted — they retain
+        historical data.
+
+        Returns the number of sessions cancelled.
+        Restricted to admin/principal — enforced at the router layer.
+        """
+        logger.info(
+            "PUC::SessionGenerationService::cancel_sessions_by_date "
+            "school_id=%d date=%s actor=%s",
+            school_id,
+            target_date,
+            actor_id,
+        )
+        try:
+            count = await self.session_repo.cancel_all_on_date(school_id, target_date)
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            logger.exception(
+                "PUC::SessionGenerationService::cancel_sessions_by_date failed "
+                "school_id=%d date=%s",
+                school_id,
+                target_date,
+            )
+            raise
+
+        logger.info(
+            "PUC::SessionGenerationService::cancel_sessions_by_date done "
+            "school_id=%d date=%s cancelled=%d",
+            school_id,
+            target_date,
+            count,
+        )
+        return count
 
     # ------------------------------------------------------------------
     # Private helpers
