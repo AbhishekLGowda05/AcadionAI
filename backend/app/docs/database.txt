@@ -1345,6 +1345,7 @@ CREATE TABLE public.fee_components (
   tally_ledger_name character varying,
   display_order integer NOT NULL DEFAULT 0,
   is_zone_priced boolean NOT NULL DEFAULT false,
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT fee_components_pkey PRIMARY KEY (id),
   CONSTRAINT fee_components_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id)
 );
@@ -1438,6 +1439,7 @@ CREATE TABLE public.fee_templates (
   created_at timestamp with time zone DEFAULT now(),
   tax_percentage numeric DEFAULT 0.00,
   is_tax_inclusive boolean DEFAULT false,
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT fee_templates_pkey PRIMARY KEY (id),
   CONSTRAINT fee_templates_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT fee_templates_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id)
@@ -1453,6 +1455,7 @@ CREATE TABLE public.fee_terms (
   term_number integer NOT NULL DEFAULT 1,
   is_active boolean NOT NULL DEFAULT true,
   grace_days integer NOT NULL DEFAULT 0,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT fee_terms_pkey PRIMARY KEY (id),
   CONSTRAINT fee_terms_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(school_id),
   CONSTRAINT fee_terms_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES public.academic_years(id)
@@ -4397,6 +4400,7 @@ CREATE TABLE public.students (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   school_id integer NOT NULL,
+  admission_date date,
   CONSTRAINT students_pkey PRIMARY KEY (student_id),
   CONSTRAINT students_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(user_id),
   CONSTRAINT students_current_class_id_fkey FOREIGN KEY (current_class_id) REFERENCES public.classes(class_id),
