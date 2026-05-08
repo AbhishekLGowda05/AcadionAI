@@ -53,3 +53,11 @@ PUC_EXAMINER_TYPE_DB = SAEnum(
     name="puc_examiner_type",
     create_type=False,
 )
+
+PUC_CALENDAR_EVENT_TYPE_DB = SAEnum(
+    "holiday",
+    "partial",
+    "special",
+    name="puc_calendar_event_type",
+    create_type=False,
+)

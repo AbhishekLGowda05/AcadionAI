@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.modules.puc.models.instructional_session import PucInstructionalSession
 from app.modules.puc.repositories.puc_scoped_repository import PucScopedRepository
@@ -122,6 +122,29 @@ class PucSessionRepository(PucScopedRepository[PucInstructionalSession]):
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
+
+
+    async def cancel_all_on_date(
+        self,
+        school_id: int,
+        target_date: dt.date,
+    ) -> int:
+        """Set is_cancelled=True for all non-cancelled sessions on target_date.
+
+        Returns the number of rows updated. Does NOT commit — caller owns
+        the transaction.
+        """
+        stmt = (
+            update(PucInstructionalSession)
+            .where(
+                PucInstructionalSession.school_id == school_id,
+                PucInstructionalSession.session_date == target_date,
+                PucInstructionalSession.is_cancelled.is_(False),
+            )
+            .values(is_cancelled=True)
+        )
+        result = await self.session.execute(stmt)
+        return result.rowcount
 
 
 __all__ = ["PucSessionRepository"]

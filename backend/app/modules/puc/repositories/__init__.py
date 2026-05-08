@@ -1,4 +1,5 @@
 from app.modules.puc.repositories.assessment_repository import PucAssessmentRepository
+from app.modules.puc.repositories.calendar_repository import PucCalendarRepository
 from app.modules.puc.repositories.attendance_repository import PucAttendanceRepository
 from app.modules.puc.repositories.combination_repository import PucCombinationRepository
 from app.modules.puc.repositories.combination_subject_repository import PucCombinationSubjectRepository
@@ -15,6 +16,7 @@ from app.modules.puc.repositories.student_subject_repository import PucStudentSu
 
 __all__ = [
     "PucAssessmentRepository",
+    "PucCalendarRepository",
     "PucAttendanceRepository",
     "PucCombinationRepository",
     "PucCombinationSubjectRepository",

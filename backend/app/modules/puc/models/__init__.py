@@ -1,4 +1,5 @@
 from app.modules.puc.models.board_exam_attempt import PucBoardExamAttempt
+from app.modules.puc.models.calendar_event import PucCalendarEvent
 from app.modules.puc.models.combination import PucCombination
 from app.modules.puc.models.combination_subject import PucCombinationSubject
 from app.modules.puc.models.eligibility_snapshot import PucEligibilitySnapshot
@@ -14,6 +15,7 @@ from app.modules.puc.models.subject_offering import PucSubjectOffering
 
 __all__ = [
     "PucBoardExamAttempt",
+    "PucCalendarEvent",
     "PucCombination",
     "PucCombinationSubject",
     "PucEligibilitySnapshot",
