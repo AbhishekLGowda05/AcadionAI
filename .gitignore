@@ -5,3 +5,7 @@ venv/
 __pycache__/
 *.pyc
 graphify-out/
+
+# Firebase config — contains API keys, must never be committed
+**/google-services.json
+**/GoogleService-Info.plist
